@@ -11,8 +11,8 @@ import { useControls } from "leva";
 import { ReactNode, useRef } from "react";
 import { Group } from "three";
 import "./App.css";
-import Diamond from "./Diamond";
-import Glass from "./Glass";
+import Diamond from "./diamond";
+import Glass from "./glass";
 import Coin from "./coin";
 
 function Rotator({ children }: { children: ReactNode }) {
