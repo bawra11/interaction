@@ -7,6 +7,7 @@ import * as THREE from 'three'
 import React, { useRef } from 'react'
 import { useGLTF } from '@react-three/drei'
 import { GLTF } from 'three-stdlib'
+import { ExtendedColors, Overwrite, NodeProps } from '@react-three/fiber'
 
 type GLTFResult = GLTF & {
   nodes: {
@@ -17,12 +18,12 @@ type GLTFResult = GLTF & {
   }
 }
 
-export default function Model() {
+export default function Model(props: JSX.IntrinsicAttributes & ExtendedColors<Overwrite<Partial<THREE.MeshPhysicalMaterial>, NodeProps<THREE.MeshPhysicalMaterial, [THREE.MeshPhysicalMaterialParameters]>>>) {
   const { nodes, materials } = useGLTF('/diamond/diamond.glb') as GLTFResult
   return (
     <group dispose={null}>
       <mesh geometry={nodes.PearShape_Diamond.geometry} material={materials['diamond.001']} position={[0.019, 1.186, 1.7]} rotation={[-1.391, 0.275, 0.666]} scale={354.959}>
-          <meshPhysicalMaterial color='blue' roughness={0} metalness={0} transmission={1} />
+          <meshPhysicalMaterial  {...props}/>
         </mesh>
     </group>
   )

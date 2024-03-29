@@ -31,21 +31,24 @@ function Rotator({ children }: { children: ReactNode }) {
 }
 
 function ReflectiveSphere() {
-  const tweakableProperties = useControls({
-    roughness: { value: 0.1, min: 0, max: 1 },
-    metalness: { value: 1, min: 0, max: 1 },
-    // transmission: { value: 1, min: 0, max: 1 },
-    // opacity: { value: 1, min: 0, max: 1 },
-  });
 
   return (
     <Sphere args={[1, 256, 256]}>
-      <meshStandardMaterial {...tweakableProperties} />
+      <meshStandardMaterial roughness={0.4} metalness={0.5} />
     </Sphere>
   );
 }
 
 function ThreeScene() {
+
+  const tweakableProperties = useControls({
+    roughness: { value: 0.1, min: 0, max: 1 },
+    metalness: { value: 1, min: 0, max: 1 },
+    transmission: { value: 1, min: 0, max: 1 },
+    opacity: { value: 1, min: 0, max: 1 },
+    ior: { value: 1, min: 0, max: 100 },
+  });
+
   const envMap = useEnvironment({ path: "/modern buildings" });
 
   return (
@@ -57,7 +60,7 @@ function ThreeScene() {
 
       <Environment map={envMap} background />
 
-      <CubeCamera frames={10000}>
+      <CubeCamera frames={Infinity}>
         {/* @ts-ignore */}
         {(texture) => (
           <>
@@ -67,20 +70,10 @@ function ThreeScene() {
         )}
       </CubeCamera>
 
-
-
       <Rotator>
-        <group position={[1, 1, 1]}>
-          <Diamond />
+        <group position={[0, 0, 3]}>
+          <Diamond {...tweakableProperties}/>
         </group>
-
-        <group position={[0, 0, 0]}>
-          <Coin />
-        </group>
-
-        {/* <group position={[1, -3, -2]}>
-                <Glass />
-              </group> */}
       </Rotator>
     </>
   );

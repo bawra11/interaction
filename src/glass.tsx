@@ -23,7 +23,7 @@ export default function Model() {
   return (
     <group dispose={null}>
       <mesh geometry={nodes.Carafe.geometry}>
-        <meshPhysicalMaterial color='red' roughness={0} metalness={0} transmission={1} opacity={0.3} thickness={1}/>
+        <meshPhysicalMaterial color='red' roughness={0} metalness={0} transmission={1} opacity={0.3} thickness={5000}/>
       </mesh>
     </group>
   )
