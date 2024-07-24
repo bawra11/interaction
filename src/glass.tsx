@@ -7,6 +7,7 @@ import * as THREE from 'three'
 import React, { useRef } from 'react'
 import { useGLTF } from '@react-three/drei'
 import { GLTF } from 'three-stdlib'
+import { ExtendedColors, Overwrite, NodeProps } from '@react-three/fiber'
 
 type GLTFResult = GLTF & {
 
@@ -18,12 +19,12 @@ type GLTFResult = GLTF & {
   }
 }
 
-export default function Model() {
+export default function Model(props: JSX.IntrinsicAttributes & ExtendedColors<Overwrite<Partial<THREE.MeshPhysicalMaterial>, NodeProps<THREE.MeshPhysicalMaterial, [THREE.MeshPhysicalMaterialParameters]>>>) {
   const { nodes, materials } = useGLTF('/glass/glass.glb') as GLTFResult
   return (
     <group dispose={null}>
-      <mesh geometry={nodes.Carafe.geometry}>
-        <meshPhysicalMaterial color='red' roughness={0} metalness={0} transmission={1} opacity={0.3} thickness={5000}/>
+      <mesh geometry={nodes.Carafe.geometry} material={materials['Material.006']} position={[0.019, 1.186, 1.7]} rotation={[-1.391, 0.275, 0.666]} scale={5}>
+        <meshPhysicalMaterial {...props} thickness={2.0}/>
       </mesh>
     </group>
   )
