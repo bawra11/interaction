@@ -1,0 +1,38 @@
+{
+  "imageWidth": 4096,
+  "imageHeight": 2048,
+  "tables": [
+    {
+      "id": "t1",
+      "label": "Table 1",
+      "x": 1593,
+      "y": 1161,
+      "seats": 2,
+      "metadata": { "zone": "window" }
+    },
+    {
+      "id": "t2",
+      "label": "Table 2",
+      "x": 2446,
+      "y": 1115,
+      "seats": 4,
+      "metadata": { "zone": "center" }
+    },
+    {
+      "id": "t3",
+      "label": "Table 3",
+      "x": 3413,
+      "y": 1229,
+      "seats": 6,
+      "metadata": { "zone": "booth" }
+    },
+    {
+      "id": "t4",
+      "label": "Chef's Table",
+      "x": 455,
+      "y": 1081,
+      "seats": 8,
+      "metadata": { "zone": "chef" }
+    }
+  ]
+}
