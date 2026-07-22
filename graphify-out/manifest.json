@@ -1,0 +1,122 @@
+{
+  ".githooks/post-checkout": {
+    "mtime": 1784760498.1100762,
+    "ast_hash": "866ed9d0195972b3c70bd24ddc14b948",
+    "semantic_hash": "866ed9d0195972b3c70bd24ddc14b948"
+  },
+  ".githooks/post-commit": {
+    "mtime": 1784760498.109855,
+    "ast_hash": "5115b36ec29ed07ffaf6109a7c7b1b8a",
+    "semantic_hash": "5115b36ec29ed07ffaf6109a7c7b1b8a"
+  },
+  "assets/tables.json": {
+    "mtime": 1784756121.0116322,
+    "ast_hash": "e41bc2a219cf3471dfbe6b82394efa5a",
+    "semantic_hash": "e41bc2a219cf3471dfbe6b82394efa5a"
+  },
+  "lib/data/spaces_store.dart": {
+    "mtime": 1784758103.247001,
+    "ast_hash": "f98e39801de72fb1822f3d22dc861525",
+    "semantic_hash": "f98e39801de72fb1822f3d22dc861525"
+  },
+  "lib/data/table_hotspot_loader.dart": {
+    "mtime": 1784756120.9970427,
+    "ast_hash": "acf72a04c378ac5fa842cef1aa572f21",
+    "semantic_hash": "acf72a04c378ac5fa842cef1aa572f21"
+  },
+  "lib/main.dart": {
+    "mtime": 1784757395.9260492,
+    "ast_hash": "829fa05ba1f5015b2959594a8642ec10",
+    "semantic_hash": "829fa05ba1f5015b2959594a8642ec10"
+  },
+  "lib/models/experience_quality_score.dart": {
+    "mtime": 1784757563.3318748,
+    "ast_hash": "92adf0d6efe5d65dbab1f02918463124",
+    "semantic_hash": "92adf0d6efe5d65dbab1f02918463124"
+  },
+  "lib/models/panorama_space.dart": {
+    "mtime": 1784757186.2924833,
+    "ast_hash": "525c2935a8292aeff6ad439516f2a141",
+    "semantic_hash": "525c2935a8292aeff6ad439516f2a141"
+  },
+  "lib/models/table_hotspot.dart": {
+    "mtime": 1784759931.8223352,
+    "ast_hash": "b45dcff471b058dee9799bf7001d9640",
+    "semantic_hash": "b45dcff471b058dee9799bf7001d9640"
+  },
+  "lib/screens/experience_quality_screen.dart": {
+    "mtime": 1784757522.7855055,
+    "ast_hash": "1bafb19bdaba7d1956f8ce4aac700d7c",
+    "semantic_hash": "1bafb19bdaba7d1956f8ce4aac700d7c"
+  },
+  "lib/screens/floor_plan_editor_screen.dart": {
+    "mtime": 1784759995.3309138,
+    "ast_hash": "523d52db6717b5d940e7aa9c3bcc3bd8",
+    "semantic_hash": "523d52db6717b5d940e7aa9c3bcc3bd8"
+  },
+  "lib/screens/home_screen.dart": {
+    "mtime": 1784757560.3124313,
+    "ast_hash": "9843d48763be1ece65eecc7332ac76e1",
+    "semantic_hash": "9843d48763be1ece65eecc7332ac76e1"
+  },
+  "lib/screens/panorama_viewer_screen.dart": {
+    "mtime": 1784756306.7089798,
+    "ast_hash": "c782ac806f7afbff0efa80b82ba96145",
+    "semantic_hash": "c782ac806f7afbff0efa80b82ba96145"
+  },
+  "lib/theme/eq_colors.dart": {
+    "mtime": 1784757448.5733345,
+    "ast_hash": "4922b04b28a0b69ae9d143c974c73bc6",
+    "semantic_hash": "4922b04b28a0b69ae9d143c974c73bc6"
+  },
+  "lib/theme/eq_theme.dart": {
+    "mtime": 1784756120.9856198,
+    "ast_hash": "41c6a7fbfb93c1eb96d065f17abb736f",
+    "semantic_hash": "41c6a7fbfb93c1eb96d065f17abb736f"
+  },
+  "lib/utils/equirectangular.dart": {
+    "mtime": 1784756169.1122184,
+    "ast_hash": "6eecc76881fadb85839dcb0ef7b741ed",
+    "semantic_hash": "6eecc76881fadb85839dcb0ef7b741ed"
+  },
+  "lib/utils/floor_plan_export.dart": {
+    "mtime": 1784756997.3318787,
+    "ast_hash": "58d5ddd4b573218936035c6cf7a2928b",
+    "semantic_hash": "58d5ddd4b573218936035c6cf7a2928b"
+  },
+  "lib/widgets/experience_quality_scorer.dart": {
+    "mtime": 1784759127.769134,
+    "ast_hash": "01fcb06dd698df514cba0caba66a7564",
+    "semantic_hash": "01fcb06dd698df514cba0caba66a7564"
+  },
+  "lib/widgets/reservation_form_sheet.dart": {
+    "mtime": 1784756120.9850152,
+    "ast_hash": "d7b34da810d5e80998eff99758771e91",
+    "semantic_hash": "d7b34da810d5e80998eff99758771e91"
+  },
+  "lib/widgets/table_book_hotspot.dart": {
+    "mtime": 1784759932.232258,
+    "ast_hash": "baca7f49ce1ac1576df41fdb8ddeac00",
+    "semantic_hash": "baca7f49ce1ac1576df41fdb8ddeac00"
+  },
+  "test/floor_plan_export_test.dart": {
+    "mtime": 1784757484.2932928,
+    "ast_hash": "31d7042ac05d7ce36f36a7e8658bc0c1",
+    "semantic_hash": "31d7042ac05d7ce36f36a7e8658bc0c1"
+  },
+  "test/table_hotspot_test.dart": {
+    "mtime": 1784756128.3110905,
+    "ast_hash": "dba319d9edac270be4929b791d482d6a",
+    "semantic_hash": "dba319d9edac270be4929b791d482d6a"
+  },
+  "test/widget_test.dart": {
+    "mtime": 1784757484.5976703,
+    "ast_hash": "6c2dd9d6c13a188a56bc9d1729af5b22",
+    "semantic_hash": "6c2dd9d6c13a188a56bc9d1729af5b22"
+  },
+  "scripts/setup-graphify-hooks.sh": {
+    "mtime": 1784760913.6612816,
+    "ast_hash": "6e0f660a73d3950a5f9ea4e67e1ff4d5",
+    "semantic_hash": "6e0f660a73d3950a5f9ea4e67e1ff4d5"
+  }
+}

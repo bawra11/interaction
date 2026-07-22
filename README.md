@@ -11,6 +11,30 @@ cd /Users/explorex/Documents/dev/explorex/360-photo-viewer
 flutter run
 ```
 
+## Knowledge graph (graphify)
+
+This repo uses [graphify](https://github.com/Graphify-Labs/graphify) to keep a code knowledge map under `graphify-out/` (committed). After each commit, a **post-commit** hook rebuilds the map from AST (no API cost); refreshed files land as working-tree changes for the next commit.
+
+**One-time setup (each clone):**
+
+```bash
+uv tool install graphifyy          # or: pipx install graphifyy
+./scripts/setup-graphify-hooks.sh  # sets repo-local core.hooksPath=.githooks + installs hooks/merge driver
+graphify cursor install            # optional: always-on Cursor rule at .cursor/rules/graphify.mdc
+```
+
+**Useful commands:**
+
+```bash
+graphify extract . --code-only     # full rebuild (code only)
+graphify update .                  # incremental after code edits
+graphify query "table hotspot booking flow"
+graphify hook status
+GRAPHIFY_SKIP_HOOK=1 git commit …  # skip rebuild for one commit
+```
+
+Open `graphify-out/graph.html` in a browser, or read `graphify-out/GRAPH_REPORT.md`. Platform folders are excluded via `.graphifyignore`.
+
 ## Structure
 
 - `lib/screens/panorama_viewer_screen.dart` — `panorama_viewer` + hotspots

@@ -37,3 +37,10 @@ build/
 **/doc/api/
 **/ios/Flutter/.last_build_id
 .DS_Store
+
+# graphify (commit graphify-out/; keep machine-local paths out of git)
+graphify-out/cost.json
+graphify-out/.graphify_python
+graphify-out/.graphify_root
+
+graphify-out/cache/

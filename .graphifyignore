@@ -1,0 +1,7 @@
+# Platform scaffolding / generated — keep the map focused on app Dart.
+android/
+ios/
+macos/
+web/
+*.iml
+photo_viewer_360.iml
