@@ -1,5 +1,7 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import 'data/spaces_store.dart';
 import 'screens/home_screen.dart';
@@ -7,6 +9,18 @@ import 'theme/eq_theme.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  // Use bundled fonts under google_fonts/ — no runtime HTTP to fonts.gstatic.com.
+  GoogleFonts.config.allowRuntimeFetching = false;
+  LicenseRegistry.addLicense(() async* {
+    for (final path in [
+      'google_fonts/OFL-Poppins.txt',
+      'google_fonts/OFL-PlayfairDisplay.txt',
+      'google_fonts/OFL-RobotoMono.txt',
+    ]) {
+      final license = await rootBundle.loadString(path);
+      yield LicenseEntryWithLineBreaks(['google_fonts'], license);
+    }
+  });
   SystemChrome.setSystemUIOverlayStyle(
     const SystemUiOverlayStyle(
       statusBarColor: Colors.transparent,

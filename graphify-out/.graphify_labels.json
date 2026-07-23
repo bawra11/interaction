@@ -1,0 +1,21 @@
+{
+  "0": "floor_plan_editor_screen.dart",
+  "1": "home_screen.dart",
+  "2": "spaces_store.dart",
+  "3": "panorama_viewer_screen.dart",
+  "4": "experience_quality_screen.dart",
+  "5": "experience_quality_scorer.dart",
+  "6": "reservation_form_sheet.dart",
+  "7": "eq_colors.dart",
+  "8": "table_hotspot_loader.dart",
+  "9": "main.dart",
+  "10": "experience_quality_score.dart",
+  "11": "panorama_space.dart",
+  "12": "table_hotspot.dart",
+  "13": "floor_plan_export_test.dart",
+  "14": "equirectangular.dart",
+  "15": "post-commit",
+  "16": "post-checkout",
+  "17": "setup-graphify-hooks.sh",
+  "18": "360° Photo Viewer"
+}
