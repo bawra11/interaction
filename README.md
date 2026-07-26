@@ -46,6 +46,21 @@ Open [http://localhost:3000](http://localhost:3000). In Cursor, open **`ivaf-web
 - Confirm you’re in this repo: `ls package.json` should succeed
 - Restart clean: `npm run dev:clean`
 
+### Troubleshoot unstyled / white page
+
+Styles come from Tailwind via `src/app/globals.css` → imported in `src/app/layout.tsx`, processed by `postcss.config.mjs` + `tailwind.config.ts`.
+
+```bash
+# must be in ivaf-web (or this branch), not 360-photo-viewer
+pwd
+ls src/app/globals.css postcss.config.mjs tailwind.config.ts
+npm install
+rm -rf .next
+npm run dev
+```
+
+Hard-refresh the browser (Cmd+Shift+R). You should see a black background and a `<link rel="stylesheet" href="/_next/static/css/...">` in View Source.
+
 ### Production env
 
 Copy `.env.example` → `.env.local` and fill Supabase / Stripe / Razorpay. Apply `supabase/migrations/001_schema.sql`.

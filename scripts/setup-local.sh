@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-ROOT="$(cd "$(dirname "$0")" && pwd)"
+# scripts/ → project root
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
 if [[ ! -f package.json ]]; then
@@ -24,12 +25,28 @@ if [[ "$NODE_MAJOR" -lt 18 ]]; then
   exit 1
 fi
 
-echo "→ Installing dependencies…"
+echo "→ Installing dependencies (includes Tailwind / PostCSS)…"
 npm install
 
 if [[ ! -f .env.local ]]; then
   cp .env.example .env.local
   echo "→ Created .env.local from .env.example (demo mode works without keys)"
+fi
+
+# Ensure Tailwind entry CSS is present
+if [[ ! -f src/app/globals.css ]]; then
+  echo "error: src/app/globals.css missing — wrong branch or incomplete checkout."
+  exit 1
+fi
+
+if ! grep -q '@tailwind' src/app/globals.css; then
+  echo "error: Tailwind directives missing from globals.css"
+  exit 1
+fi
+
+if [[ ! -f postcss.config.mjs ]]; then
+  echo "error: postcss.config.mjs missing"
+  exit 1
 fi
 
 echo "→ Clearing Next.js cache…"
