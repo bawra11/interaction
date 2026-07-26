@@ -8,12 +8,23 @@ set -euo pipefail
 
 REPO_URL="${IVAF_REPO_URL:-https://github.com/bawra11/interaction.git}"
 BRANCH="${IVAF_BRANCH:-bawra_/ivaf-platform-95fc}"
-# Prefer a sibling of 360-photo-viewer when that tree exists locally
-if [[ -d "$HOME/Documents/dev/explorex/360-photo-viewer" ]]; then
-  DEFAULT_DIR="${IVAF_DIR:-$HOME/Documents/dev/explorex/interaction}"
-else
-  DEFAULT_DIR="${IVAF_DIR:-$HOME/Documents/dev/interaction}"
+
+# Prefer explorex worktree layout beside 360-photo-viewer
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+if [[ -d "$HOME/Documents/dev/explorex/360-photo-viewer" ]] || [[ -d "$HOME/Documents/dev/explorex" ]]; then
+  if [[ -f "$SCRIPT_DIR/setup-explorex-local.sh" ]]; then
+    echo "==> Detected explorex layout — handing off to setup-explorex-local.sh"
+    exec bash "$SCRIPT_DIR/setup-explorex-local.sh"
+  fi
+  echo "error: run from a clone of bawra_/ivaf-platform-95fc (private repo; no raw curl)."
+  echo "  git clone https://github.com/bawra11/interaction.git"
+  echo "  cd interaction && git fetch origin bawra_/ivaf-platform-95fc"
+  echo "  git worktree add ../ivaf-web bawra_/ivaf-platform-95fc"
+  echo "  cd ../ivaf-web && bash scripts/setup-explorex-local.sh"
+  exit 1
 fi
+
+DEFAULT_DIR="${IVAF_DIR:-$HOME/Documents/dev/interaction}"
 
 echo "==> IVAF local bootstrap"
 echo "    branch: $BRANCH"

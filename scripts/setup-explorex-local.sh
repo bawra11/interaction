@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
 # Sets up IVAF beside 360-photo-viewer using a git worktree.
-# Run on your Mac:
-#   bash <(curl -fsSL https://raw.githubusercontent.com/bawra11/interaction/bawra_/ivaf-platform-95fc/scripts/setup-explorex-local.sh)
+# Repo is private — run from a clone on your Mac:
+#   cd ~/Documents/dev/explorex/interaction
+#   git fetch origin bawra_/ivaf-platform-95fc
+#   git worktree add ../ivaf-web bawra_/ivaf-platform-95fc
+#   cd ../ivaf-web && bash scripts/setup-explorex-local.sh
 
 set -euo pipefail
 
