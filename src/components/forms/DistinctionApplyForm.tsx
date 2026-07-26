@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { DISTINCTION_TYPES } from "@/lib/data/seed";
+import { Photo } from "@/components/Photo";
 
 export function DistinctionApplyForm({
   initialTypeSlug,
@@ -165,10 +166,11 @@ export function DistinctionApplyForm({
           className="w-full text-sm text-zinc-400 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:bg-zinc-800 file:text-white"
         />
         {images.length > 0 && (
-          <div className="mt-4 grid grid-cols-3 sm:grid-cols-6 gap-2">
+          <div className="mt-4 flex flex-wrap gap-2">
             {images.map((src, i) => (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img key={i} src={src} alt="" className="aspect-square object-cover rounded-md" />
+              <div key={i} className="h-20 rounded-md overflow-hidden bg-zinc-900 flex items-center justify-center">
+                <Photo src={src} alt="" natural className="h-20 w-auto" />
+              </div>
             ))}
           </div>
         )}

@@ -5,6 +5,7 @@ import { PageHero } from "@/components/PageHero";
 import { PROGRAMS } from "@/lib/data/seed";
 import type { Program } from "@/lib/types";
 import { useFormModals } from "@/components/FormModalsProvider";
+import { Photo } from "@/components/Photo";
 
 function ProgramList({
   kind,
@@ -60,13 +61,8 @@ function ProgramList({
                     <ArrowRight className="ml-2 w-4 h-4" />
                   </button>
                 </div>
-                <div className="w-full md:w-1/3 aspect-square md:aspect-auto md:h-64 rounded-xl overflow-hidden">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={program.image_url}
-                    alt={program.title}
-                    className="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-500"
-                  />
+                <div className="w-full md:w-1/3 rounded-xl overflow-hidden bg-zinc-900 flex items-center justify-center grayscale group-hover:grayscale-0 transition-all duration-500">
+                  <Photo src={program.image_url} alt={program.title} natural className="w-full max-h-72" />
                 </div>
               </div>
             </article>

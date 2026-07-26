@@ -5,6 +5,7 @@ import { useAuth } from "@/components/AuthProvider";
 import { useRouter } from "next/navigation";
 import type { DistinctionApplication } from "@/lib/types";
 import { DISTINCTION_TYPES } from "@/lib/data/seed";
+import { Photo } from "@/components/Photo";
 
 export default function AdminApplicationsPage() {
   const { profile } = useAuth();
@@ -87,10 +88,11 @@ export default function AdminApplicationsPage() {
                     </button>
                   </div>
                 </div>
-                <div className="mt-4 flex gap-2 overflow-x-auto no-scrollbar">
+                <div className="mt-4 flex gap-2 overflow-x-auto no-scrollbar items-end">
                   {app.image_urls.slice(0, 6).map((url) => (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img key={url} src={url} alt="" className="w-20 h-20 object-cover rounded-md shrink-0" />
+                    <div key={url} className="h-20 rounded-md shrink-0 bg-zinc-900 flex items-center justify-center overflow-hidden">
+                      <Photo src={url} alt="" natural className="h-20 w-auto" />
+                    </div>
                   ))}
                 </div>
               </article>

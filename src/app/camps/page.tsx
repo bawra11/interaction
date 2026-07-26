@@ -4,6 +4,7 @@ import { ArrowRight } from "lucide-react";
 import { PageHero } from "@/components/PageHero";
 import { PROGRAMS } from "@/lib/data/seed";
 import { useFormModals } from "@/components/FormModalsProvider";
+import { Photo } from "@/components/Photo";
 
 export default function CampsPage() {
   const { openProgramRegister } = useFormModals();
@@ -23,8 +24,9 @@ export default function CampsPage() {
               key={camp.id}
               className="grid md:grid-cols-2 gap-0 border border-zinc-900 rounded-2xl overflow-hidden"
             >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={camp.image_url} alt={camp.title} className="w-full h-72 md:h-full object-cover" />
+              <div className="w-full bg-zinc-900 flex items-center justify-center min-h-72">
+                <Photo src={camp.image_url} alt={camp.title} natural className="w-full max-h-[28rem]" />
+              </div>
               <div className="p-8 bg-zinc-950/50 flex flex-col justify-center">
                 <p className="text-xs uppercase tracking-widest text-zinc-500 mb-2">
                   {camp.location} · ₹{camp.price_inr.toLocaleString("en-IN")}

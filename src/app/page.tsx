@@ -4,6 +4,7 @@ import { AboutAccordion } from "@/components/AboutAccordion";
 import { FAQList } from "@/components/FAQList";
 import { PortfolioMarquee } from "@/components/PortfolioMarquee";
 import { EnrollNowButton, OpenRegisterButton } from "@/components/OpenFormButtons";
+import { Photo, PhotoFrame } from "@/components/Photo";
 import { HERO_IMAGES, MARQUEE_ITEMS } from "@/lib/data/seed";
 
 export default function HomePage() {
@@ -45,38 +46,17 @@ export default function HomePage() {
         <div className="container mx-auto px-6 pb-20">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 h-[600px]">
             <div className="flex flex-col gap-4 h-full">
-              <div className="relative flex-grow h-3/5 rounded-2xl overflow-hidden group">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={HERO_IMAGES[0]} className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" alt="Portrait" />
-              </div>
-              <div className="relative flex-grow h-2/5 rounded-2xl overflow-hidden group">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={HERO_IMAGES[1]} className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" alt="Landscape" />
-              </div>
+              <PhotoFrame src={HERO_IMAGES[0]} alt="Portrait" className="flex-grow h-3/5 rounded-2xl group" imgClassName="transition-transform duration-700 group-hover:scale-105" />
+              <PhotoFrame src={HERO_IMAGES[1]} alt="Landscape" className="flex-grow h-2/5 rounded-2xl group" imgClassName="transition-transform duration-700 group-hover:scale-105" />
             </div>
             <div className="flex flex-col gap-4 h-full">
-              <div className="relative flex-grow h-3/5 rounded-2xl overflow-hidden group">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={HERO_IMAGES[2]} className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" alt="Festival" />
-              </div>
-              <div className="relative flex-grow h-2/5 rounded-2xl overflow-hidden group">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={HERO_IMAGES[3]} className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" alt="Nature" />
-              </div>
+              <PhotoFrame src={HERO_IMAGES[2]} alt="Festival" className="flex-grow h-3/5 rounded-2xl group" imgClassName="transition-transform duration-700 group-hover:scale-105" />
+              <PhotoFrame src={HERO_IMAGES[3]} alt="Nature" className="flex-grow h-2/5 rounded-2xl group" imgClassName="transition-transform duration-700 group-hover:scale-105" />
             </div>
-            <div className="relative rounded-2xl overflow-hidden group h-full bg-white/5">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={HERO_IMAGES[4]} className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" alt="Portrait" />
-            </div>
+            <PhotoFrame src={HERO_IMAGES[4]} alt="Portrait" className="rounded-2xl h-full group" imgClassName="transition-transform duration-700 group-hover:scale-105" />
             <div className="flex flex-col gap-4 h-full">
-              <div className="relative flex-grow h-3/5 rounded-2xl overflow-hidden group">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={HERO_IMAGES[5]} className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" alt="Culture" />
-              </div>
-              <div className="relative flex-grow h-2/5 rounded-2xl overflow-hidden group">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={HERO_IMAGES[6]} className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" alt="Scene" />
-              </div>
+              <PhotoFrame src={HERO_IMAGES[5]} alt="Culture" className="flex-grow h-3/5 rounded-2xl group" imgClassName="transition-transform duration-700 group-hover:scale-105" />
+              <PhotoFrame src={HERO_IMAGES[6]} alt="Scene" className="flex-grow h-2/5 rounded-2xl group" imgClassName="transition-transform duration-700 group-hover:scale-105" />
             </div>
           </div>
         </div>
@@ -87,9 +67,8 @@ export default function HomePage() {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
             <div className="relative">
               <div className="absolute inset-0 border-2 border-zinc-800 translate-x-4 translate-y-4 rounded-3xl" />
-              <div className="relative rounded-3xl overflow-hidden aspect-[4/3] grayscale hover:grayscale-0 transition-all duration-700">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/images/CM_DSC_2543-Edit.jpg" alt="Culture" className="w-full h-full object-cover" />
+              <div className="relative rounded-3xl overflow-hidden grayscale hover:grayscale-0 transition-all duration-700 bg-zinc-900">
+                <Photo src="/images/CM_DSC_2543-Edit.jpg" alt="Culture" natural className="w-full" />
                 <div className="absolute bottom-0 left-0 p-8 bg-gradient-to-t from-black/90 to-transparent w-full">
                   <h3 className="text-white font-bold text-lg mb-2">FACES OF RESILIENCE</h3>
                   <p className="text-zinc-400 text-xs tracking-wider">PROJECT 2024</p>
@@ -145,8 +124,9 @@ export default function HomePage() {
               </div>
             </div>
             <div className="relative">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/images/award.png" alt="Distinction" className="rounded-lg w-full h-96 object-cover opacity-80 hover:opacity-100 transition-opacity duration-500" />
+              <div className="rounded-lg overflow-hidden bg-zinc-900 opacity-90 hover:opacity-100 transition-opacity duration-500">
+                <Photo src="/images/award.png" alt="Distinction" natural className="w-full max-h-[28rem]" />
+              </div>
               <div className="absolute -bottom-6 -left-6 bg-black p-6 border border-zinc-800 rounded-lg max-w-xs hidden md:block">
                 <p className="text-zinc-500 text-xs uppercase tracking-widest mb-2">Photographed by</p>
                 <p className="text-white font-bold">Sunita Aich</p>
@@ -191,9 +171,8 @@ export default function HomePage() {
                   <p className="text-zinc-400 mb-6 max-w-lg">Master the fundamentals of composition, exposure, and lighting. Perfect for those starting their journey with a DSLR or Mirrorless camera.</p>
                   <EnrollNowButton slug="basic-photography" />
                 </div>
-                <div className="w-full md:w-1/3 aspect-square md:aspect-auto md:h-64 rounded-xl overflow-hidden">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src="/images/SM_IMG_0912.jpg" alt="Course 1" className="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-500" />
+                <div className="w-full md:w-1/3 rounded-xl overflow-hidden bg-zinc-900 flex items-center justify-center grayscale group-hover:grayscale-0 transition-all duration-500">
+                  <Photo src="/images/SM_IMG_0912.jpg" alt="Course 1" natural className="w-full max-h-72" />
                 </div>
               </div>
             </div>
@@ -206,9 +185,8 @@ export default function HomePage() {
                   <p className="text-zinc-400 mb-6 max-w-lg">Learn to capture the soul of the streets with storytelling, candid moments, and ethical public photography.</p>
                   <EnrollNowButton slug="street-documentary" />
                 </div>
-                <div className="w-full md:w-1/3 aspect-square md:aspect-auto md:h-64 rounded-xl overflow-hidden">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src="/images/DR_Tradition and modernity.jpg" alt="Course 2" className="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-500" />
+                <div className="w-full md:w-1/3 rounded-xl overflow-hidden bg-zinc-900 flex items-center justify-center grayscale group-hover:grayscale-0 transition-all duration-500">
+                  <Photo src="/images/DR_Tradition and modernity.jpg" alt="Course 2" natural className="w-full max-h-72" />
                 </div>
               </div>
             </div>

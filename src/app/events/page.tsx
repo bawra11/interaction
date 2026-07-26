@@ -4,6 +4,7 @@ import { ArrowRight } from "lucide-react";
 import { PageHero } from "@/components/PageHero";
 import { PROGRAMS } from "@/lib/data/seed";
 import { useFormModals } from "@/components/FormModalsProvider";
+import { Photo } from "@/components/Photo";
 
 export default function EventsPage() {
   const { openProgramRegister } = useFormModals();
@@ -20,8 +21,9 @@ export default function EventsPage() {
         <div className="container mx-auto px-6 grid md:grid-cols-2 gap-8">
           {items.map((event) => (
             <article key={event.id} className="border border-zinc-900 rounded-2xl overflow-hidden bg-zinc-950/40">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={event.image_url} alt={event.title} className="w-full h-56 object-cover" />
+              <div className="w-full bg-zinc-900 flex items-center justify-center min-h-48">
+                <Photo src={event.image_url} alt={event.title} natural className="w-full max-h-72" />
+              </div>
               <div className="p-6">
                 <p className="text-xs uppercase tracking-widest text-zinc-500 mb-2">
                   {event.price_inr === 0 ? "Free entry" : `₹${event.price_inr.toLocaleString("en-IN")}`}

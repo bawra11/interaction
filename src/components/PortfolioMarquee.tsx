@@ -1,6 +1,7 @@
 "use client";
 
 import { PORTFOLIO_ITEMS } from "@/lib/data/seed";
+import { Photo } from "@/components/Photo";
 
 function PortfolioCard({
   img,
@@ -13,19 +14,23 @@ function PortfolioCard({
   author: string;
   type: string;
 }) {
-  const width =
-    type === "portrait" ? "w-56 md:w-64" : type === "square" ? "w-64 md:w-72" : "w-80 md:w-96";
+  // Fixed height strip; width follows natural aspect ratio
+  const height = "h-56 md:h-64";
 
   return (
-    <div className={`relative ${width} h-56 md:h-64 rounded-2xl overflow-hidden group shrink-0`}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
+    <div
+      className={`relative ${height} rounded-2xl overflow-hidden group shrink-0 bg-zinc-900 flex items-center justify-center`}
+    >
+      <Photo
         src={img}
         alt={title}
-        className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
+        natural
+        className={`h-full w-auto max-w-none transition-transform duration-700 group-hover:scale-105 ${
+          type === "portrait" ? "min-w-[12rem]" : type === "square" ? "min-w-[14rem]" : "min-w-[18rem]"
+        }`}
       />
-      <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
-      <div className="absolute bottom-0 left-0 p-4 translate-y-2 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 transition-all">
+      <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none" />
+      <div className="absolute bottom-0 left-0 p-4 translate-y-2 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 transition-all pointer-events-none">
         <h4 className="text-white font-bold text-sm">{title}</h4>
         <p className="text-zinc-400 text-xs">{author}</p>
       </div>
@@ -41,14 +46,26 @@ export function PortfolioMarquee() {
 
   return (
     <div className="flex flex-col gap-6 w-full overflow-hidden">
-      <div className="flex gap-6 w-max animate-portfolio-scroll">
+      <div className="flex gap-6 w-max animate-portfolio-scroll items-stretch">
         {loop1.map((item, i) => (
-          <PortfolioCard key={`r1-${item.id}-${i}`} img={item.image_url} title={item.title} author={item.author} type={item.type} />
+          <PortfolioCard
+            key={`r1-${item.id}-${i}`}
+            img={item.image_url}
+            title={item.title}
+            author={item.author}
+            type={item.type}
+          />
         ))}
       </div>
-      <div className="flex gap-6 w-max animate-portfolio-scroll-reverse">
+      <div className="flex gap-6 w-max animate-portfolio-scroll-reverse items-stretch">
         {loop2.map((item, i) => (
-          <PortfolioCard key={`r2-${item.id}-${i}`} img={item.image_url} title={item.title} author={item.author} type={item.type} />
+          <PortfolioCard
+            key={`r2-${item.id}-${i}`}
+            img={item.image_url}
+            title={item.title}
+            author={item.author}
+            type={item.type}
+          />
         ))}
       </div>
     </div>

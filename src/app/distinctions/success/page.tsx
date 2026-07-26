@@ -4,6 +4,7 @@ import { Lock } from "lucide-react";
 import { getApplication } from "@/lib/store";
 import { DISTINCTION_TYPES } from "@/lib/data/seed";
 import { PageHero } from "@/components/PageHero";
+import { Photo } from "@/components/Photo";
 
 async function SuccessContent({ id }: { id?: string }) {
   const app = id ? await getApplication(id) : null;
@@ -37,9 +38,8 @@ async function SuccessContent({ id }: { id?: string }) {
             {app.bio && <p className="text-zinc-500 mb-8">{app.bio}</p>}
             <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
               {app.image_urls.map((url: string) => (
-                <div key={url} className="relative aspect-[4/3] rounded-xl overflow-hidden locked-overlay">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={url} alt="" className="w-full h-full object-cover opacity-70" />
+                <div key={url} className="relative rounded-xl overflow-hidden locked-overlay bg-zinc-900 flex items-center justify-center">
+                  <Photo src={url} alt="" natural className="w-full opacity-70" />
                 </div>
               ))}
             </div>
