@@ -36,13 +36,13 @@ export function Photo({
   );
 }
 
-/** Framed photo that letterboxes instead of cropping/stretching */
+/** Framed photo that fills its container (cover) without stretching */
 export function PhotoFrame({
   src,
   alt = "",
   className = "",
   imgClassName = "",
-  fit = "contain",
+  fit = "cover",
 }: {
   src: string;
   alt?: string;
@@ -51,8 +51,13 @@ export function PhotoFrame({
   fit?: "contain" | "cover";
 }) {
   return (
-    <div className={`relative overflow-hidden bg-zinc-900 flex items-center justify-center ${className}`}>
-      <Photo src={src} alt={alt} fit={fit} className={`w-full h-full ${imgClassName}`} />
+    <div className={`relative overflow-hidden bg-zinc-900 ${className}`}>
+      <Photo
+        src={src}
+        alt={alt}
+        fit={fit}
+        className={`absolute inset-0 w-full h-full ${imgClassName}`}
+      />
     </div>
   );
 }
