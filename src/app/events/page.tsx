@@ -1,10 +1,14 @@
-import { PROGRAMS } from "@/lib/data/seed";
-import { PageHero } from "@/components/PageHero";
-import Link from "next/link";
+"use client";
+
 import { ArrowRight } from "lucide-react";
+import { PageHero } from "@/components/PageHero";
+import { PROGRAMS } from "@/lib/data/seed";
+import { useFormModals } from "@/components/FormModalsProvider";
 
 export default function EventsPage() {
+  const { openProgramRegister } = useFormModals();
   const items = PROGRAMS.filter((p) => p.kind === "event" && p.active);
+
   return (
     <>
       <PageHero
@@ -24,12 +28,13 @@ export default function EventsPage() {
                 </p>
                 <h2 className="text-2xl font-bold mb-3">{event.title}</h2>
                 <p className="text-zinc-400 text-sm mb-6">{event.description}</p>
-                <Link
-                  href={`/events/${event.slug}/register`}
+                <button
+                  type="button"
+                  onClick={() => openProgramRegister(event)}
                   className="inline-flex items-center text-sm font-bold uppercase tracking-widest text-white hover:underline"
                 >
                   Register <ArrowRight className="ml-2 w-4 h-4" />
-                </Link>
+                </button>
               </div>
             </article>
           ))}

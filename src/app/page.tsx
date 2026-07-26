@@ -3,6 +3,7 @@ import { ArrowRight } from "lucide-react";
 import { AboutAccordion } from "@/components/AboutAccordion";
 import { FAQList } from "@/components/FAQList";
 import { PortfolioMarquee } from "@/components/PortfolioMarquee";
+import { EnrollNowButton, OpenRegisterButton } from "@/components/OpenFormButtons";
 import { HERO_IMAGES, MARQUEE_ITEMS } from "@/lib/data/seed";
 
 export default function HomePage() {
@@ -24,12 +25,9 @@ export default function HomePage() {
               <h1 className="text-5xl md:text-7xl lg:text-8xl font-medium text-white leading-[0.9] tracking-tight">
                 INDIAN VISUAL ARTS <br /> FOUNDATION
               </h1>
-              <Link
-                href="/register"
-                className="mb-2 whitespace-nowrap inline-flex items-center justify-center px-8 py-3 text-sm font-bold tracking-widest uppercase transition-all duration-300 rounded-md bg-white text-black hover:bg-zinc-200"
-              >
+              <OpenRegisterButton className="mb-2 whitespace-nowrap inline-flex items-center justify-center px-8 py-3 text-sm font-bold tracking-widest uppercase transition-all duration-300 rounded-md bg-white text-black hover:bg-zinc-200">
                 Join Us <ArrowRight className="ml-2 w-4 h-4" />
-              </Link>
+              </OpenRegisterButton>
             </div>
           </div>
         </div>
@@ -191,9 +189,7 @@ export default function HomePage() {
                   <div className="inline-block px-3 py-1 bg-zinc-900 text-zinc-300 text-[10px] font-bold uppercase tracking-widest rounded-full mb-4">Beginner</div>
                   <h3 className="text-3xl font-bold text-white uppercase mb-4">Basic Photography</h3>
                   <p className="text-zinc-400 mb-6 max-w-lg">Master the fundamentals of composition, exposure, and lighting. Perfect for those starting their journey with a DSLR or Mirrorless camera.</p>
-                  <Link href="/courses/basic-photography/register" className="inline-flex items-center justify-center px-8 py-3 text-sm font-bold tracking-widest uppercase rounded-md border border-zinc-800 bg-zinc-900 text-zinc-300 hover:bg-zinc-800 hover:text-white">
-                    Enroll Now <ArrowRight className="ml-2 w-4 h-4" />
-                  </Link>
+                  <EnrollNowButton slug="basic-photography" />
                 </div>
                 <div className="w-full md:w-1/3 aspect-square md:aspect-auto md:h-64 rounded-xl overflow-hidden">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -208,9 +204,7 @@ export default function HomePage() {
                   <div className="inline-block px-3 py-1 bg-zinc-900 text-zinc-300 text-[10px] font-bold uppercase tracking-widest rounded-full mb-4">Advanced</div>
                   <h3 className="text-3xl font-bold text-white uppercase mb-4">Street & Documentary</h3>
                   <p className="text-zinc-400 mb-6 max-w-lg">Learn to capture the soul of the streets with storytelling, candid moments, and ethical public photography.</p>
-                  <Link href="/courses/street-documentary/register" className="inline-flex items-center justify-center px-8 py-3 text-sm font-bold tracking-widest uppercase rounded-md border border-zinc-800 bg-zinc-900 text-zinc-300 hover:bg-zinc-800 hover:text-white">
-                    Enroll Now <ArrowRight className="ml-2 w-4 h-4" />
-                  </Link>
+                  <EnrollNowButton slug="street-documentary" />
                 </div>
                 <div className="w-full md:w-1/3 aspect-square md:aspect-auto md:h-64 rounded-xl overflow-hidden">
                   {/* eslint-disable-next-line @next/next/no-img-element */}

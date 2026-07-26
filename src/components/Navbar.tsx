@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Menu, X } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
+import { useFormModals } from "@/components/FormModalsProvider";
 
 const links = [
   { href: "/", label: "Home" },
@@ -19,6 +20,7 @@ const links = [
 export function Navbar() {
   const pathname = usePathname();
   const { user, profile, signOut } = useAuth();
+  const { openLogin, openRegister } = useFormModals();
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
   const isAdmin = pathname.startsWith("/admin");
@@ -46,10 +48,7 @@ export function Navbar() {
 
         <div className="hidden lg:flex apple-glass px-1.5 py-1.5 rounded-full items-center gap-1">
           {links.map((link) => {
-            const active =
-              link.href === "/"
-                ? pathname === "/"
-                : pathname === link.href || pathname.startsWith(link.href.split("#")[0] + "/") && link.href !== "/";
+            const active = link.href === "/" ? pathname === "/" : pathname.startsWith(link.href.split("#")[0]) && link.href !== "/";
             return (
               <Link
                 key={link.href}
@@ -83,19 +82,21 @@ export function Navbar() {
               </button>
             </>
           ) : (
-            <Link
-              href="/login"
+            <button
+              type="button"
+              onClick={() => openLogin()}
               className="bg-zinc-800 text-white px-6 py-2 rounded-lg text-xs font-bold hover:bg-zinc-700 transition-colors border border-zinc-700"
             >
               Sign in
-            </Link>
+            </button>
           )}
-          <Link
-            href="/register"
+          <button
+            type="button"
+            onClick={() => openRegister()}
             className="bg-white text-black px-6 py-2 rounded-lg text-xs font-bold hover:bg-zinc-200 transition-colors"
           >
             Join Us
-          </Link>
+          </button>
         </div>
 
         <button className="md:hidden text-white" onClick={() => setOpen((v) => !v)} aria-label="Menu">
@@ -115,9 +116,26 @@ export function Navbar() {
               {link.label}
             </Link>
           ))}
-          <Link href="/login" onClick={() => setOpen(false)} className="text-sm font-bold uppercase tracking-widest text-white">
+          <button
+            type="button"
+            onClick={() => {
+              setOpen(false);
+              openLogin();
+            }}
+            className="text-left text-sm font-bold uppercase tracking-widest text-white"
+          >
             Sign in
-          </Link>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setOpen(false);
+              openRegister();
+            }}
+            className="text-left text-sm font-bold uppercase tracking-widest text-zinc-400 hover:text-white"
+          >
+            Join Us
+          </button>
         </div>
       )}
     </nav>

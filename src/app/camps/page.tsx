@@ -1,10 +1,14 @@
-import { PROGRAMS } from "@/lib/data/seed";
-import { PageHero } from "@/components/PageHero";
-import Link from "next/link";
+"use client";
+
 import { ArrowRight } from "lucide-react";
+import { PageHero } from "@/components/PageHero";
+import { PROGRAMS } from "@/lib/data/seed";
+import { useFormModals } from "@/components/FormModalsProvider";
 
 export default function CampsPage() {
+  const { openProgramRegister } = useFormModals();
   const items = PROGRAMS.filter((p) => p.kind === "camp" && p.active);
+
   return (
     <>
       <PageHero
@@ -15,7 +19,10 @@ export default function CampsPage() {
       <section className="py-16 bg-black">
         <div className="container mx-auto px-6 space-y-8">
           {items.map((camp) => (
-            <article key={camp.id} className="grid md:grid-cols-2 gap-0 border border-zinc-900 rounded-2xl overflow-hidden">
+            <article
+              key={camp.id}
+              className="grid md:grid-cols-2 gap-0 border border-zinc-900 rounded-2xl overflow-hidden"
+            >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={camp.image_url} alt={camp.title} className="w-full h-72 md:h-full object-cover" />
               <div className="p-8 bg-zinc-950/50 flex flex-col justify-center">
@@ -24,12 +31,13 @@ export default function CampsPage() {
                 </p>
                 <h2 className="text-3xl font-bold uppercase mb-4">{camp.title}</h2>
                 <p className="text-zinc-400 mb-6">{camp.description}</p>
-                <Link
-                  href={`/camps/${camp.slug}/register`}
+                <button
+                  type="button"
+                  onClick={() => openProgramRegister(camp)}
                   className="inline-flex items-center self-start px-6 py-3 bg-white text-black text-sm font-bold uppercase tracking-widest rounded-md"
                 >
                   Register <ArrowRight className="ml-2 w-4 h-4" />
-                </Link>
+                </button>
               </div>
             </article>
           ))}

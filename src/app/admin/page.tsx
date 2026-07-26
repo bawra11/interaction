@@ -2,10 +2,12 @@
 
 import Link from "next/link";
 import { useAuth } from "@/components/AuthProvider";
+import { useFormModals } from "@/components/FormModalsProvider";
 import { DISTINCTION_TYPES, PROGRAMS, MEMBERS_GALLERY, BTS_GALLERY } from "@/lib/data/seed";
 
 export default function AdminHomePage() {
   const { profile } = useAuth();
+  const { openDistinctionApply } = useFormModals();
   const isAdmin = profile?.role === "admin";
 
   return (
@@ -61,7 +63,7 @@ export default function AdminHomePage() {
         <div className="border border-zinc-900 rounded-2xl p-6">
           <h3 className="font-bold uppercase tracking-wider mb-3">Member shortcuts</h3>
           <div className="flex flex-wrap gap-3">
-            <Link href="/distinctions/apply" className="text-xs uppercase tracking-widest border border-zinc-800 px-4 py-2 rounded-md hover:bg-white hover:text-black">Apply for distinction</Link>
+            <button type="button" onClick={() => openDistinctionApply()} className="text-xs uppercase tracking-widest border border-zinc-800 px-4 py-2 rounded-md hover:bg-white hover:text-black">Apply for distinction</button>
             <Link href="/courses" className="text-xs uppercase tracking-widest border border-zinc-800 px-4 py-2 rounded-md hover:bg-white hover:text-black">Browse courses</Link>
             <Link href="/admin/my-submissions" className="text-xs uppercase tracking-widest border border-zinc-800 px-4 py-2 rounded-md hover:bg-white hover:text-black">My submissions</Link>
           </div>

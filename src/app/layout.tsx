@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 import { Shell } from "@/components/Shell";
 import { AuthProvider } from "@/components/AuthProvider";
+import { FormModalsProvider } from "@/components/FormModalsProvider";
 
 export const metadata: Metadata = {
   title: "IVAF - Indian Visual Arts Foundation",
@@ -18,7 +19,9 @@ export default function RootLayout({
     <html lang="en" className="scroll-smooth">
       <body className="bg-black min-h-screen text-white font-sans selection:bg-white selection:text-black overflow-x-hidden antialiased">
         <AuthProvider>
-          <Shell>{children}</Shell>
+          <FormModalsProvider>
+            <Shell>{children}</Shell>
+          </FormModalsProvider>
         </AuthProvider>
       </body>
     </html>

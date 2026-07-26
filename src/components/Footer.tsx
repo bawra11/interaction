@@ -1,8 +1,13 @@
+"use client";
+
 import Link from "next/link";
 import { Instagram, Facebook, MapPin, Phone, Mail, ArrowRight } from "lucide-react";
 import { SITE } from "@/lib/data/seed";
+import { useFormModals } from "@/components/FormModalsProvider";
 
 export function Footer() {
+  const { openRegister } = useFormModals();
+
   return (
     <footer id="contact" className="bg-black pt-24 pb-12 border-t border-zinc-900">
       <div className="container mx-auto px-6">
@@ -64,12 +69,13 @@ export function Footer() {
                 <span>{SITE.email}</span>
               </li>
             </ul>
-            <Link
-              href="/register"
+            <button
+              type="button"
+              onClick={() => openRegister()}
               className="mt-8 mb-2 whitespace-nowrap inline-flex items-center justify-center px-8 py-3 text-sm font-bold tracking-widest uppercase transition-all duration-300 rounded-md bg-white text-black hover:bg-zinc-200"
             >
               Join Us <ArrowRight className="ml-2 w-4 h-4" />
-            </Link>
+            </button>
           </div>
         </div>
 

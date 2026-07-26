@@ -1,13 +1,14 @@
 "use client";
 
 import { useAuth } from "@/components/AuthProvider";
+import { useFormModals } from "@/components/FormModalsProvider";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { PROGRAMS } from "@/lib/data/seed";
-import Link from "next/link";
 
 export default function AdminProgramsPage() {
   const { profile } = useAuth();
+  const { openProgramRegister } = useFormModals();
   const router = useRouter();
 
   useEffect(() => {
@@ -35,12 +36,13 @@ export default function AdminProgramsPage() {
                 {p.active ? " · Active" : " · Inactive"}
               </p>
             </div>
-            <Link
-              href={`/${p.kind === "course" ? "courses" : p.kind === "event" ? "events" : "camps"}/${p.slug}/register`}
+            <button
+              type="button"
+              onClick={() => openProgramRegister(p)}
               className="text-xs uppercase tracking-widest border border-zinc-700 px-3 py-2 rounded-md hover:bg-white hover:text-black self-start"
             >
               Open registration
-            </Link>
+            </button>
           </div>
         ))}
       </div>

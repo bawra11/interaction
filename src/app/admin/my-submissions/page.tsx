@@ -2,11 +2,13 @@
 
 import { useEffect, useState } from "react";
 import { useAuth } from "@/components/AuthProvider";
+import { useFormModals } from "@/components/FormModalsProvider";
 import type { DistinctionApplication } from "@/lib/types";
 import Link from "next/link";
 
 export default function MySubmissionsPage() {
   const { profile, user } = useAuth();
+  const { openDistinctionApply } = useFormModals();
   const [apps, setApps] = useState<DistinctionApplication[]>([]);
 
   useEffect(() => {
@@ -32,9 +34,9 @@ export default function MySubmissionsPage() {
       {apps.length === 0 ? (
         <div className="border border-zinc-900 rounded-2xl p-8 text-zinc-500">
           No submissions yet.{" "}
-          <Link href="/distinctions/apply" className="text-white underline">
+          <button type="button" onClick={() => openDistinctionApply()} className="text-white underline">
             Apply for a distinction
-          </Link>
+          </button>
         </div>
       ) : (
         <div className="space-y-3">
