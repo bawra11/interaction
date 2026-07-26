@@ -54,7 +54,7 @@ export default function HomePage() {
               <PhotoFrame src={HERO_IMAGES[3]} alt="Nature" className="flex-grow h-2/5 rounded-2xl group" imgClassName="transition-transform duration-700 group-hover:scale-105" />
             </div>
             <PhotoFrame src={HERO_IMAGES[4]} alt="Portrait" className="rounded-2xl h-full group" imgClassName="transition-transform duration-700 group-hover:scale-105" />
-            <div className="flex flex-col gap-4 h-full">
+            <div className="hidden md:flex flex-col gap-4 h-full">
               <PhotoFrame src={HERO_IMAGES[5]} alt="Culture" className="flex-grow h-3/5 rounded-2xl group" imgClassName="transition-transform duration-700 group-hover:scale-105" />
               <PhotoFrame src={HERO_IMAGES[6]} alt="Scene" className="flex-grow h-2/5 rounded-2xl group" imgClassName="transition-transform duration-700 group-hover:scale-105" />
             </div>
