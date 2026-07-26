@@ -50,17 +50,16 @@ Then open [http://127.0.0.1:3000](http://127.0.0.1:3000).
 
 ### Fast local run
 
-Use Turbopack (default):
-
 ```bash
-npm run dev:clean
+cd ~/Documents/dev/explorex/ivaf-web
+git pull origin bawra_/ivaf-platform-95fc
+npm run dev:clean          # Turbopack edit loop
+# or for snappiest click feedback while reviewing UI:
+npm run local              # production build + start
 ```
 
-Tips if it still feels slow:
-- Stay on `127.0.0.1:3000` (`npm run dev`); use `npm run dev:lan` only for phone testing
-- Don’t open the Flutter `360-photo-viewer` folder as the Next app
-- Clear cache: `rm -rf .next && npm run dev`
-- Demo mode (empty Supabase keys) skips auth middleware on public pages
+- Register / Enroll / Join open modals immediately (no page navigation wait)
+- Stay on `127.0.0.1:3000`; use `npm run dev:lan` only for phone testing
 
 ### Troubleshoot unstyled / white page
 
