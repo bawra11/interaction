@@ -1,11 +1,18 @@
 "use client";
 
+import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { PageHero } from "@/components/PageHero";
 import { PROGRAMS } from "@/lib/data/seed";
 import type { Program } from "@/lib/types";
 import { useFormModals } from "@/components/FormModalsProvider";
 import { Photo } from "@/components/Photo";
+
+function programHref(program: Program) {
+  const base =
+    program.kind === "course" ? "/courses" : program.kind === "event" ? "/events" : "/camps";
+  return `${base}/${program.slug}`;
+}
 
 function ProgramList({
   kind,
@@ -52,18 +59,29 @@ function ProgramList({
                       </li>
                     ))}
                   </ul>
-                  <button
-                    type="button"
-                    onClick={() => openProgramRegister(program)}
-                    className="inline-flex items-center px-8 py-3 text-sm font-bold tracking-widest uppercase rounded-md border border-zinc-800 bg-zinc-900 text-zinc-300 hover:bg-zinc-800 hover:text-white"
-                  >
-                    {program.price_inr === 0 ? "Register free" : "Register & pay"}{" "}
-                    <ArrowRight className="ml-2 w-4 h-4" />
-                  </button>
+                  <div className="flex flex-wrap gap-3">
+                    <Link
+                      href={`${programHref(program)}#register`}
+                      className="inline-flex items-center px-8 py-3 text-sm font-bold tracking-widest uppercase rounded-md border border-zinc-800 bg-zinc-900 text-zinc-300 hover:bg-zinc-800 hover:text-white"
+                    >
+                      {program.price_inr === 0 ? "Register free" : "Register & pay"}{" "}
+                      <ArrowRight className="ml-2 w-4 h-4" />
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => openProgramRegister(program)}
+                      className="inline-flex items-center px-6 py-3 text-xs font-bold tracking-widest uppercase rounded-md border border-zinc-800 text-zinc-500 hover:text-white hover:border-zinc-600"
+                    >
+                      Quick form
+                    </button>
+                  </div>
                 </div>
-                <div className="w-full md:w-1/3 rounded-xl overflow-hidden bg-zinc-900 flex items-center justify-center grayscale group-hover:grayscale-0 transition-all duration-500">
+                <Link
+                  href={programHref(program)}
+                  className="w-full md:w-1/3 rounded-xl overflow-hidden bg-zinc-900 flex items-center justify-center grayscale group-hover:grayscale-0 transition-all duration-500"
+                >
                   <Photo src={program.image_url} alt={program.title} natural className="w-full max-h-72" />
-                </div>
+                </Link>
               </div>
             </article>
           ))}
