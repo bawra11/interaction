@@ -9,6 +9,8 @@ type PhotoProps = {
   /** When true, image sizes by one constrained dimension and keeps intrinsic ratio */
   natural?: boolean;
   draggable?: boolean;
+  /** Eager-load above-the-fold heroes; default lazy for local perf */
+  priority?: boolean;
 };
 
 /**
@@ -22,6 +24,7 @@ export function Photo({
   fit = "contain",
   natural = false,
   draggable = false,
+  priority = false,
 }: PhotoProps) {
   const fitClass = fit === "cover" ? "object-cover" : "object-contain";
 
@@ -31,6 +34,9 @@ export function Photo({
       src={src}
       alt={alt}
       draggable={draggable}
+      loading={priority ? "eager" : "lazy"}
+      decoding="async"
+      fetchPriority={priority ? "high" : "auto"}
       className={`${fitClass} object-center ${natural ? "max-w-full" : "max-w-full max-h-full"} ${className}`}
     />
   );
@@ -43,12 +49,14 @@ export function PhotoFrame({
   className = "",
   imgClassName = "",
   fit = "cover",
+  priority = false,
 }: {
   src: string;
   alt?: string;
   className?: string;
   imgClassName?: string;
   fit?: "contain" | "cover";
+  priority?: boolean;
 }) {
   return (
     <div className={`relative overflow-hidden bg-zinc-900 ${className}`}>
@@ -56,6 +64,7 @@ export function PhotoFrame({
         src={src}
         alt={alt}
         fit={fit}
+        priority={priority}
         className={`absolute inset-0 w-full h-full ${imgClassName}`}
       />
     </div>

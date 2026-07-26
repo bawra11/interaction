@@ -88,7 +88,7 @@ echo "    $EXPLOREX/360-photo-viewer  → Flutter (unchanged)"
 echo "    $INTERACTION                → other interaction branches"
 echo "    $IVAF_WEB                   → IVAF site (this app)"
 echo ""
-echo "==> Starting http://localhost:3000"
+echo "==> Starting http://127.0.0.1:3000 (Turbopack)"
 echo "    Demo: admin@ivaf.in / any password"
 echo ""
 npm run dev

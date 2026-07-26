@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Menu, X } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
@@ -38,6 +38,7 @@ function isNavActive(pathname: string, hash: string, href: string) {
 
 export function Navbar() {
   const pathname = usePathname();
+  const router = useRouter();
   const { user, profile, signOut } = useAuth();
   const { openLogin, openRegister } = useFormModals();
   const [scrolled, setScrolled] = useState(false);
@@ -48,7 +49,7 @@ export function Navbar() {
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
     onScroll();
-    window.addEventListener("scroll", onScroll);
+    window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
@@ -58,6 +59,16 @@ export function Navbar() {
     window.addEventListener("hashchange", syncHash);
     return () => window.removeEventListener("hashchange", syncHash);
   }, [pathname]);
+
+  // Warm common routes so tab switches feel instant in local dev
+  useEffect(() => {
+    for (const link of links) {
+      const path = link.href.split("#")[0] || "/";
+      router.prefetch(path);
+    }
+    router.prefetch("/camps");
+    router.prefetch("/distinguished");
+  }, [router]);
 
   if (isAdmin) return null;
 
@@ -80,6 +91,7 @@ export function Navbar() {
               <Link
                 key={link.href}
                 href={link.href}
+                prefetch
                 onClick={() => {
                   const [, h] = link.href.split("#");
                   setHash(h ?? "");

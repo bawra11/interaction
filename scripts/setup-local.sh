@@ -53,8 +53,9 @@ echo "→ Clearing Next.js cache…"
 rm -rf .next
 
 echo ""
-echo "Setup complete. Start the app with:"
+echo "Setup complete. Start with Turbopack (fast):"
 echo "  npm run dev"
 echo ""
-echo "Then open http://localhost:3000"
+echo "Then open http://127.0.0.1:3000"
 echo "Demo login: admin@ivaf.in (any password)"
+echo "If navigation feels stuck: npm run dev:clean"

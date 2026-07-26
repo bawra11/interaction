@@ -22,7 +22,7 @@ export default function EventsPage() {
         <div className="container mx-auto px-6 grid md:grid-cols-2 gap-8">
           {items.map((event) => (
             <article key={event.id} className="border border-zinc-900 rounded-2xl overflow-hidden bg-zinc-950/40">
-              <Link href={`/events/${event.slug}`} className="w-full bg-zinc-900 flex items-center justify-center min-h-48">
+              <Link href={`/events/${event.slug}`} prefetch className="w-full bg-zinc-900 flex items-center justify-center min-h-48">
                 <Photo src={event.image_url} alt={event.title} natural className="w-full max-h-72" />
               </Link>
               <div className="p-6">
@@ -32,19 +32,20 @@ export default function EventsPage() {
                 <h2 className="text-2xl font-bold mb-3">{event.title}</h2>
                 <p className="text-zinc-400 text-sm mb-6">{event.description}</p>
                 <div className="flex flex-wrap gap-4 items-center">
-                  <Link
-                    href={`/events/${event.slug}#register`}
-                    className="inline-flex items-center text-sm font-bold uppercase tracking-widest text-white hover:underline"
-                  >
-                    Register & pay <ArrowRight className="ml-2 w-4 h-4" />
-                  </Link>
                   <button
                     type="button"
                     onClick={() => openProgramRegister(event)}
+                    className="inline-flex items-center text-sm font-bold uppercase tracking-widest text-white hover:underline"
+                  >
+                    Register & pay <ArrowRight className="ml-2 w-4 h-4" />
+                  </button>
+                  <Link
+                    href={`/events/${event.slug}`}
+                    prefetch
                     className="text-xs uppercase tracking-widest text-zinc-500 hover:text-white"
                   >
-                    Quick form
-                  </button>
+                    Details
+                  </Link>
                 </div>
               </div>
             </article>

@@ -14,7 +14,6 @@ function PortfolioCard({
   author: string;
   type: string;
 }) {
-  // Fixed height strip; width follows natural aspect ratio
   const height = "h-56 md:h-64";
 
   return (
@@ -39,14 +38,15 @@ function PortfolioCard({
 }
 
 export function PortfolioMarquee() {
-  const row1 = PORTFOLIO_ITEMS.filter((_, i) => i % 2 === 0);
-  const row2 = PORTFOLIO_ITEMS.filter((_, i) => i % 2 === 1);
+  // Cap strip size for local/dev responsiveness; duplicate once for seamless loop
+  const row1 = PORTFOLIO_ITEMS.filter((_, i) => i % 2 === 0).slice(0, 6);
+  const row2 = PORTFOLIO_ITEMS.filter((_, i) => i % 2 === 1).slice(0, 6);
   const loop1 = [...row1, ...row1];
   const loop2 = [...row2, ...row2];
 
   return (
-    <div className="flex flex-col gap-6 w-full overflow-hidden pointer-events-none">
-      <div className="flex gap-6 w-max animate-portfolio-scroll items-stretch">
+    <div className="flex flex-col gap-6 w-full overflow-hidden pointer-events-none [content-visibility:auto]">
+      <div className="flex gap-6 w-max animate-portfolio-scroll items-stretch will-change-transform">
         {loop1.map((item, i) => (
           <PortfolioCard
             key={`r1-${item.id}-${i}`}
@@ -57,7 +57,7 @@ export function PortfolioMarquee() {
           />
         ))}
       </div>
-      <div className="flex gap-6 w-max animate-portfolio-scroll-reverse items-stretch">
+      <div className="flex gap-6 w-max animate-portfolio-scroll-reverse items-stretch will-change-transform">
         {loop2.map((item, i) => (
           <PortfolioCard
             key={`r2-${item.id}-${i}`}

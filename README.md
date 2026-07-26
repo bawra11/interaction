@@ -20,8 +20,8 @@ git fetch origin bawra_/ivaf-platform-95fc
 git worktree add ../ivaf-web bawra_/ivaf-platform-95fc
 
 cd ../ivaf-web
-bash scripts/setup-explorex-local.sh
-# or: npm run setup && npm run dev
+npm install
+npm run dev:clean
 ```
 
 Layout:
@@ -32,7 +32,9 @@ Layout:
 | `explorex/interaction` | other branches |
 | `explorex/ivaf-web` | IVAF Next.js |
 
-Open [http://localhost:3000](http://localhost:3000). In Cursor, open **`ivaf-web`**, not `360-photo-viewer`.
+Open **`ivaf-web` in Cursor locally** (File → Open Folder). Use a local agent there for fast UI feedback — not this cloud VM.
+
+Then open [http://127.0.0.1:3000](http://127.0.0.1:3000).
 
 ### Demo auth (no keys needed)
 
@@ -45,6 +47,20 @@ Open [http://localhost:3000](http://localhost:3000). In Cursor, open **`ivaf-web
 - Confirm the terminal shows `Local: http://localhost:3000`
 - Confirm you’re in this repo: `ls package.json` should succeed
 - Restart clean: `npm run dev:clean`
+
+### Fast local run
+
+Use Turbopack (default):
+
+```bash
+npm run dev:clean
+```
+
+Tips if it still feels slow:
+- Stay on `127.0.0.1:3000` (`npm run dev`); use `npm run dev:lan` only for phone testing
+- Don’t open the Flutter `360-photo-viewer` folder as the Next app
+- Clear cache: `rm -rf .next && npm run dev`
+- Demo mode (empty Supabase keys) skips auth middleware on public pages
 
 ### Troubleshoot unstyled / white page
 

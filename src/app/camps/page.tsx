@@ -25,7 +25,7 @@ export default function CampsPage() {
               key={camp.id}
               className="grid md:grid-cols-2 gap-0 border border-zinc-900 rounded-2xl overflow-hidden"
             >
-              <Link href={`/camps/${camp.slug}`} className="w-full bg-zinc-900 flex items-center justify-center min-h-72">
+              <Link href={`/camps/${camp.slug}`} prefetch className="w-full bg-zinc-900 flex items-center justify-center min-h-72">
                 <Photo src={camp.image_url} alt={camp.title} natural className="w-full max-h-[28rem]" />
               </Link>
               <div className="p-8 bg-zinc-950/50 flex flex-col justify-center">
@@ -35,19 +35,20 @@ export default function CampsPage() {
                 <h2 className="text-3xl font-bold uppercase mb-4">{camp.title}</h2>
                 <p className="text-zinc-400 mb-6">{camp.description}</p>
                 <div className="flex flex-wrap gap-3">
-                  <Link
-                    href={`/camps/${camp.slug}#register`}
-                    className="inline-flex items-center self-start px-6 py-3 bg-white text-black text-sm font-bold uppercase tracking-widest rounded-md"
-                  >
-                    Register & pay <ArrowRight className="ml-2 w-4 h-4" />
-                  </Link>
                   <button
                     type="button"
                     onClick={() => openProgramRegister(camp)}
+                    className="inline-flex items-center self-start px-6 py-3 bg-white text-black text-sm font-bold uppercase tracking-widest rounded-md"
+                  >
+                    Register & pay <ArrowRight className="ml-2 w-4 h-4" />
+                  </button>
+                  <Link
+                    href={`/camps/${camp.slug}`}
+                    prefetch
                     className="inline-flex items-center self-start px-6 py-3 border border-zinc-800 text-zinc-400 text-xs font-bold uppercase tracking-widest rounded-md hover:text-white"
                   >
-                    Quick form
-                  </button>
+                    Details
+                  </Link>
                 </div>
               </div>
             </article>
