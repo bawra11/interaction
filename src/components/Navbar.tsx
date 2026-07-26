@@ -17,12 +17,32 @@ const links = [
   { href: "/members-gallery", label: "Members" },
 ];
 
+function isNavActive(pathname: string, hash: string, href: string) {
+  const [pathPart, hashPart] = href.split("#");
+  const base = pathPart || "/";
+
+  // Home section anchors — only on `/`, and only the matching hash
+  if (hashPart) {
+    if (pathname !== "/") return false;
+    const normalized = hash.startsWith("#") ? hash.slice(1) : hash;
+    return normalized === hashPart;
+  }
+
+  if (base === "/") {
+    // Home tab: root path with no section hash selected
+    return pathname === "/" && !hash;
+  }
+
+  return pathname === base || pathname.startsWith(`${base}/`);
+}
+
 export function Navbar() {
   const pathname = usePathname();
   const { user, profile, signOut } = useAuth();
   const { openLogin, openRegister } = useFormModals();
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
+  const [hash, setHash] = useState("");
   const isAdmin = pathname.startsWith("/admin");
 
   useEffect(() => {
@@ -31,6 +51,13 @@ export function Navbar() {
     window.addEventListener("scroll", onScroll);
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
+
+  useEffect(() => {
+    const syncHash = () => setHash(window.location.hash.replace(/^#/, ""));
+    syncHash();
+    window.addEventListener("hashchange", syncHash);
+    return () => window.removeEventListener("hashchange", syncHash);
+  }, [pathname]);
 
   if (isAdmin) return null;
 
@@ -41,21 +68,26 @@ export function Navbar() {
       }`}
     >
       <div className="container mx-auto px-6 flex justify-between items-center pointer-events-auto">
-        <Link href="/" className="flex items-center gap-2">
+        <Link href="/" className="flex items-center gap-2" onClick={() => setHash("")}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/images/ivaf Logo.png" alt="IVAF Logo" className="h-10 w-auto object-contain" />
         </Link>
 
         <div className="hidden lg:flex apple-glass px-1.5 py-1.5 rounded-full items-center gap-1">
           {links.map((link) => {
-            const active = link.href === "/" ? pathname === "/" : pathname.startsWith(link.href.split("#")[0]) && link.href !== "/";
+            const active = isNavActive(pathname, hash, link.href);
             return (
               <Link
                 key={link.href}
                 href={link.href}
+                onClick={() => {
+                  const [, h] = link.href.split("#");
+                  setHash(h ?? "");
+                }}
                 className={`px-4 py-2 text-xs rounded-full transition-all ${
                   active ? "nav-pill-active text-white" : "text-zinc-400 hover:text-white hover:bg-white/10"
                 }`}
+                aria-current={active ? "page" : undefined}
               >
                 {link.label}
               </Link>
@@ -106,16 +138,26 @@ export function Navbar() {
 
       {open && (
         <div className="md:hidden absolute top-full left-0 w-full bg-black border-t border-zinc-800 p-6 flex flex-col space-y-4 shadow-2xl pointer-events-auto">
-          {links.map((link) => (
-            <Link
-              key={link.href}
-              href={link.href}
-              onClick={() => setOpen(false)}
-              className="text-sm font-bold uppercase tracking-widest text-zinc-400 hover:text-white"
-            >
-              {link.label}
-            </Link>
-          ))}
+          {links.map((link) => {
+            const active = isNavActive(pathname, hash, link.href);
+            return (
+              <Link
+                key={link.href}
+                href={link.href}
+                onClick={() => {
+                  const [, h] = link.href.split("#");
+                  setHash(h ?? "");
+                  setOpen(false);
+                }}
+                className={`text-sm font-bold uppercase tracking-widest ${
+                  active ? "text-white" : "text-zinc-400 hover:text-white"
+                }`}
+                aria-current={active ? "page" : undefined}
+              >
+                {link.label}
+              </Link>
+            );
+          })}
           <button
             type="button"
             onClick={() => {
