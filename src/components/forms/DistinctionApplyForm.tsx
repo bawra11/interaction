@@ -1,7 +1,8 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { X } from "lucide-react";
 import { DISTINCTION_TYPES } from "@/lib/data/seed";
 import { Photo } from "@/components/Photo";
 
@@ -13,6 +14,7 @@ export function DistinctionApplyForm({
   onSuccess?: () => void;
 }) {
   const router = useRouter();
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [typeSlug, setTypeSlug] = useState(initialTypeSlug ?? DISTINCTION_TYPES[0].slug);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -23,9 +25,6 @@ export function DistinctionApplyForm({
     phone: "",
     address: "",
     bio: "",
-    certificate_name: "",
-    certificate_issuer: "",
-    certificate_year: "",
   });
 
   const selected = useMemo(
@@ -49,6 +48,12 @@ export function DistinctionApplyForm({
         )
     );
     setImages((prev) => [...prev, ...reads].slice(0, 12));
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  }
+
+  function removeImage(index: number) {
+    setImages((prev) => prev.filter((_, i) => i !== index));
+    if (fileInputRef.current) fileInputRef.current.value = "";
   }
 
   async function onSubmit(e: React.FormEvent) {
@@ -135,30 +140,12 @@ export function DistinctionApplyForm({
         />
       </div>
 
-      <div className="grid sm:grid-cols-3 gap-4">
-        {(
-          [
-            ["certificate_name", "Certificate name"],
-            ["certificate_issuer", "Issuer"],
-            ["certificate_year", "Year"],
-          ] as const
-        ).map(([key, label]) => (
-          <div key={key}>
-            <label className="block text-xs uppercase tracking-widest text-zinc-500 mb-2">{label}</label>
-            <input
-              value={form[key]}
-              onChange={(e) => setForm((f) => ({ ...f, [key]: e.target.value }))}
-              className="w-full bg-black border border-zinc-800 rounded-md px-4 py-3 text-sm"
-            />
-          </div>
-        ))}
-      </div>
-
       <div>
         <label className="block text-xs uppercase tracking-widest text-zinc-500 mb-2">
           Portfolio images (up to 12)
         </label>
         <input
+          ref={fileInputRef}
           type="file"
           accept="image/*"
           multiple
@@ -168,12 +155,26 @@ export function DistinctionApplyForm({
         {images.length > 0 && (
           <div className="mt-4 flex flex-wrap gap-2">
             {images.map((src, i) => (
-              <div key={i} className="h-20 rounded-md overflow-hidden bg-zinc-900 flex items-center justify-center">
+              <div
+                key={`${src.slice(0, 32)}-${i}`}
+                className="relative h-20 rounded-md overflow-hidden bg-zinc-900 flex items-center justify-center group"
+              >
                 <Photo src={src} alt="" natural className="h-20 w-auto" />
+                <button
+                  type="button"
+                  onClick={() => removeImage(i)}
+                  aria-label={`Remove image ${i + 1}`}
+                  className="absolute top-1 right-1 p-1 rounded-full bg-black/80 border border-zinc-600 text-white hover:bg-white hover:text-black transition-colors"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
               </div>
             ))}
           </div>
         )}
+        <p className="mt-2 text-xs text-zinc-500">
+          {images.length}/12 selected{images.length > 0 ? " · click × to remove" : ""}
+        </p>
       </div>
 
       {error && <p className="text-red-400 text-sm">{error}</p>}
