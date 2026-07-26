@@ -8,7 +8,12 @@ set -euo pipefail
 
 REPO_URL="${IVAF_REPO_URL:-https://github.com/bawra11/interaction.git}"
 BRANCH="${IVAF_BRANCH:-bawra_/ivaf-platform-95fc}"
-DEFAULT_DIR="${IVAF_DIR:-$HOME/Documents/dev/interaction}"
+# Prefer a sibling of 360-photo-viewer when that tree exists locally
+if [[ -d "$HOME/Documents/dev/explorex/360-photo-viewer" ]]; then
+  DEFAULT_DIR="${IVAF_DIR:-$HOME/Documents/dev/explorex/interaction}"
+else
+  DEFAULT_DIR="${IVAF_DIR:-$HOME/Documents/dev/interaction}"
+fi
 
 echo "==> IVAF local bootstrap"
 echo "    branch: $BRANCH"
