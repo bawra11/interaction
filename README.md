@@ -4,30 +4,32 @@ Next.js platform for [ivaf.in](https://ivaf.in): landing page, distinction appli
 
 > **Wrong folder tip:** Do **not** run this from `360-photo-viewer` (Flutter). Use this `interaction` repo on branch `bawra_/ivaf-platform-95fc`.
 
-## Local setup
+## Local setup (Mac / explorex)
+
+If you keep Flutter in `~/Documents/dev/explorex/360-photo-viewer`, run this **on your Mac** (not inside Cursor Cloud):
 
 ```bash
-# clone (once)
-git clone https://github.com/bawra11/interaction.git
-cd interaction
-git checkout bawra_/ivaf-platform-95fc
-
-# setup + run
-npm run setup
-npm run dev
+bash <(curl -fsSL https://raw.githubusercontent.com/bawra11/interaction/bawra_/ivaf-platform-95fc/scripts/setup-explorex-local.sh)
 ```
 
-Open [http://localhost:3000](http://localhost:3000).
+That creates:
 
-If you already have the repo:
+| Path | App |
+|------|-----|
+| `explorex/360-photo-viewer` | Flutter (unchanged) |
+| `explorex/interaction` | other branches |
+| `explorex/ivaf-web` | IVAF Next.js (`bawra_/ivaf-platform-95fc`) |
+
+Then open [http://localhost:3000](http://localhost:3000). In Cursor, open the `ivaf-web` folder — not `360-photo-viewer`.
+
+### Manual alternative
 
 ```bash
-cd /path/to/interaction
-git fetch origin
-git checkout bawra_/ivaf-platform-95fc
-git pull origin bawra_/ivaf-platform-95fc
-npm run setup
-npm run dev
+cd ~/Documents/dev/explorex
+git clone https://github.com/bawra11/interaction.git   # skip if already cloned
+cd interaction && git fetch origin
+git worktree add ../ivaf-web bawra_/ivaf-platform-95fc
+cd ../ivaf-web && npm run setup && npm run dev
 ```
 
 ### Demo auth (no keys needed)
