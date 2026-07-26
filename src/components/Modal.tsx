@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useId } from "react";
+import { useEffect, useId, useState } from "react";
+import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 
 export function Modal({
@@ -19,36 +20,42 @@ export function Modal({
   wide?: boolean;
 }) {
   const titleId = useId();
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   useEffect(() => {
     if (!open) return;
-    const prev = document.body.style.overflow;
+    const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
     };
     window.addEventListener("keydown", onKey);
     return () => {
-      document.body.style.overflow = prev;
+      document.body.style.overflow = prevOverflow;
       window.removeEventListener("keydown", onKey);
     };
   }, [open, onClose]);
 
-  if (!open) return null;
+  if (!mounted || !open) return null;
 
-  return (
-    <div className="fixed inset-0 z-[120] flex items-end sm:items-center justify-center p-0 sm:p-6">
+  return createPortal(
+    <div className="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-6">
       <button
         type="button"
         aria-label="Close dialog backdrop"
-        className="absolute inset-0 bg-black/80 backdrop-blur-sm"
+        className="absolute inset-0 z-0 bg-black/80 backdrop-blur-sm"
         onClick={onClose}
       />
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className={`relative w-full ${wide ? "max-w-3xl" : "max-w-lg"} max-h-[92vh] overflow-hidden rounded-t-2xl sm:rounded-2xl border border-white/10 bg-zinc-950 shadow-2xl animate-in`}
+        className={`relative z-10 w-full ${wide ? "max-w-3xl" : "max-w-lg"} max-h-[92vh] overflow-hidden rounded-t-2xl sm:rounded-2xl border border-white/10 bg-zinc-950 shadow-2xl`}
+        onMouseDown={(e) => e.stopPropagation()}
       >
         <div className="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-zinc-900 bg-zinc-950/95 px-6 py-5 backdrop-blur">
           <div>
@@ -68,6 +75,7 @@ export function Modal({
         </div>
         <div className="overflow-y-auto max-h-[calc(92vh-5.5rem)] px-6 py-6">{children}</div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

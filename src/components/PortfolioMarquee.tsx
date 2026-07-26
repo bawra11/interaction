@@ -45,7 +45,7 @@ export function PortfolioMarquee() {
   const loop2 = [...row2, ...row2];
 
   return (
-    <div className="flex flex-col gap-6 w-full overflow-hidden">
+    <div className="flex flex-col gap-6 w-full overflow-hidden pointer-events-none">
       <div className="flex gap-6 w-max animate-portfolio-scroll items-stretch">
         {loop1.map((item, i) => (
           <PortfolioCard

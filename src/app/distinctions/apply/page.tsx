@@ -1,16 +1,21 @@
 "use client";
 
-import { Suspense, useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense } from "react";
 import { useFormModals } from "@/components/FormModalsProvider";
 
 function OpenApplyModal() {
   const params = useSearchParams();
   const router = useRouter();
   const { openDistinctionApply } = useFormModals();
+  const opened = useRef(false);
 
   useEffect(() => {
-    openDistinctionApply(params.get("type") ?? undefined);
+    if (opened.current) return;
+    opened.current = true;
+    const type = params.get("type") ?? undefined;
+    openDistinctionApply(type);
     router.replace("/distinctions");
   }, [openDistinctionApply, params, router]);
 

@@ -11,7 +11,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
   return (
     <>
       {!isAdmin && <Navbar />}
-      <main className="min-h-screen">{children}</main>
+      <main className="relative z-0 min-h-screen">{children}</main>
       {!isAdmin && <Footer />}
     </>
   );

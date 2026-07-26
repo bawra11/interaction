@@ -39,9 +39,10 @@ export function GalleryGrid({ items }: { items: GalleryItem[] }) {
           onClick={() => setActive(null)}
         >
           <button
-            className="absolute top-6 right-6 p-3 border border-zinc-700 rounded-full"
+            className="absolute top-6 right-6 z-10 p-3 border border-zinc-700 rounded-full"
             aria-label="Close"
             type="button"
+            onClick={() => setActive(null)}
           >
             <X />
           </button>

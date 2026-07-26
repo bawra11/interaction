@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect } from "react";
+import { Suspense, useEffect, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useFormModals } from "@/components/FormModalsProvider";
 
@@ -8,8 +8,11 @@ function OpenLoginModal() {
   const params = useSearchParams();
   const router = useRouter();
   const { openLogin } = useFormModals();
+  const opened = useRef(false);
 
   useEffect(() => {
+    if (opened.current) return;
+    opened.current = true;
     openLogin(params.get("next") || "/admin");
     router.replace("/");
   }, [openLogin, params, router]);

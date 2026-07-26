@@ -33,7 +33,7 @@ export default function HomePage() {
           </div>
         </div>
 
-        <div className="w-full bg-gradient-to-r from-transparent via-zinc-900/50 to-transparent py-4 border-y border-zinc-800 mb-8 overflow-hidden flex">
+        <div className="w-full bg-gradient-to-r from-transparent via-zinc-900/50 to-transparent py-4 border-y border-zinc-800 mb-8 overflow-hidden flex pointer-events-none">
           <div className="animate-marquee hover-pause whitespace-nowrap flex gap-12 items-center">
             {marquee.map((item, i) => (
               <span key={`${item}-${i}`} className="text-zinc-500 text-xs font-bold tracking-[0.35em]">

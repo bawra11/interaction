@@ -36,11 +36,11 @@ export function Navbar() {
 
   return (
     <nav
-      className={`fixed top-0 left-0 w-full z-50 transition-all duration-300 ${
+      className={`fixed top-0 left-0 w-full z-50 transition-all duration-300 pointer-events-none ${
         scrolled ? "py-3 bg-black/70 backdrop-blur-md border-b border-white/5" : "py-6"
       }`}
     >
-      <div className="container mx-auto px-6 flex justify-between items-center">
+      <div className="container mx-auto px-6 flex justify-between items-center pointer-events-auto">
         <Link href="/" className="flex items-center gap-2">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/images/ivaf Logo.png" alt="IVAF Logo" className="h-10 w-auto object-contain" />
@@ -105,7 +105,7 @@ export function Navbar() {
       </div>
 
       {open && (
-        <div className="md:hidden absolute top-full left-0 w-full bg-black border-t border-zinc-800 p-6 flex flex-col space-y-4 shadow-2xl">
+        <div className="md:hidden absolute top-full left-0 w-full bg-black border-t border-zinc-800 p-6 flex flex-col space-y-4 shadow-2xl pointer-events-auto">
           {links.map((link) => (
             <Link
               key={link.href}
