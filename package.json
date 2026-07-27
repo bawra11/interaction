@@ -11,7 +11,7 @@
     "dev:webpack": "next dev -H 127.0.0.1 -p 3000",
     "local": "npm run build && next start -H 127.0.0.1 -p 3000",
     "build": "next build",
-    "start": "next start -H 127.0.0.1 -p 3000",
+    "start": "next start -H 0.0.0.0 -p ${PORT:-3000}",
     "lint": "next lint"
   },
   "engines": {
