@@ -21,3 +21,6 @@ yarn-error.log*
 
 # typescript
 next-env.d.ts
+
+# local HTTPS certs
+certificates/

@@ -17,9 +17,9 @@ export default function AdminGalleriesPage() {
   if (profile?.role !== "admin") return null;
 
   const sections = [
-    { title: "Members gallery", count: MEMBERS_GALLERY.length, href: "/members-gallery" },
+    { title: "Members", count: MEMBERS_GALLERY.length, href: "/members" },
     { title: "Behind the scenes", count: BTS_GALLERY.length, href: "/behind-the-scenes" },
-    { title: "Portfolio marquee", count: PORTFOLIO_ITEMS.length, href: "/#portfolio" },
+    { title: "Portfolio marquee", count: PORTFOLIO_ITEMS.length, href: "/gallery" },
   ];
 
   return (

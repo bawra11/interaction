@@ -12,9 +12,9 @@ export function FAQList() {
       {FAQS.map((faq, idx) => {
         const isOpen = open === idx;
         return (
-          <div key={faq.question} className="py-2">
+          <div key={faq.id}>
             <button
-              className="w-full flex justify-between items-center py-4 text-left gap-4"
+              className="w-full flex justify-between items-center py-3 text-left gap-4"
               onClick={() => setOpen(isOpen ? null : idx)}
             >
               <span className="text-sm font-bold tracking-wider text-zinc-200">{faq.question}</span>

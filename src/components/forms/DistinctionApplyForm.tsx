@@ -4,6 +4,7 @@ import { useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { X } from "lucide-react";
 import { DISTINCTION_TYPES } from "@/lib/data/seed";
+import { IMAGES } from "@/lib/content";
 import { Photo } from "@/components/Photo";
 
 export function DistinctionApplyForm({
@@ -69,7 +70,7 @@ export function DistinctionApplyForm({
           distinction_type_id: selected.id,
           image_urls: images.length
             ? images
-            : ["/images/AB_LD_15.jpg", "/images/DH_Cowboy.jpg", "/images/TD_Reflection.jpg"],
+            : [IMAGES.abLadakh, IMAGES.dhCowboy, IMAGES.tdReflection],
         }),
       });
       const data = await res.json();

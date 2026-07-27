@@ -1,39 +1,36 @@
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, ShieldCheck } from "lucide-react";
 import { AboutAccordion } from "@/components/AboutAccordion";
 import { FAQList } from "@/components/FAQList";
-import { PortfolioMarquee } from "@/components/PortfolioMarquee";
-import { EnrollNowButton, OpenRegisterButton } from "@/components/OpenFormButtons";
-import { Photo, PhotoFrame } from "@/components/Photo";
-import { HERO_IMAGES, MARQUEE_ITEMS } from "@/lib/data/seed";
+import { HeroPhotoGrid } from "@/components/HeroPhotoGrid";
+import { Photo } from "@/components/Photo";
+import { IMAGES, PAGE_COPY } from "@/lib/content";
+import { HERO_PHOTO_POOL, MARQUEE_ITEMS } from "@/lib/data/seed";
 
 export default function HomePage() {
   const marquee = [...MARQUEE_ITEMS, ...MARQUEE_ITEMS, ...MARQUEE_ITEMS];
+  const { home, about, distinction, learn, faq } = PAGE_COPY;
 
   return (
     <>
-      <section id="home" className="relative min-h-screen bg-black pt-28 flex flex-col overflow-hidden">
+      {/* Hero — Home */}
+      <section id="home" className="relative bg-black pt-28 pb-6 md:pb-8 flex flex-col overflow-hidden">
         <div className="absolute top-0 right-0 w-[600px] h-[600px] pointer-events-none opacity-20 hidden md:block">
           <div className="absolute top-0 right-0 w-full h-full border-[40px] border-zinc-800 rounded-full translate-x-1/3 -translate-y-1/3" />
           <div className="absolute top-0 right-0 w-3/4 h-3/4 border-[40px] border-zinc-800 rounded-full translate-x-1/4 -translate-y-1/4 mt-[12.5%] mr-[12.5%]" />
           <div className="absolute top-0 right-0 w-1/2 h-1/2 border-[40px] border-zinc-800 rounded-full translate-x-[15%] -translate-y-[15%] mt-[25%] mr-[25%]" />
         </div>
 
-        <div className="container mx-auto px-6 relative z-10 mb-16">
-          <div className="max-w-4xl mt-12">
-            <p className="text-zinc-500 text-xs font-bold tracking-[0.2em] uppercase mb-4">Curated Visions from</p>
-            <div className="flex flex-col md:flex-row items-end gap-8 mb-4">
-              <h1 className="text-5xl md:text-7xl lg:text-8xl font-medium text-white leading-[0.9] tracking-tight">
-                INDIAN VISUAL ARTS <br /> FOUNDATION
-              </h1>
-              <OpenRegisterButton className="mb-2 whitespace-nowrap inline-flex items-center justify-center px-8 py-3 text-sm font-bold tracking-widest uppercase transition-all duration-300 rounded-md bg-white text-black hover:bg-zinc-200">
-                Join Us <ArrowRight className="ml-2 w-4 h-4" />
-              </OpenRegisterButton>
-            </div>
+        <div className="container mx-auto px-6 relative z-10 mb-4 md:mb-5">
+          <div className="max-w-4xl mt-2 md:mt-4">
+            <p className="text-zinc-500 text-xs font-bold tracking-[0.2em] uppercase mb-3">{home.hero.eyebrow}</p>
+            <h1 className="text-5xl md:text-7xl lg:text-8xl font-medium text-white leading-[0.9] tracking-tight">
+              {home.hero.titleLines[0]} <br /> {home.hero.titleLines[1]}
+            </h1>
           </div>
         </div>
 
-        <div className="w-full bg-gradient-to-r from-transparent via-zinc-900/50 to-transparent py-4 border-y border-zinc-800 mb-8 overflow-hidden flex pointer-events-none">
+        <div className="w-full bg-gradient-to-r from-transparent via-zinc-900/50 to-transparent py-2.5 border-y border-zinc-800 mb-3 overflow-hidden flex pointer-events-none">
           <div className="animate-marquee hover-pause whitespace-nowrap flex gap-12 items-center">
             {marquee.map((item, i) => (
               <span key={`${item}-${i}`} className="text-zinc-500 text-xs font-bold tracking-[0.35em]">
@@ -43,65 +40,63 @@ export default function HomePage() {
           </div>
         </div>
 
-        <div className="container mx-auto px-6 pb-20">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 h-[600px]">
-            <div className="flex flex-col gap-4 h-full">
-              <PhotoFrame priority src={HERO_IMAGES[0]} alt="Portrait" className="flex-grow h-3/5 rounded-2xl group" imgClassName="transition-transform duration-700 group-hover:scale-105" />
-              <PhotoFrame priority src={HERO_IMAGES[1]} alt="Landscape" className="flex-grow h-2/5 rounded-2xl group" imgClassName="transition-transform duration-700 group-hover:scale-105" />
-            </div>
-            <div className="flex flex-col gap-4 h-full">
-              <PhotoFrame priority src={HERO_IMAGES[2]} alt="Festival" className="flex-grow h-3/5 rounded-2xl group" imgClassName="transition-transform duration-700 group-hover:scale-105" />
-              <PhotoFrame src={HERO_IMAGES[3]} alt="Nature" className="flex-grow h-2/5 rounded-2xl group" imgClassName="transition-transform duration-700 group-hover:scale-105" />
-            </div>
-            <PhotoFrame priority src={HERO_IMAGES[4]} alt="Portrait" className="rounded-2xl h-full group" imgClassName="transition-transform duration-700 group-hover:scale-105" />
-            <div className="hidden md:flex flex-col gap-4 h-full">
-              <PhotoFrame src={HERO_IMAGES[5]} alt="Culture" className="flex-grow h-3/5 rounded-2xl group" imgClassName="transition-transform duration-700 group-hover:scale-105" />
-              <PhotoFrame src={HERO_IMAGES[6]} alt="Scene" className="flex-grow h-2/5 rounded-2xl group" imgClassName="transition-transform duration-700 group-hover:scale-105" />
-            </div>
-          </div>
+        <div className="w-full">
+          <HeroPhotoGrid images={HERO_PHOTO_POOL} />
         </div>
       </section>
 
-      <section id="about" className="py-24 bg-black border-t border-zinc-900">
+      {/* About Us → /members */}
+      <section className="py-24 bg-black border-t border-zinc-900">
         <div className="container mx-auto px-6">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
-            <div className="relative">
+            <div className="relative order-2 lg:order-1">
               <div className="absolute inset-0 border-2 border-zinc-800 translate-x-4 translate-y-4 rounded-3xl" />
               <div className="relative rounded-3xl overflow-hidden grayscale hover:grayscale-0 transition-all duration-700 bg-zinc-900">
-                <Photo src="/images/CM_DSC_2543-Edit.jpg" alt="Culture" natural className="w-full" />
+                <Photo src={IMAGES.cmExhibition} alt={about.featureAlt} natural className="w-full" />
                 <div className="absolute bottom-0 left-0 p-8 bg-gradient-to-t from-black/90 to-transparent w-full">
-                  <h3 className="text-white font-bold text-lg mb-2">FACES OF RESILIENCE</h3>
-                  <p className="text-zinc-400 text-xs tracking-wider">PROJECT 2024</p>
+                  <h3 className="text-white font-bold text-lg mb-2">{about.featureTitle}</h3>
+                  <p className="text-zinc-400 text-xs tracking-wider">{about.featureSubtitle}</p>
                 </div>
               </div>
             </div>
-            <div>
+            <div className="order-1 lg:order-2">
               <div className="mb-12 text-left">
-                <span className="block text-xs font-bold tracking-[0.2em] text-zinc-500 mb-2 uppercase">About Us</span>
-                <h2 className="text-3xl md:text-5xl font-bold uppercase tracking-wide text-white leading-tight">We Are IVAF</h2>
+                <span className="block text-xs font-bold tracking-[0.2em] text-zinc-500 mb-2 uppercase">
+                  {about.eyebrow}
+                </span>
+                <h2 className="text-3xl md:text-5xl font-bold uppercase tracking-wide text-white leading-tight">
+                  {about.title}
+                </h2>
               </div>
-              <p className="text-zinc-400 leading-relaxed mb-8">
-                The Indian Visual Arts Foundation is dedicated to preserving and promoting the rich visual heritage of India. Through a blend of distinction services, educational courses, and curated exhibitions, we provide a platform for artists to explore Thematic, Nature, Architecture, and Conceptual photography.
-              </p>
+              <p className="text-zinc-400 leading-relaxed mb-8">{about.body}</p>
               <AboutAccordion />
+              <Link
+                href="/members"
+                className="mt-8 inline-flex items-center px-8 py-3 text-sm font-bold tracking-widest uppercase rounded-md bg-zinc-800 text-white hover:bg-white hover:text-black transition-colors"
+              >
+                {home.aboutCta} <ArrowRight className="ml-2 w-4 h-4" />
+              </Link>
             </div>
           </div>
         </div>
       </section>
 
-      <section id="service" className="py-24 bg-zinc-950">
+      {/* Distinction Service → /distinctions */}
+      <section className="py-24 bg-zinc-950">
         <div className="container mx-auto px-6">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
             <div>
               <div className="mb-12 text-left">
-                <span className="block text-xs font-bold tracking-[0.2em] text-zinc-500 mb-2 uppercase">What We Do</span>
-                <h2 className="text-3xl md:text-5xl font-bold uppercase tracking-wide text-white leading-tight">Distinction Service</h2>
+                <span className="block text-xs font-bold tracking-[0.2em] text-zinc-500 mb-2 uppercase">
+                  {distinction.eyebrow}
+                </span>
+                <h2 className="text-3xl md:text-5xl font-bold uppercase tracking-wide text-white leading-tight">
+                  {distinction.title}
+                </h2>
               </div>
-              <p className="text-zinc-400 leading-relaxed mb-8">
-                We offer specialized photography distinction pathways with clear criteria, meaningful rewards, and a guided application process culminating in international payment and verification.
-              </p>
+              <p className="text-zinc-400 leading-relaxed mb-8">{distinction.body}</p>
               <ul className="space-y-4 mb-8">
-                {["Portfolio Reviews", "Exhibition Curation", "Archival Printing", "Mentorship Programs"].map((item) => (
+                {distinction.highlights.map((item) => (
                   <li key={item} className="flex items-center text-zinc-300">
                     <div className="w-1.5 h-1.5 bg-white rounded-full mr-4" />
                     <span className="uppercase tracking-wide text-sm">{item}</span>
@@ -113,99 +108,71 @@ export default function HomePage() {
                   href="/distinctions"
                   className="inline-flex items-center justify-center px-8 py-3 text-sm font-bold tracking-widest uppercase transition-all duration-300 rounded-md bg-zinc-800 text-white hover:bg-white hover:text-black"
                 >
-                  View Distinctions <ArrowRight className="ml-2 w-4 h-4" />
+                  {home.distinctionCta} <ArrowRight className="ml-2 w-4 h-4" />
                 </Link>
                 <Link
-                  href="/distinguished"
-                  className="inline-flex items-center justify-center px-8 py-3 text-sm font-bold tracking-widest uppercase transition-all duration-300 rounded-md border border-zinc-700 text-zinc-300 hover:bg-zinc-900"
+                  href="/members?kind=distinguished"
+                  className="inline-flex items-center justify-center gap-2 px-8 py-3 text-sm font-bold tracking-widest uppercase transition-all duration-300 rounded-md border border-zinc-700 text-zinc-300 hover:bg-zinc-900"
                 >
-                  Distinguished Members
+                  {distinction.distinguishedMembersCta}
+                  <ShieldCheck className="w-4 h-4" />
                 </Link>
               </div>
             </div>
             <div className="relative">
               <div className="rounded-lg overflow-hidden bg-zinc-900 opacity-90 hover:opacity-100 transition-opacity duration-500">
-                <Photo src="/images/award.png" alt="Distinction" natural className="w-full max-h-[28rem]" />
+                <Photo src={IMAGES.award} alt={distinction.awardAlt} natural className="w-full max-h-[28rem]" />
               </div>
               <div className="absolute -bottom-6 -left-6 bg-black p-6 border border-zinc-800 rounded-lg max-w-xs hidden md:block">
-                <p className="text-zinc-500 text-xs uppercase tracking-widest mb-2">Photographed by</p>
-                <p className="text-white font-bold">Sunita Aich</p>
+                <p className="text-zinc-500 text-xs uppercase tracking-widest mb-2">{distinction.photographedByLabel}</p>
+                <p className="text-white font-bold">{distinction.photographedByName}</p>
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      <section id="portfolio" className="py-24 bg-black relative overflow-hidden">
-        <div className="container mx-auto px-6 mb-12">
-          <span className="block text-xs font-bold tracking-[0.2em] text-zinc-500 mb-2 uppercase">Portfolio</span>
-          <h2 className="text-3xl md:text-5xl font-bold uppercase tracking-wide text-white leading-tight">Explore Our Photography Work</h2>
-          <div className="mt-6 flex flex-wrap gap-3">
-            <Link href="/members-gallery" className="text-xs uppercase tracking-widest text-zinc-400 hover:text-white border border-zinc-800 px-4 py-2 rounded-full">Members Gallery</Link>
-            <Link href="/behind-the-scenes" className="text-xs uppercase tracking-widest text-zinc-400 hover:text-white border border-zinc-800 px-4 py-2 rounded-full">Behind the Scenes</Link>
+      {/* Learn → /learn (summary CTA only) */}
+      <section className="py-24 bg-black border-t border-zinc-900">
+        <div className="container mx-auto px-6 flex flex-col md:flex-row md:items-end md:justify-between gap-6">
+          <div>
+            <span className="block text-xs font-bold tracking-[0.2em] text-zinc-500 mb-2 uppercase">
+              {learn.eyebrow}
+            </span>
+            <h2 className="text-3xl md:text-5xl font-bold uppercase tracking-wide text-white leading-tight">
+              {learn.title}
+            </h2>
+            <p className="text-zinc-400 mt-6 max-w-2xl leading-relaxed">{learn.homeBody}</p>
           </div>
-        </div>
-        <PortfolioMarquee />
-      </section>
-
-      <section id="courses" className="py-24 bg-zinc-950">
-        <div className="container mx-auto px-6">
-          <div className="mb-12 flex flex-col md:flex-row md:items-end md:justify-between gap-6">
-            <div>
-              <span className="block text-xs font-bold tracking-[0.2em] text-zinc-500 mb-2 uppercase">Learn With Us</span>
-              <h2 className="text-3xl md:text-5xl font-bold uppercase tracking-wide text-white leading-tight">Our Courses</h2>
-            </div>
-            <div className="flex gap-3">
-              <Link href="/courses" className="text-xs uppercase tracking-widest border border-zinc-700 px-4 py-2 rounded-md hover:bg-white hover:text-black">All Courses</Link>
-              <Link href="/events" className="text-xs uppercase tracking-widest border border-zinc-700 px-4 py-2 rounded-md hover:bg-white hover:text-black">Events</Link>
-              <Link href="/camps" className="text-xs uppercase tracking-widest border border-zinc-700 px-4 py-2 rounded-md hover:bg-white hover:text-black">Camps</Link>
-            </div>
-          </div>
-
-          <div className="space-y-12">
-            <div className="group border border-zinc-900 bg-black p-8 rounded-2xl hover:border-zinc-700 transition-colors">
-              <div className="flex flex-col md:flex-row gap-8 items-center">
-                <div className="flex-1">
-                  <div className="inline-block px-3 py-1 bg-zinc-900 text-zinc-300 text-[10px] font-bold uppercase tracking-widest rounded-full mb-4">Beginner</div>
-                  <h3 className="text-3xl font-bold text-white uppercase mb-4">Basic Photography</h3>
-                  <p className="text-zinc-400 mb-6 max-w-lg">Master the fundamentals of composition, exposure, and lighting. Perfect for those starting their journey with a DSLR or Mirrorless camera.</p>
-                  <EnrollNowButton slug="basic-photography" />
-                </div>
-                <div className="w-full md:w-1/3 rounded-xl overflow-hidden bg-zinc-900 flex items-center justify-center grayscale group-hover:grayscale-0 transition-all duration-500">
-                  <Photo src="/images/SM_IMG_0912.jpg" alt="Course 1" natural className="w-full max-h-72" />
-                </div>
-              </div>
-            </div>
-
-            <div className="group border border-zinc-900 bg-black p-8 rounded-2xl hover:border-zinc-700 transition-colors">
-              <div className="flex flex-col md:flex-row-reverse gap-8 items-center">
-                <div className="flex-1">
-                  <div className="inline-block px-3 py-1 bg-zinc-900 text-zinc-300 text-[10px] font-bold uppercase tracking-widest rounded-full mb-4">Advanced</div>
-                  <h3 className="text-3xl font-bold text-white uppercase mb-4">Street & Documentary</h3>
-                  <p className="text-zinc-400 mb-6 max-w-lg">Learn to capture the soul of the streets with storytelling, candid moments, and ethical public photography.</p>
-                  <EnrollNowButton slug="street-documentary" />
-                </div>
-                <div className="w-full md:w-1/3 rounded-xl overflow-hidden bg-zinc-900 flex items-center justify-center grayscale group-hover:grayscale-0 transition-all duration-500">
-                  <Photo src="/images/DR_Tradition and modernity.jpg" alt="Course 2" natural className="w-full max-h-72" />
-                </div>
-              </div>
-            </div>
-          </div>
+          <Link
+            href="/learn"
+            className="inline-flex items-center self-start md:self-auto px-8 py-3 text-sm font-bold tracking-widest uppercase rounded-md bg-zinc-800 text-white hover:bg-white hover:text-black transition-colors"
+          >
+            {home.learnCta} <ArrowRight className="ml-2 w-4 h-4" />
+          </Link>
         </div>
       </section>
 
-      <section className="py-24 bg-black">
-        <div className="container mx-auto px-6 grid grid-cols-1 lg:grid-cols-12 gap-12">
+      {/* FAQ */}
+      <section className="py-24 bg-black border-t border-zinc-900">
+        <div className="container mx-auto px-6 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12">
           <div className="lg:col-span-4">
-            <span className="block text-xs font-bold tracking-[0.2em] text-zinc-500 mb-2 uppercase">FAQ</span>
-            <h2 className="text-3xl md:text-5xl font-bold uppercase tracking-wide text-white leading-tight mb-6">Frequently Asked Questions</h2>
-            <p className="text-zinc-500 mb-4">Can&apos;t find what you&apos;re looking for?</p>
-            <Link href="/#contact" className="bg-zinc-800 text-white px-6 py-2 rounded-lg text-xs font-bold hover:bg-zinc-700 border border-zinc-700">
-              Contact us directly.
-            </Link>
+            <span className="block text-xs font-bold tracking-[0.2em] text-zinc-500 mb-2 uppercase">{faq.eyebrow}</span>
+            <h2 className="text-3xl md:text-5xl font-bold uppercase tracking-wide text-white leading-tight">
+              {faq.title}
+            </h2>
           </div>
           <div className="lg:col-span-8">
             <FAQList />
+            <div className="mt-10">
+              <p className="text-zinc-500 mb-4">{home.faqContactPrompt}</p>
+              <Link
+                href="/#contact"
+                className="bg-zinc-800 text-white px-6 py-2 rounded-lg text-xs font-bold hover:bg-zinc-700 border border-zinc-700"
+              >
+                {home.faqContactCta}
+              </Link>
+            </div>
           </div>
         </div>
       </section>

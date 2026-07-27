@@ -19,7 +19,7 @@ export default function MySubmissionsPage() {
         const mine = all.filter(
           (a) => a.email === user?.email || a.user_id === user?.id
         );
-        setApps(mine.length ? mine : all.filter((a) => a.status !== "verified").slice(0, 3));
+        setApps(mine.length ? mine : all.filter((a) => a.status !== "certified").slice(0, 3));
       });
   }, [user]);
 

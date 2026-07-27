@@ -27,7 +27,7 @@ export async function POST(req: NextRequest) {
 
     const app = await saveApplication({
       ...body,
-      status: "submitted",
+      status: "applied",
       payment_status: "pending",
       locked_preview: false,
     });

@@ -6,17 +6,20 @@ import { Modal } from "@/components/Modal";
 import { DistinctionApplyForm } from "@/components/forms/DistinctionApplyForm";
 import { ProgramRegisterForm } from "@/components/forms/ProgramRegisterForm";
 import { LoginForm, RegisterForm } from "@/components/forms/AuthForms";
+import { ProgramDetailBody } from "@/components/ProgramDetail";
 
 type ModalState =
   | { type: "closed" }
   | { type: "distinction"; typeSlug?: string }
   | { type: "register"; program: Program }
+  | { type: "programDetail"; program: Program }
   | { type: "login"; nextPath?: string }
   | { type: "signup" };
 
 interface FormModalsApi {
   openDistinctionApply: (typeSlug?: string) => void;
   openProgramRegister: (program: Program) => void;
+  openProgramDetail: (program: Program) => void;
   openLogin: (nextPath?: string) => void;
   openRegister: () => void;
   close: () => void;
@@ -33,6 +36,9 @@ export function FormModalsProvider({ children }: { children: React.ReactNode }) 
   }, []);
   const openProgramRegister = useCallback((program: Program) => {
     setState({ type: "register", program });
+  }, []);
+  const openProgramDetail = useCallback((program: Program) => {
+    setState({ type: "programDetail", program });
   }, []);
   const openLogin = useCallback((nextPath?: string) => {
     setState({ type: "login", nextPath });
@@ -55,13 +61,26 @@ export function FormModalsProvider({ children }: { children: React.ReactNode }) 
   }, []);
 
   const api = useMemo(
-    () => ({ openDistinctionApply, openProgramRegister, openLogin, openRegister, close }),
-    [openDistinctionApply, openProgramRegister, openLogin, openRegister, close]
+    () => ({
+      openDistinctionApply,
+      openProgramRegister,
+      openProgramDetail,
+      openLogin,
+      openRegister,
+      close,
+    }),
+    [openDistinctionApply, openProgramRegister, openProgramDetail, openLogin, openRegister, close]
   );
 
   const registerTitle =
     state.type === "register" ? `Register · ${state.program.title}` : "Register";
   const registerSubtitle = state.type === "register" ? state.program.location : undefined;
+  const detailTitle =
+    state.type === "programDetail" ? state.program.title : "Program";
+  const detailSubtitle =
+    state.type === "programDetail"
+      ? [state.program.location, state.program.kind].filter(Boolean).join(" · ")
+      : undefined;
 
   return (
     <FormModalsContext.Provider value={api}>
@@ -91,6 +110,22 @@ export function FormModalsProvider({ children }: { children: React.ReactNode }) 
       >
         {state.type === "register" ? (
           <ProgramRegisterForm program={state.program} onSuccess={close} />
+        ) : null}
+      </Modal>
+
+      <Modal
+        open={state.type === "programDetail"}
+        onClose={close}
+        title={detailTitle}
+        subtitle={detailSubtitle}
+        size="xl"
+      >
+        {state.type === "programDetail" ? (
+          <ProgramDetailBody
+            key={state.program.id}
+            program={state.program}
+            onRegistered={close}
+          />
         ) : null}
       </Modal>
 

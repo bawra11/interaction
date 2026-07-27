@@ -12,7 +12,7 @@ export function AboutAccordion() {
       {ABOUT_ACCORDION.map((item, idx) => {
         const isOpen = open === idx;
         return (
-          <div key={item.title}>
+          <div key={item.id}>
             <button
               className="flex justify-between items-center w-full py-4 text-left group"
               onClick={() => setOpen(isOpen ? null : idx)}

@@ -67,8 +67,14 @@ img {
   animation: portfolioScrollReverse 120s linear infinite;
 }
 
+/* Hero strip: continuous left→right (same keyframes as reverse portfolio) */
+.animate-hero-photo-scroll {
+  animation: portfolioScrollReverse 90s linear infinite;
+}
+
 .animate-portfolio-scroll:hover,
-.animate-portfolio-scroll-reverse:hover {
+.animate-portfolio-scroll-reverse:hover,
+.animate-hero-photo-scroll:hover {
   animation-play-state: paused;
 }
 
@@ -104,4 +110,96 @@ img {
       rgba(255, 255, 255, 0.05) 24px
     );
   pointer-events: none;
+}
+
+/* Stacked-paper page transitions */
+.page-stack {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+}
+
+.page-stack-layer {
+  width: 100%;
+  background: var(--background);
+}
+
+.page-stack-active[data-direction="forward"] .page-stack-under {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 0;
+  pointer-events: none;
+  min-height: 100%;
+}
+
+.page-stack-active[data-direction="forward"] .page-stack-over {
+  position: relative;
+  z-index: 1;
+  box-shadow: -16px 0 40px rgba(0, 0, 0, 0.55);
+}
+
+.page-stack-active[data-direction="back"] .page-stack-under {
+  position: relative;
+  z-index: 0;
+}
+
+.page-stack-active[data-direction="back"] .page-stack-over {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 1;
+  pointer-events: none;
+  min-height: 100%;
+  box-shadow: -16px 0 40px rgba(0, 0, 0, 0.55);
+}
+
+@keyframes paperSlideIn {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes paperSlideOut {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+.page-stack-slide-in {
+  animation: paperSlideIn 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform;
+}
+
+.page-stack-slide-out {
+  animation: paperSlideOut 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-stack-slide-in,
+  .page-stack-slide-out {
+    animation: none;
+  }
+
+  .page-stack-active .page-stack-over {
+    box-shadow: none;
+  }
+
+  .animate-hero-photo-scroll,
+  #home .hero-photo-marquee .animate-portfolio-scroll-reverse {
+    animation-play-state: paused;
+  }
+
+  #home .hero-photo-marquee img {
+    transition: none !important;
+  }
 }

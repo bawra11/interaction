@@ -25,7 +25,7 @@ export default function AdminHomePage() {
         {[
           { label: "Distinction types", value: DISTINCTION_TYPES.length, href: "/distinctions" },
           { label: "Programs", value: PROGRAMS.length, href: "/admin/programs" },
-          { label: "Members gallery", value: MEMBERS_GALLERY.length, href: "/members-gallery" },
+          { label: "Members", value: MEMBERS_GALLERY.length, href: "/members" },
           { label: "Behind the scenes", value: BTS_GALLERY.length, href: "/behind-the-scenes" },
         ].map((card) => (
           <Link
@@ -44,6 +44,7 @@ export default function AdminHomePage() {
           <div className="border border-zinc-900 rounded-2xl p-6">
             <h3 className="font-bold uppercase tracking-wider mb-3">Quick actions</h3>
             <ul className="space-y-2 text-sm text-zinc-400">
+              <li><Link href="/admin/content" className="hover:text-white">Edit content models</Link></li>
               <li><Link href="/admin/applications" className="hover:text-white">Review distinction applications</Link></li>
               <li><Link href="/admin/programs" className="hover:text-white">Update courses, events & camps</Link></li>
               <li><Link href="/admin/galleries" className="hover:text-white">Manage gallery content</Link></li>
@@ -64,7 +65,7 @@ export default function AdminHomePage() {
           <h3 className="font-bold uppercase tracking-wider mb-3">Member shortcuts</h3>
           <div className="flex flex-wrap gap-3">
             <button type="button" onClick={() => openDistinctionApply()} className="text-xs uppercase tracking-widest border border-zinc-800 px-4 py-2 rounded-md hover:bg-white hover:text-black">Apply for distinction</button>
-            <Link href="/courses" className="text-xs uppercase tracking-widest border border-zinc-800 px-4 py-2 rounded-md hover:bg-white hover:text-black">Browse courses</Link>
+            <Link href="/learn#courses" className="text-xs uppercase tracking-widest border border-zinc-800 px-4 py-2 rounded-md hover:bg-white hover:text-black">Browse courses</Link>
             <Link href="/admin/my-submissions" className="text-xs uppercase tracking-widest border border-zinc-800 px-4 py-2 rounded-md hover:bg-white hover:text-black">My submissions</Link>
           </div>
         </div>

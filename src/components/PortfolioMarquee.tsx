@@ -41,12 +41,28 @@ export function PortfolioMarquee() {
   // Cap strip size for local/dev responsiveness; duplicate once for seamless loop
   const row1 = PORTFOLIO_ITEMS.filter((_, i) => i % 2 === 0).slice(0, 6);
   const row2 = PORTFOLIO_ITEMS.filter((_, i) => i % 2 === 1).slice(0, 6);
+  const mobileRow = PORTFOLIO_ITEMS.slice(0, 10);
   const loop1 = [...row1, ...row1];
   const loop2 = [...row2, ...row2];
+  const loopMobile = [...mobileRow, ...mobileRow];
 
   return (
     <div className="flex flex-col gap-6 w-full overflow-hidden pointer-events-none [content-visibility:auto]">
-      <div className="flex gap-6 w-max animate-portfolio-scroll items-stretch will-change-transform">
+      {/* Mobile: single carousel row */}
+      <div className="flex md:hidden gap-4 w-max animate-portfolio-scroll items-stretch will-change-transform">
+        {loopMobile.map((item, i) => (
+          <PortfolioCard
+            key={`m-${item.id}-${i}`}
+            img={item.image_url}
+            title={item.title}
+            author={item.author}
+            type={item.type}
+          />
+        ))}
+      </div>
+
+      {/* Desktop: dual opposing marquees */}
+      <div className="hidden md:flex gap-6 w-max animate-portfolio-scroll items-stretch will-change-transform">
         {loop1.map((item, i) => (
           <PortfolioCard
             key={`r1-${item.id}-${i}`}
@@ -57,7 +73,7 @@ export function PortfolioMarquee() {
           />
         ))}
       </div>
-      <div className="flex gap-6 w-max animate-portfolio-scroll-reverse items-stretch will-change-transform">
+      <div className="hidden md:flex gap-6 w-max animate-portfolio-scroll-reverse items-stretch will-change-transform">
         {loop2.map((item, i) => (
           <PortfolioCard
             key={`r2-${item.id}-${i}`}

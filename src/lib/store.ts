@@ -48,7 +48,7 @@ export async function saveApplication(
   const app: DistinctionApplication = {
     id: randomUUID(),
     created_at: new Date().toISOString(),
-    status: input.status ?? "submitted",
+    status: input.status ?? "applied",
     payment_status: input.payment_status ?? "pending",
     locked_preview: input.locked_preview ?? false,
     ...input,

@@ -6,44 +6,16 @@ import { useEffect, useState } from "react";
 import { Menu, X } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
 import { useFormModals } from "@/components/FormModalsProvider";
-
-const links = [
-  { href: "/", label: "Home" },
-  { href: "/#about", label: "About Us" },
-  { href: "/distinctions", label: "Services" },
-  { href: "/#portfolio", label: "Gallery" },
-  { href: "/courses", label: "Courses" },
-  { href: "/events", label: "Events" },
-  { href: "/members-gallery", label: "Members" },
-];
-
-function isNavActive(pathname: string, hash: string, href: string) {
-  const [pathPart, hashPart] = href.split("#");
-  const base = pathPart || "/";
-
-  // Home section anchors — only on `/`, and only the matching hash
-  if (hashPart) {
-    if (pathname !== "/") return false;
-    const normalized = hash.startsWith("#") ? hash.slice(1) : hash;
-    return normalized === hashPart;
-  }
-
-  if (base === "/") {
-    // Home tab: root path with no section hash selected
-    return pathname === "/" && !hash;
-  }
-
-  return pathname === base || pathname.startsWith(`${base}/`);
-}
+import { NAV_LINKS, isNavActive } from "@/lib/nav";
+import { IMAGES, PAGE_COPY } from "@/lib/content";
 
 export function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
   const { user, profile, signOut } = useAuth();
-  const { openLogin, openRegister } = useFormModals();
+  const { openLogin } = useFormModals();
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
-  const [hash, setHash] = useState("");
   const isAdmin = pathname.startsWith("/admin");
 
   useEffect(() => {
@@ -51,20 +23,11 @@ export function Navbar() {
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
-  }, []);
-
-  useEffect(() => {
-    const syncHash = () => setHash(window.location.hash.replace(/^#/, ""));
-    syncHash();
-    window.addEventListener("hashchange", syncHash);
-    return () => window.removeEventListener("hashchange", syncHash);
   }, [pathname]);
 
-  // Warm common routes so tab switches feel instant in local dev
   useEffect(() => {
-    for (const link of links) {
-      const path = link.href.split("#")[0] || "/";
-      router.prefetch(path);
+    for (const link of NAV_LINKS) {
+      router.prefetch(link.href);
     }
     router.prefetch("/camps");
     router.prefetch("/distinguished");
@@ -79,23 +42,19 @@ export function Navbar() {
       }`}
     >
       <div className="container mx-auto px-6 flex justify-between items-center pointer-events-auto">
-        <Link href="/" className="flex items-center gap-2" onClick={() => setHash("")}>
+        <Link href="/" className="flex items-center gap-2">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/images/ivaf Logo.png" alt="IVAF Logo" className="h-10 w-auto object-contain" />
+          <img src={IMAGES.logo} alt={PAGE_COPY.footer.logoAlt} className="h-10 w-auto object-contain" />
         </Link>
 
         <div className="hidden lg:flex apple-glass px-1.5 py-1.5 rounded-full items-center gap-1">
-          {links.map((link) => {
-            const active = isNavActive(pathname, hash, link.href);
+          {NAV_LINKS.map((link) => {
+            const active = isNavActive(pathname, link.href);
             return (
               <Link
                 key={link.href}
                 href={link.href}
                 prefetch
-                onClick={() => {
-                  const [, h] = link.href.split("#");
-                  setHash(h ?? "");
-                }}
                 className={`px-4 py-2 text-xs rounded-full transition-all ${
                   active ? "nav-pill-active text-white" : "text-zinc-400 hover:text-white hover:bg-white/10"
                 }`}
@@ -134,33 +93,22 @@ export function Navbar() {
               Sign in
             </button>
           )}
-          <button
-            type="button"
-            onClick={() => openRegister()}
-            className="bg-white text-black px-6 py-2 rounded-lg text-xs font-bold hover:bg-zinc-200 transition-colors"
-          >
-            Join Us
-          </button>
         </div>
 
-        <button className="md:hidden text-white" onClick={() => setOpen((v) => !v)} aria-label="Menu">
+        <button className="lg:hidden text-white" onClick={() => setOpen((v) => !v)} aria-label="Menu">
           {open ? <X /> : <Menu />}
         </button>
       </div>
 
       {open && (
-        <div className="md:hidden absolute top-full left-0 w-full bg-black border-t border-zinc-800 p-6 flex flex-col space-y-4 shadow-2xl pointer-events-auto">
-          {links.map((link) => {
-            const active = isNavActive(pathname, hash, link.href);
+        <div className="lg:hidden absolute top-full left-0 w-full bg-black border-t border-zinc-800 p-6 flex flex-col space-y-4 shadow-2xl pointer-events-auto">
+          {NAV_LINKS.map((link) => {
+            const active = isNavActive(pathname, link.href);
             return (
               <Link
                 key={link.href}
                 href={link.href}
-                onClick={() => {
-                  const [, h] = link.href.split("#");
-                  setHash(h ?? "");
-                  setOpen(false);
-                }}
+                onClick={() => setOpen(false)}
                 className={`text-sm font-bold uppercase tracking-widest ${
                   active ? "text-white" : "text-zinc-400 hover:text-white"
                 }`}
@@ -170,26 +118,43 @@ export function Navbar() {
               </Link>
             );
           })}
-          <button
-            type="button"
-            onClick={() => {
-              setOpen(false);
-              openLogin();
-            }}
-            className="text-left text-sm font-bold uppercase tracking-widest text-white"
-          >
-            Sign in
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setOpen(false);
-              openRegister();
-            }}
-            className="text-left text-sm font-bold uppercase tracking-widest text-zinc-400 hover:text-white"
-          >
-            Join Us
-          </button>
+          {/* Auth for <md; at md–lg header controls remain visible */}
+          <div className="md:hidden flex flex-col space-y-4 pt-2 border-t border-zinc-800">
+            {user ? (
+              <>
+                {(profile?.role === "admin" || profile?.role === "member" || profile?.role === "certified") && (
+                  <Link
+                    href="/admin"
+                    onClick={() => setOpen(false)}
+                    className="text-sm font-bold uppercase tracking-widest text-white"
+                  >
+                    {profile?.role === "admin" ? "Admin" : "Dashboard"}
+                  </Link>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOpen(false);
+                    void signOut();
+                  }}
+                  className="text-left text-sm font-bold uppercase tracking-widest text-zinc-400"
+                >
+                  Sign out
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  setOpen(false);
+                  openLogin();
+                }}
+                className="text-left text-sm font-bold uppercase tracking-widest text-white"
+              >
+                Sign in
+              </button>
+            )}
+          </div>
         </div>
       )}
     </nav>

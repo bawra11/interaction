@@ -11,6 +11,7 @@ export function Modal({
   subtitle,
   children,
   wide = false,
+  size,
 }: {
   open: boolean;
   onClose: () => void;
@@ -18,9 +19,14 @@ export function Modal({
   subtitle?: string;
   children: React.ReactNode;
   wide?: boolean;
+  /** default | wide (~3xl) | xl (~5xl) for detail layouts */
+  size?: "default" | "wide" | "xl";
 }) {
   const titleId = useId();
   const [mounted, setMounted] = useState(false);
+  const resolved = size ?? (wide ? "wide" : "default");
+  const widthClass =
+    resolved === "xl" ? "max-w-5xl" : resolved === "wide" ? "max-w-3xl" : "max-w-lg";
 
   useEffect(() => {
     setMounted(true);
@@ -54,7 +60,7 @@ export function Modal({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className={`relative z-10 w-full ${wide ? "max-w-3xl" : "max-w-lg"} max-h-[92vh] overflow-hidden rounded-t-2xl sm:rounded-2xl border border-white/10 bg-zinc-950 shadow-2xl`}
+        className={`relative z-10 w-full ${widthClass} max-h-[92vh] overflow-hidden rounded-t-2xl sm:rounded-2xl border border-white/10 bg-zinc-950 shadow-2xl`}
         onMouseDown={(e) => e.stopPropagation()}
       >
         <div className="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-zinc-900 bg-zinc-950/95 px-6 py-5 backdrop-blur">

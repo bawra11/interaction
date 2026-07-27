@@ -7,6 +7,7 @@ import { useAuth } from "@/components/AuthProvider";
 
 const adminLinks = [
   { href: "/admin", label: "Overview", roles: ["admin", "member", "certified"] },
+  { href: "/admin/content", label: "Content", roles: ["admin"] },
   { href: "/admin/applications", label: "Applications", roles: ["admin"] },
   { href: "/admin/programs", label: "Programs", roles: ["admin"] },
   { href: "/admin/galleries", label: "Galleries", roles: ["admin"] },

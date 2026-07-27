@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { PageHero } from "@/components/PageHero";
+import { PAGE_COPY } from "@/lib/content";
 import { PROGRAMS } from "@/lib/data/seed";
 import { useFormModals } from "@/components/FormModalsProvider";
 import { Photo } from "@/components/Photo";
@@ -10,14 +11,11 @@ import { Photo } from "@/components/Photo";
 export default function CampsPage() {
   const { openProgramRegister } = useFormModals();
   const items = PROGRAMS.filter((p) => p.kind === "camp" && p.active);
+  const { camps } = PAGE_COPY;
 
   return (
     <>
-      <PageHero
-        eyebrow="Immersive Camps"
-        title="Photography camps"
-        description="Multi-day field camps with mentoring, reviews, and Razorpay payment for enrollment."
-      />
+      <PageHero eyebrow={camps.eyebrow} title={camps.title} description={camps.description} />
       <section className="py-16 bg-black">
         <div className="container mx-auto px-6 space-y-8">
           {items.map((camp) => (

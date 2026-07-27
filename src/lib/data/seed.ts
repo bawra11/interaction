@@ -1,12 +1,20 @@
 import type {
+  AboutAccordionItem,
+  CommunityMember,
   DistinctionApplication,
   DistinctionType,
+  FaqItem,
   GalleryItem,
   Program,
   Profile,
+  SiteInfo,
 } from "../types";
+import type { CommunityMemberKind } from "../types";
+import { derivePhotoVoteCounts, getVotesCastByMember } from "../types";
 
-export const SITE = {
+import { IMAGES } from "@/lib/content/images";
+
+export const SITE: SiteInfo = {
   name: "Indian Visual Arts Foundation",
   shortName: "IVAF",
   email: "team@ivaf.in",
@@ -29,96 +37,447 @@ export const MARQUEE_ITEMS = [
   "CONCEPTUAL",
 ];
 
-export const FAQS = [
+export const FAQS: FaqItem[] = [
   {
+    id: "faq-1",
     question: "WHAT TYPE OF PHOTOGRAPHY DO YOU SPECIALIZE IN?",
     answer:
       "We specialize in a broad range of photography styles including documentary, street, portrait, and fine art conceptual photography, focusing on capturing the essence of Indian culture.",
+    sort_order: 1,
   },
   {
+    id: "faq-2",
     question: "WHAT IS YOUR EDITING PROCESS LIKE?",
     answer:
       "Our editing process involves color correction, exposure balancing, and signature grading to ensure a timeless, cinematic look while maintaining the authenticity of the moment.",
+    sort_order: 2,
   },
   {
+    id: "faq-3",
     question: "HOW CAN I BOOK A SESSION WITH YOU?",
     answer:
       "You can book a session by visiting our Contact section or emailing us directly. We require a 50% deposit to secure your date.",
+    sort_order: 3,
   },
   {
+    id: "faq-4",
     question: "ARE DIGITAL FILES INCLUDED IN YOUR PACKAGES?",
     answer:
       "Yes, high-resolution digital files are included in all our premium packages, delivered via a secure private online gallery.",
+    sort_order: 4,
   },
   {
+    id: "faq-5",
     question: "DO YOU OFFER PRINTS OF YOUR PHOTOGRAPHS?",
     answer:
       "Absolutely. We offer museum-quality fine art prints on various archival papers. Please inquire via email for our print catalog.",
+    sort_order: 5,
   },
 ];
 
-export const ABOUT_ACCORDION = [
+export const ABOUT_ACCORDION: AboutAccordionItem[] = [
   {
+    id: "about-travel",
     title: "Travel",
     body: "Explore breathtaking destinations through our lens. From remote Himalayan villages to vibrant cityscapes, our travel photography captures the essence of places and the stories they hold.",
+    sort_order: 1,
   },
   {
+    id: "about-conceptual",
     title: "Conceptual",
     body: "Pushing boundaries of visual storytelling through abstract and thought-provoking imagery. Our conceptual work challenges perception and invites viewers to interpret deeper meanings.",
+    sort_order: 2,
   },
   {
+    id: "about-street",
     title: "Street",
     body: "Candid moments of everyday life captured in urban environments. Our street photography documents the raw, unscripted beauty of human interactions and city rhythms.",
+    sort_order: 3,
   },
   {
+    id: "about-fashion",
     title: "High Fashion",
     body: "Elevating style through artistic vision. Our high fashion photography blends couture aesthetics with creative direction to produce stunning editorial and commercial imagery.",
+    sort_order: 4,
   },
 ];
 
 export const HERO_IMAGES = [
-  "/images/DH_P1120205-1.jpg",
-  "/images/AB_Rainbow over Lake.jpg",
-  "/images/Somnath_Deepavali.jpg",
-  "/images/AS_DSC5451.jpg",
-  "/images/DSC_1670 choto soumyo.jpg",
-  "/images/CM_DSC_4336.jpg",
-  "/images/RDxDSC_7892.jpg",
+  IMAGES.dhStillWaters,
+  IMAGES.abRainbowOverLake,
+  IMAGES.somnathDeepavali,
+  IMAGES.asValleyLight,
+  IMAGES.smRiverSteps,
+  IMAGES.cmCulturalHeritage,
+  IMAGES.rdEveningGlow,
 ];
+
+export const COMMUNITY_MEMBERS: CommunityMember[] = [
+  {
+    id: "cm-honorary-founding",
+    slug: "founding-patron",
+    kind: "honorary",
+    full_name: "IVAF Founding Patron",
+    bio: "Honorary recognition for lifelong contribution to IVAF and Indian visual arts.",
+    avatar_url: IMAGES.award,
+    location: "Kolkata",
+    active: true,
+    sort_order: 1,
+    testimonials: [],
+  },
+  {
+    id: "cm-abhirup",
+    slug: "abhirup-bose",
+    kind: "distinguished",
+    full_name: "Abhirup Bose",
+    bio: "Travel and landscape photographer known for Himalayan series.",
+    avatar_url: IMAGES.abLadakh,
+    location: "Kolkata",
+    active: true,
+    sort_order: 2,
+    distinction_type_id: "dt-afiap",
+    testimonials: [
+      {
+        id: "t-ab-1",
+        from_member_id: "cm-dipak",
+        quote: "Abhirup's Himalayan work sets a standard for patience and light.",
+      },
+    ],
+  },
+  {
+    id: "cm-dipak",
+    slug: "dipak-ray",
+    kind: "distinguished",
+    full_name: "Dipak Ray",
+    bio: "Street and documentary practitioner with a focus on tradition and modernity.",
+    avatar_url: IMAGES.drMorningSaga,
+    location: "Kolkata",
+    active: true,
+    sort_order: 3,
+    distinction_type_id: "dt-efiap",
+    testimonials: [
+      {
+        id: "t-dr-1",
+        from_member_id: "cm-abhirup",
+        quote: "Dipak finds poetry in everyday streets without forcing the frame.",
+      },
+    ],
+  },
+  {
+    id: "cm-sunita",
+    slug: "sunita-aich",
+    kind: "distinguished",
+    full_name: "Sunita Aich",
+    bio: "Documentary photographer exploring resilience across rural Bengal.",
+    avatar_url: IMAGES.cmExhibition,
+    location: "Kolkata",
+    active: true,
+    sort_order: 4,
+    distinction_type_id: "dt-ivaf-artist",
+    testimonials: [],
+  },
+  {
+    id: "cm-debabrata",
+    slug: "debabrata-hore",
+    kind: "member",
+    full_name: "Debabrata Hore",
+    bio: "IVAF member working in black-and-white documentary and portraiture.",
+    avatar_url: IMAGES.dhCowboy,
+    location: "Kolkata",
+    active: true,
+    sort_order: 5,
+    testimonials: [],
+  },
+  {
+    id: "cm-tapas",
+    slug: "tapas-das",
+    kind: "member",
+    full_name: "Tapas Das",
+    bio: "Internal member focused on reflective landscapes and field workshops.",
+    avatar_url: IMAGES.tdReflection,
+    location: "Kolkata",
+    active: true,
+    sort_order: 6,
+    testimonials: [],
+  },
+  {
+    id: "cm-swarup",
+    slug: "swarup-bera",
+    kind: "member",
+    full_name: "Swarup Bera",
+    bio: "Member photographer exploring quiet, contemplative frames.",
+    avatar_url: IMAGES.sbSilentMoments,
+    location: "Kolkata",
+    active: true,
+    sort_order: 7,
+    testimonials: [],
+  },
+  {
+    id: "cm-soumyo",
+    slug: "soumyoprabho-mukherjee",
+    kind: "member",
+    full_name: "Soumyoprabho Mukherjee",
+    bio: "Member photographer known for golden-hour river and street work.",
+    avatar_url: IMAGES.smGoldenHour,
+    location: "Kolkata",
+    active: true,
+    sort_order: 8,
+    testimonials: [],
+  },
+  {
+    id: "cm-chandan",
+    slug: "chandan-mukherjee",
+    kind: "member",
+    full_name: "Chandan Mukherjee",
+    bio: "Member documenting cultural heritage and community projects.",
+    avatar_url: IMAGES.cmCulturalHeritage,
+    location: "Kolkata",
+    active: true,
+    sort_order: 9,
+    testimonials: [],
+  },
+  {
+    id: "cm-avijeet",
+    slug: "avijeet-sheel",
+    kind: "visiting",
+    full_name: "Avijeet Sheel",
+    bio: "Visiting photographer contributing landscape work from the hills.",
+    avatar_url: IMAGES.asMountainLight,
+    location: "Visiting",
+    active: true,
+    sort_order: 10,
+    testimonials: [],
+  },
+  {
+    id: "cm-somnath",
+    slug: "somnath-de",
+    kind: "visiting",
+    full_name: "Somnath De",
+    bio: "Visiting contributor sharing festival and cultural series.",
+    avatar_url: IMAGES.somnathDeepavali,
+    location: "Visiting",
+    active: true,
+    sort_order: 11,
+    testimonials: [],
+  },
+  {
+    id: "cm-biswarup",
+    slug: "biswarup-ghosh",
+    kind: "visiting",
+    full_name: "Biswarup Ghosh",
+    bio: "Visiting street photographer guesting with IVAF exhibitions.",
+    avatar_url: IMAGES.bgUrbanTales,
+    location: "Visiting",
+    active: true,
+    sort_order: 12,
+    testimonials: [],
+  },
+  {
+    id: "cm-ritankar",
+    slug: "ritankar-das",
+    kind: "visiting",
+    full_name: "Ritankar Das",
+    bio: "Visiting artist exploring ethereal light and atmosphere.",
+    avatar_url: IMAGES.rdEtherealLight,
+    location: "Visiting",
+    active: true,
+    sort_order: 13,
+    testimonials: [],
+  },
+  {
+    id: "cm-debasree",
+    slug: "debasree-das",
+    kind: "visiting",
+    full_name: "Debasree Das",
+    bio: "Visiting photographer contributing street-life studies.",
+    avatar_url: IMAGES.ddStreetLife,
+    location: "Visiting",
+    active: true,
+    sort_order: 14,
+    testimonials: [],
+  },
+  {
+    id: "cm-sumit",
+    slug: "sumit-basu",
+    kind: "visiting",
+    full_name: "Sumit Basu",
+    bio: "Visiting photographer sharing timeless documentary frames.",
+    avatar_url: IMAGES.sumitTimeless,
+    location: "Visiting",
+    active: true,
+    sort_order: 15,
+    testimonials: [],
+  },
+];
+
+const MEMBER_BY_NAME = Object.fromEntries(
+  COMMUNITY_MEMBERS.map((m) => [m.full_name, m]),
+) as Record<string, CommunityMember>;
+
+function withMember(
+  item: Omit<GalleryItem, "member_id" | "member_kind" | "upvotes" | "downvotes" | "votes"> & {
+    author: string;
+    votes?: GalleryItem["votes"];
+  },
+): GalleryItem {
+  const member = MEMBER_BY_NAME[item.author];
+  const votes = item.votes ?? [];
+  const counts = derivePhotoVoteCounts(votes);
+  return {
+    ...item,
+    caption: item.caption ?? item.title,
+    member_id: member?.id,
+    member_kind: member?.kind,
+    votes,
+    upvotes: counts.upvotes,
+    downvotes: counts.downvotes,
+  };
+}
 
 export const PORTFOLIO_ITEMS: GalleryItem[] = [
-  { id: "p1", section: "portfolio", title: "Ladakh Dreams", author: "Abhirup Bose", image_url: "/images/AB_LD_15.jpg", type: "wide", published: true, sort_order: 1 },
-  { id: "p2", section: "portfolio", title: "The Cowboy", author: "Debabrata Hore", image_url: "/images/DH_Cowboy.jpg", type: "portrait", published: true, sort_order: 2 },
-  { id: "p3", section: "portfolio", title: "Reflection", author: "Tapas Das", image_url: "/images/TD_Reflection.jpg", type: "square", published: true, sort_order: 3 },
-  { id: "p4", section: "portfolio", title: "Mountain Light", author: "Avijeet Sheel", image_url: "/images/AS_DSC5687.jpg", type: "wide", published: true, sort_order: 4 },
-  { id: "p5", section: "portfolio", title: "Morning Saga", author: "Dipak Ray", image_url: "/images/DR_Morning Saga.jpg", type: "portrait", published: true, sort_order: 5 },
-  { id: "p6", section: "portfolio", title: "Silent Moments", author: "Swarup Bera", image_url: "/images/SB_DSC_1118.jpg", type: "square", published: true, sort_order: 6 },
-  { id: "p7", section: "portfolio", title: "Golden Hour", author: "Soumyoprabho Mukherjee", image_url: "/images/SM_IMG_0940.jpg", type: "wide", published: true, sort_order: 7 },
-  { id: "p8", section: "portfolio", title: "Deepavali", author: "Somnath De", image_url: "/images/Somnath_Deepavali.jpg", type: "portrait", published: true, sort_order: 8 },
-  { id: "p9", section: "portfolio", title: "Urban Tales", author: "Biswarup Ghosh", image_url: "/images/BG_DSC_0939.jpg", type: "square", published: true, sort_order: 9 },
-  { id: "p10", section: "portfolio", title: "Ethereal Light", author: "Ritankar Das", image_url: "/images/RD_xDSC_3998.jpg", type: "wide", published: true, sort_order: 10 },
-  { id: "p11", section: "portfolio", title: "Cultural Heritage", author: "Chandan Mukherjee", image_url: "/images/CM_DSC_4336.jpg", type: "portrait", published: true, sort_order: 11 },
-  { id: "p12", section: "portfolio", title: "Street Life", author: "Debasree Das", image_url: "/images/DD_xDSC05599.jpg", type: "square", published: true, sort_order: 12 },
-  { id: "p13", section: "portfolio", title: "Timeless", author: "Sumit Basu", image_url: "/images/Sumit_003.jpg", type: "wide", published: true, sort_order: 13 },
-  { id: "p14", section: "portfolio", title: "Lingshed Village", author: "Abhirup Bose", image_url: "/images/AB_Lingshed_1.jpg", type: "portrait", published: true, sort_order: 14 },
-  { id: "p15", section: "portfolio", title: "Working in the Field", author: "Tapas Das", image_url: "/images/TD_Working in the field.jpg", type: "square", published: true, sort_order: 15 },
-  { id: "p16", section: "portfolio", title: "Serenity", author: "Dipak Ray", image_url: "/images/DR_Serenity.jpg", type: "wide", published: true, sort_order: 16 },
+  withMember({
+    id: "p1",
+    section: "portfolio",
+    title: "Ladakh Dreams",
+    author: "Abhirup Bose",
+    image_url: IMAGES.abLadakh,
+    type: "wide",
+    published: true,
+    sort_order: 1,
+    votes: [
+      { member_id: "cm-dipak", value: "up", created_at: "2026-01-10T10:00:00Z" },
+      { member_id: "cm-debabrata", value: "up", created_at: "2026-01-11T10:00:00Z" },
+      { member_id: "cm-tapas", value: "up", created_at: "2026-01-12T10:00:00Z" },
+    ],
+  }),
+  withMember({
+    id: "p2",
+    section: "portfolio",
+    title: "The Cowboy",
+    author: "Debabrata Hore",
+    image_url: IMAGES.dhCowboy,
+    type: "portrait",
+    published: true,
+    sort_order: 2,
+    votes: [
+      { member_id: "cm-abhirup", value: "up", created_at: "2026-01-10T10:00:00Z" },
+      { member_id: "cm-sunita", value: "down", created_at: "2026-01-11T10:00:00Z" },
+    ],
+  }),
+  withMember({ id: "p3", section: "portfolio", title: "Reflection", author: "Tapas Das", image_url: IMAGES.tdReflection, type: "square", published: true, sort_order: 3 }),
+  withMember({ id: "p4", section: "portfolio", title: "Mountain Light", author: "Avijeet Sheel", image_url: IMAGES.asMountainLight, type: "wide", published: true, sort_order: 4 }),
+  withMember({
+    id: "p5",
+    section: "portfolio",
+    title: "Morning Saga",
+    author: "Dipak Ray",
+    image_url: IMAGES.drMorningSaga,
+    type: "portrait",
+    published: true,
+    sort_order: 5,
+    votes: [
+      { member_id: "cm-abhirup", value: "up", created_at: "2026-02-01T10:00:00Z" },
+      { member_id: "cm-swarup", value: "up", created_at: "2026-02-02T10:00:00Z" },
+    ],
+  }),
+  withMember({ id: "p6", section: "portfolio", title: "Silent Moments", author: "Swarup Bera", image_url: IMAGES.sbSilentMoments, type: "square", published: true, sort_order: 6 }),
+  withMember({ id: "p7", section: "portfolio", title: "Golden Hour", author: "Soumyoprabho Mukherjee", image_url: IMAGES.smGoldenHour, type: "wide", published: true, sort_order: 7 }),
+  withMember({ id: "p8", section: "portfolio", title: "Deepavali", author: "Somnath De", image_url: IMAGES.somnathDeepavali, type: "portrait", published: true, sort_order: 8 }),
+  withMember({ id: "p9", section: "portfolio", title: "Urban Tales", author: "Biswarup Ghosh", image_url: IMAGES.bgUrbanTales, type: "square", published: true, sort_order: 9 }),
+  withMember({ id: "p10", section: "portfolio", title: "Ethereal Light", author: "Ritankar Das", image_url: IMAGES.rdEtherealLight, type: "wide", published: true, sort_order: 10 }),
+  withMember({ id: "p11", section: "portfolio", title: "Cultural Heritage", author: "Chandan Mukherjee", image_url: IMAGES.cmCulturalHeritage, type: "portrait", published: true, sort_order: 11 }),
+  withMember({ id: "p12", section: "portfolio", title: "Street Life", author: "Debasree Das", image_url: IMAGES.ddStreetLife, type: "square", published: true, sort_order: 12 }),
+  withMember({ id: "p13", section: "portfolio", title: "Timeless", author: "Sumit Basu", image_url: IMAGES.sumitTimeless, type: "wide", published: true, sort_order: 13 }),
+  withMember({
+    id: "p14",
+    section: "portfolio",
+    title: "Lingshed Village",
+    author: "Abhirup Bose",
+    image_url: IMAGES.abLingshed,
+    type: "portrait",
+    published: true,
+    sort_order: 14,
+    votes: [{ member_id: "cm-dipak", value: "up", created_at: "2026-03-01T10:00:00Z" }],
+  }),
+  withMember({ id: "p15", section: "portfolio", title: "Working in the Field", author: "Tapas Das", image_url: IMAGES.tdFieldWork, type: "square", published: true, sort_order: 15 }),
+  withMember({ id: "p16", section: "portfolio", title: "Serenity", author: "Dipak Ray", image_url: IMAGES.drSerenity, type: "wide", published: true, sort_order: 16 }),
 ];
 
-export const MEMBERS_GALLERY: GalleryItem[] = PORTFOLIO_ITEMS.slice(0, 8).map((item, i) => ({
+/** All published member photos for the unified gallery (all three kinds). */
+export const UNIFIED_GALLERY: GalleryItem[] = PORTFOLIO_ITEMS.filter((i) => i.published);
+
+/** @deprecated Prefer UNIFIED_GALLERY filtered by member_kind === "member" */
+export const MEMBERS_GALLERY: GalleryItem[] = PORTFOLIO_ITEMS.filter(
+  (i) => i.member_kind === "member",
+).map((item, i) => ({
   ...item,
   id: `m${i + 1}`,
   section: "members" as const,
 }));
 
+export function getCommunityMember(slugOrId: string, opts?: { includeInactive?: boolean }) {
+  const member = COMMUNITY_MEMBERS.find((m) => m.slug === slugOrId || m.id === slugOrId);
+  if (!member) return undefined;
+  if (!opts?.includeInactive && !member.active) return undefined;
+  return member;
+}
+
+export function getInternalMembers() {
+  return COMMUNITY_MEMBERS.filter((m) => m.kind === "member" && m.active);
+}
+
+export function getPublicMembers() {
+  return COMMUNITY_MEMBERS.filter((m) => m.active).sort((a, b) => a.sort_order - b.sort_order);
+}
+
+export function getMemberPhotos(memberId: string) {
+  return UNIFIED_GALLERY.filter((i) => i.member_id === memberId && i.published);
+}
+
+export function getPhotosByKind(kind: CommunityMemberKind) {
+  return UNIFIED_GALLERY.filter((i) => i.member_kind === kind);
+}
+
+/** Getter: votes this member has cast on gallery photos (one up or down per photo). */
+export function getMemberPhotoVotes(memberId: string) {
+  return getVotesCastByMember(memberId, UNIFIED_GALLERY);
+}
 export const BTS_GALLERY: GalleryItem[] = [
-  { id: "b1", section: "behind_the_scenes", title: "Field Workshop", author: "IVAF Team", image_url: "/images/TD_Working in the field.jpg", type: "wide", published: true, sort_order: 1 },
-  { id: "b2", section: "behind_the_scenes", title: "Critique Session", author: "IVAF Team", image_url: "/images/SM_IMG_0912.jpg", type: "square", published: true, sort_order: 2 },
-  { id: "b3", section: "behind_the_scenes", title: "Exhibition Setup", author: "IVAF Team", image_url: "/images/CM_DSC_2543-Edit.jpg", type: "wide", published: true, sort_order: 3 },
-  { id: "b4", section: "behind_the_scenes", title: "Mentor Walk", author: "IVAF Team", image_url: "/images/DR_Tradition and modernity.jpg", type: "portrait", published: true, sort_order: 4 },
-  { id: "b5", section: "behind_the_scenes", title: "Print Review", author: "IVAF Team", image_url: "/images/award.png", type: "wide", published: true, sort_order: 5 },
-  { id: "b6", section: "behind_the_scenes", title: "Camp Morning", author: "IVAF Team", image_url: "/images/AB_LD_15.jpg", type: "wide", published: true, sort_order: 6 },
+  { id: "b1", section: "behind_the_scenes", title: "Field Workshop", author: "IVAF Team", image_url: IMAGES.tdFieldWork, type: "wide", published: true, sort_order: 1 },
+  { id: "b2", section: "behind_the_scenes", title: "Critique Session", author: "IVAF Team", image_url: IMAGES.smCritique, type: "square", published: true, sort_order: 2 },
+  { id: "b3", section: "behind_the_scenes", title: "Exhibition Setup", author: "IVAF Team", image_url: IMAGES.cmExhibition, type: "wide", published: true, sort_order: 3 },
+  { id: "b4", section: "behind_the_scenes", title: "Mentor Walk", author: "IVAF Team", image_url: IMAGES.drTraditionModernity, type: "portrait", published: true, sort_order: 4 },
+  { id: "b5", section: "behind_the_scenes", title: "Print Review", author: "IVAF Team", image_url: IMAGES.award, type: "wide", published: true, sort_order: 5 },
+  { id: "b6", section: "behind_the_scenes", title: "Camp Morning", author: "IVAF Team", image_url: IMAGES.abLadakh, type: "wide", published: true, sort_order: 6 },
 ];
+
+/** Deduped hero collage pool: HERO_IMAGES + gallery/seed photos (excludes logos/awards). */
+export const HERO_PHOTO_POOL: string[] = Array.from(
+  new Set([
+    ...HERO_IMAGES,
+    ...PORTFOLIO_ITEMS.map((i) => i.image_url),
+    ...MEMBERS_GALLERY.map((i) => i.image_url),
+    ...BTS_GALLERY.map((i) => i.image_url),
+  ]),
+).filter((src) => !/award|logo/i.test(src));
+
+/** Title + author for lightbox captions (hero-only images + published galleries). */
+const HERO_ONLY_CREDITS: { image_url: string; title: string; author: string }[] = [
+  { image_url: IMAGES.dhStillWaters, title: "Still Waters", author: "Debabrata Hore" },
+  { image_url: IMAGES.abRainbowOverLake, title: "Rainbow over Lake", author: "Abhirup Bose" },
+  { image_url: IMAGES.asValleyLight, title: "Valley Light", author: "Avijeet Sheel" },
+  { image_url: IMAGES.smRiverSteps, title: "River Steps", author: "Soumyoprabho Mukherjee" },
+  { image_url: IMAGES.rdEveningGlow, title: "Evening Glow", author: "Ritankar Das" },
+];
+
+export const PHOTO_CREDITS: Record<string, { title: string; author: string }> = Object.fromEntries(
+  [
+    ...HERO_ONLY_CREDITS,
+    ...PORTFOLIO_ITEMS,
+    ...MEMBERS_GALLERY,
+    ...BTS_GALLERY,
+  ].map((item) => [item.image_url, { title: item.title, author: item.author }]),
+);
 
 export const DISTINCTION_TYPES: DistinctionType[] = [
   {
@@ -127,6 +486,10 @@ export const DISTINCTION_TYPES: DistinctionType[] = [
     slug: "afiap",
     description: "Artist FIAP recognition for photographers with a strong international exhibition record.",
     fee_usd: 85,
+    format:
+      "Portfolio of accepted salon works with acceptance records spanning at least 2 years. Certificate issued in applicant’s legal name.",
+    certificate_url: IMAGES.award,
+    badge_url: IMAGES.logo,
     criteria: [
       "Minimum 40 accepted works in international salons",
       "Acceptances across at least 15 different salons",
@@ -140,6 +503,7 @@ export const DISTINCTION_TYPES: DistinctionType[] = [
       "Certified member badge on profile",
     ],
     active: true,
+    sort_order: 1,
   },
   {
     id: "dt-efiap",
@@ -147,6 +511,10 @@ export const DISTINCTION_TYPES: DistinctionType[] = [
     slug: "efiap",
     description: "Excellence FIAP for photographers with an advanced, sustained salon record.",
     fee_usd: 120,
+    format:
+      "Curated portfolio of 20 representative images plus salon acceptance ledger. Badge and certificate awarded on certification.",
+    certificate_url: IMAGES.award,
+    badge_url: IMAGES.logo,
     criteria: [
       "Minimum 250 acceptances with 50 different works",
       "Acceptances in at least 30 salons across 20 countries",
@@ -160,6 +528,7 @@ export const DISTINCTION_TYPES: DistinctionType[] = [
       "Certified member badge and press kit",
     ],
     active: true,
+    sort_order: 2,
   },
   {
     id: "dt-ivaf-artist",
@@ -167,6 +536,10 @@ export const DISTINCTION_TYPES: DistinctionType[] = [
     slug: "ivaf-artist",
     description: "IVAF's own recognition for outstanding visual storytelling rooted in Indian heritage.",
     fee_usd: 45,
+    format:
+      "10–15 cohesive images with artist statement (300–500 words). IVAF certificate and badge issued when certified.",
+    certificate_url: IMAGES.award,
+    badge_url: IMAGES.logo,
     criteria: [
       "Portfolio of 10–15 cohesive images",
       "Artist statement (300–500 words)",
@@ -180,6 +553,7 @@ export const DISTINCTION_TYPES: DistinctionType[] = [
       "Discount on future IVAF courses and camps",
     ],
     active: true,
+    sort_order: 3,
   },
 ];
 
@@ -190,12 +564,13 @@ export const PROGRAMS: Program[] = [
     title: "Basic Photography",
     slug: "basic-photography",
     description: "Master the fundamentals of composition, exposure, and lighting. Perfect for those starting their journey with a DSLR or Mirrorless camera.",
-    image_url: "/images/SM_IMG_0912.jpg",
+    image_url: IMAGES.smCritique,
     level: "Beginner",
     location: "Kolkata",
     price_inr: 4500,
     features: ["Camera Settings", "Composition Rules", "Natural Lighting", "Post-Processing"],
     active: true,
+    sort_order: 1,
   },
   {
     id: "course-street",
@@ -203,12 +578,13 @@ export const PROGRAMS: Program[] = [
     title: "Street & Documentary",
     slug: "street-documentary",
     description: "Learn to capture the soul of the streets. This course focuses on storytelling, candid moments, and an ethical approach to public photography.",
-    image_url: "/images/DR_Tradition and modernity.jpg",
+    image_url: IMAGES.drTraditionModernity,
     level: "Advanced",
     location: "Kolkata",
     price_inr: 7500,
     features: ["Visual Storytelling", "Candid Approach", "Editing Workflow", "Project Building"],
     active: true,
+    sort_order: 2,
   },
   {
     id: "event-faces",
@@ -216,12 +592,13 @@ export const PROGRAMS: Program[] = [
     title: "Faces of Resilience — Open Exhibition",
     slug: "faces-of-resilience",
     description: "Join the opening night of Project 2024. Meet the artists, walk the gallery, and celebrate visual storytelling.",
-    image_url: "/images/CM_DSC_2543-Edit.jpg",
+    image_url: IMAGES.cmExhibition,
     location: "Kalighat, Kolkata",
     starts_at: "2026-08-15T18:00:00+05:30",
     price_inr: 0,
     features: ["Gallery walk", "Artist meet", "Print viewing"],
     active: true,
+    sort_order: 3,
   },
   {
     id: "event-critique",
@@ -229,12 +606,13 @@ export const PROGRAMS: Program[] = [
     title: "Monthly Portfolio Critique",
     slug: "monthly-critique",
     description: "Bring 8–12 images for a guided critique session with IVAF mentors.",
-    image_url: "/images/award.png",
+    image_url: IMAGES.award,
     location: "IVAF Studio, Kolkata",
     starts_at: "2026-09-05T16:00:00+05:30",
     price_inr: 999,
     features: ["Live critique", "Written feedback", "Networking"],
     active: true,
+    sort_order: 4,
   },
   {
     id: "camp-ladakh",
@@ -242,13 +620,14 @@ export const PROGRAMS: Program[] = [
     title: "Ladakh Light Camp",
     slug: "ladakh-light-camp",
     description: "A week-long immersive camp focused on high-altitude landscapes, village life, and documentary practice.",
-    image_url: "/images/AB_LD_15.jpg",
+    image_url: IMAGES.abLadakh,
     location: "Ladakh",
     starts_at: "2026-10-10T08:00:00+05:30",
     ends_at: "2026-10-17T18:00:00+05:30",
     price_inr: 45000,
     features: ["Guided shoots", "Daily reviews", "Stay & logistics support", "Final edit workshop"],
     active: true,
+    sort_order: 5,
   },
   {
     id: "camp-sunderban",
@@ -256,13 +635,14 @@ export const PROGRAMS: Program[] = [
     title: "Sundarbans Nature Camp",
     slug: "sundarbans-nature-camp",
     description: "Explore mangrove ecosystems and wildlife photography with expert guides.",
-    image_url: "/images/AS_DSC5687.jpg",
+    image_url: IMAGES.asMountainLight,
     location: "Sundarbans",
     starts_at: "2026-11-20T07:00:00+05:30",
     ends_at: "2026-11-23T18:00:00+05:30",
     price_inr: 18000,
     features: ["Boat expeditions", "Nature mentoring", "Group critiques"],
     active: true,
+    sort_order: 6,
   },
 ];
 
@@ -274,11 +654,11 @@ export const DEMO_VERIFIED_APPLICATIONS: DistinctionApplication[] = [
     email: "sunita@example.com",
     phone: "+91 90000 00001",
     bio: "Documentary photographer exploring resilience across rural Bengal.",
-    image_urls: ["/images/award.png", "/images/CM_DSC_2543-Edit.jpg", "/images/Somnath_Deepavali.jpg"],
-    status: "verified",
+    image_urls: [IMAGES.award, IMAGES.cmExhibition, IMAGES.somnathDeepavali],
+    status: "certified",
     payment_status: "paid",
     locked_preview: false,
-    verified_at: "2026-03-01T10:00:00Z",
+    certified_at: "2026-03-01T10:00:00Z",
     created_at: "2026-02-10T10:00:00Z",
   },
   {
@@ -288,11 +668,11 @@ export const DEMO_VERIFIED_APPLICATIONS: DistinctionApplication[] = [
     email: "abhirup@example.com",
     phone: "+91 90000 00002",
     bio: "Travel and landscape photographer known for Himalayan series.",
-    image_urls: ["/images/AB_LD_15.jpg", "/images/AB_Lingshed_1.jpg", "/images/AB_Rainbow over Lake.jpg"],
-    status: "verified",
+    image_urls: [IMAGES.abLadakh, IMAGES.abLingshed, IMAGES.abRainbowOverLake],
+    status: "certified",
     payment_status: "paid",
     locked_preview: false,
-    verified_at: "2026-04-12T10:00:00Z",
+    certified_at: "2026-04-12T10:00:00Z",
     created_at: "2026-03-20T10:00:00Z",
   },
   {
@@ -302,11 +682,11 @@ export const DEMO_VERIFIED_APPLICATIONS: DistinctionApplication[] = [
     email: "dipak@example.com",
     phone: "+91 90000 00003",
     bio: "Street and documentary practitioner with a focus on tradition and modernity.",
-    image_urls: ["/images/DR_Morning Saga.jpg", "/images/DR_Serenity.jpg", "/images/DR_Tradition and modernity.jpg"],
-    status: "verified",
+    image_urls: [IMAGES.drMorningSaga, IMAGES.drSerenity, IMAGES.drTraditionModernity],
+    status: "certified",
     payment_status: "paid",
     locked_preview: false,
-    verified_at: "2026-05-01T10:00:00Z",
+    certified_at: "2026-05-01T10:00:00Z",
     created_at: "2026-04-01T10:00:00Z",
   },
 ];

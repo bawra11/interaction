@@ -1,8 +1,10 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { Photo } from "@/components/Photo";
+import { IMAGES } from "@/lib/content";
 
 export type GalleryLightboxItem = {
   src: string;
@@ -19,6 +21,8 @@ type GalleryLightboxProps = {
   onIndexChange: (index: number) => void;
 };
 
+const SLIDE_MS = 3000;
+
 export function GalleryLightbox({
   items,
   index,
@@ -27,16 +31,26 @@ export function GalleryLightbox({
   onIndexChange,
 }: GalleryLightboxProps) {
   const stripRef = useRef<HTMLDivElement>(null);
+  const [mounted, setMounted] = useState(false);
   const active = items[index];
 
   useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  useEffect(() => {
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
       if (e.key === "ArrowLeft") onIndexChange((index - 1 + items.length) % items.length);
       if (e.key === "ArrowRight") onIndexChange((index + 1) % items.length);
     };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKey);
+    };
   }, [index, items.length, onClose, onIndexChange]);
 
   useEffect(() => {
@@ -46,20 +60,34 @@ export function GalleryLightbox({
     thumb?.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
   }, [index]);
 
-  if (!active) return null;
+  // Auto-advance every 3s (paused when reduced-motion is preferred)
+  useEffect(() => {
+    if (items.length <= 1) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const id = window.setTimeout(() => {
+      onIndexChange((index + 1) % items.length);
+    }, SLIDE_MS);
+    return () => window.clearTimeout(id);
+  }, [index, items.length, onIndexChange]);
+
+  if (!mounted || !active) return null;
 
   const go = (next: number) => onIndexChange((next + items.length) % items.length);
 
-  return (
-    <div className="fixed inset-0 z-[100] bg-black/95 flex flex-col" role="dialog" aria-modal="true">
-      <div className="flex items-center justify-between p-4 md:p-6 shrink-0">
+  return createPortal(
+    <div
+      className="fixed inset-0 z-[200] flex h-dvh max-h-dvh flex-col overflow-hidden bg-black/80 backdrop-blur-xl pointer-events-auto"
+      role="dialog"
+      aria-modal="true"
+    >
+      <div className="relative z-10 flex shrink-0 items-center justify-between p-4 md:p-6 pointer-events-auto">
         <div className="min-w-0 pr-4">
           <p className="text-xs uppercase tracking-widest text-zinc-500">Gallery</p>
           <h3 className="text-lg font-bold truncate">{title ?? active.caption ?? "Fullscreen"}</h3>
         </div>
         <button
           onClick={onClose}
-          className="p-3 rounded-full border border-zinc-700 hover:bg-white hover:text-black transition-colors shrink-0"
+          className="relative z-10 shrink-0 rounded-full border border-zinc-700 p-3 pointer-events-auto transition-colors hover:bg-white hover:text-black"
           aria-label="Close"
           type="button"
         >
@@ -67,71 +95,112 @@ export function GalleryLightbox({
         </button>
       </div>
 
-      <div className="flex-1 flex items-center justify-center px-4 md:px-16 relative min-h-0">
-        <Photo
-          src={active.src}
-          alt={active.alt ?? active.caption ?? ""}
-          natural
-          className="max-h-full max-w-full"
-        />
-        {items.length > 1 && (
-          <>
-            <button
-              type="button"
-              className="absolute left-3 md:left-6 p-3 apple-glass rounded-full"
-              onClick={() => go(index - 1)}
-              aria-label="Previous image"
-            >
-              <ChevronLeft className="w-5 h-5" />
-            </button>
-            <button
-              type="button"
-              className="absolute right-3 md:right-6 p-3 apple-glass rounded-full"
-              onClick={() => go(index + 1)}
-              aria-label="Next image"
-            >
-              <ChevronRight className="w-5 h-5" />
-            </button>
-          </>
-        )}
+      {/* Centered group: photo medial + caption at right of frame + thumbs */}
+      <div className="flex min-h-0 flex-1 flex-col items-center justify-center overflow-hidden px-4 md:px-20">
+        <div className="flex max-h-full min-h-0 w-full max-w-6xl flex-col items-center gap-3">
+          <div className="relative flex min-h-0 w-full flex-1 items-center justify-center overflow-visible">
+            <div className="relative flex max-h-full max-w-full flex-col items-center">
+              <div className="relative max-h-full max-w-full overflow-hidden rounded-2xl">
+                <Photo
+                  src={active.src}
+                  alt={active.alt ?? active.caption ?? ""}
+                  natural
+                  className="h-auto max-h-full w-auto max-w-full"
+                />
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={IMAGES.logo}
+                  alt=""
+                  aria-hidden
+                  draggable={false}
+                  className="pointer-events-none absolute bottom-2 left-2 h-6 w-auto select-none opacity-70 drop-shadow md:bottom-3 md:left-3 md:h-8"
+                />
+              </div>
+
+              {(active.caption || active.subcaption) && (
+                <>
+                  {/* Mobile: under photo */}
+                  <div className="mt-3 shrink-0 px-2 text-center md:hidden">
+                    {active.caption && (
+                      <p className="text-sm font-medium">{active.caption}</p>
+                    )}
+                    {active.subcaption && (
+                      <p className="mt-1 text-xs text-zinc-500">{active.subcaption}</p>
+                    )}
+                  </div>
+                  {/* Desktop: right of photo frame, bottom-aligned — does not shift center */}
+                  <div className="pointer-events-none absolute bottom-0 left-full ml-6 hidden w-44 text-left lg:w-52 md:block">
+                    {active.caption && (
+                      <p className="text-sm font-medium md:text-base">{active.caption}</p>
+                    )}
+                    {active.subcaption && (
+                      <p className="mt-1 text-xs text-zinc-500">{active.subcaption}</p>
+                    )}
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
+
+          {items.length > 1 && (
+            <div className="w-full shrink-0">
+              <div
+                ref={stripRef}
+                className="no-scrollbar flex snap-x items-end justify-center gap-4 overflow-x-auto px-2 py-3"
+              >
+                {items.map((item, i) => (
+                  <button
+                    key={`${item.src}-${i}`}
+                    type="button"
+                    data-thumb={i}
+                    onClick={() => onIndexChange(i)}
+                    aria-label={`View image ${i + 1}`}
+                    aria-current={i === index}
+                    className={`relative flex h-24 shrink-0 snap-center items-center justify-center overflow-hidden rounded-lg bg-zinc-900 transition-all md:h-32 ${
+                      i === index
+                        ? "scale-105 ring-2 ring-white"
+                        : "opacity-55 hover:opacity-100"
+                    }`}
+                  >
+                    <Photo
+                      src={item.src}
+                      alt=""
+                      natural
+                      draggable={false}
+                      className="h-24 w-auto md:h-32"
+                    />
+                  </button>
+                ))}
+              </div>
+              <p className="pb-1 text-center text-xs text-zinc-600">
+                {index + 1} / {items.length}
+              </p>
+            </div>
+          )}
+        </div>
       </div>
 
-      {(active.caption || active.subcaption) && (
-        <div className="text-center px-4 pb-3 shrink-0">
-          {active.caption && <p className="font-medium text-sm">{active.caption}</p>}
-          {active.subcaption && <p className="text-zinc-500 text-xs mt-1">{active.subcaption}</p>}
-        </div>
-      )}
-
       {items.length > 1 && (
-        <div className="shrink-0 border-t border-zinc-800/80 bg-black/60">
-          <div
-            ref={stripRef}
-            className="flex gap-3 overflow-x-auto no-scrollbar px-4 md:px-8 py-4 items-end snap-x"
+        <>
+          <button
+            type="button"
+            className="absolute left-3 top-1/2 z-20 -translate-y-1/2 p-3 apple-glass rounded-full md:left-4 lg:left-6"
+            onClick={() => go(index - 1)}
+            aria-label="Previous image"
           >
-            {items.map((item, i) => (
-              <button
-                key={`${item.src}-${i}`}
-                type="button"
-                data-thumb={i}
-                onClick={() => onIndexChange(i)}
-                aria-label={`View image ${i + 1}`}
-                aria-current={i === index}
-                className={`relative h-16 md:h-20 rounded-lg overflow-hidden shrink-0 snap-center bg-zinc-900 flex items-center justify-center transition-all ${
-                  i === index
-                    ? "ring-2 ring-white scale-105"
-                    : "opacity-55 hover:opacity-100"
-                }`}
-              >
-                <Photo src={item.src} alt="" natural draggable={false} className="h-16 md:h-20 w-auto" />
-              </button>
-            ))}
-          </div>
-          <p className="text-center text-zinc-600 text-xs pb-3">
-            {index + 1} / {items.length}
-          </p>
-        </div>
+            <ChevronLeft className="h-5 w-5" />
+          </button>
+          <button
+            type="button"
+            className="absolute right-3 top-1/2 z-20 -translate-y-1/2 p-3 apple-glass rounded-full md:right-4 lg:right-6"
+            onClick={() => go(index + 1)}
+            aria-label="Next image"
+          >
+            <ChevronRight className="h-5 w-5" />
+          </button>
+        </>
       )}
-    </div>
+    </div>,
+    document.body
   );
 }

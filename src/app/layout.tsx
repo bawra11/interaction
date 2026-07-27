@@ -4,6 +4,7 @@ import "./globals.css";
 import { Shell } from "@/components/Shell";
 import { AuthProvider } from "@/components/AuthProvider";
 import { FormModalsProvider } from "@/components/FormModalsProvider";
+import { PAGE_COPY } from "@/lib/content";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -13,9 +14,8 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "IVAF - Indian Visual Arts Foundation",
-  description:
-    "Preserving and promoting the rich visual heritage of India through distinctions, courses, exhibitions, and curated galleries.",
+  title: PAGE_COPY.meta.title,
+  description: PAGE_COPY.meta.description,
 };
 
 export default function RootLayout({

@@ -1,23 +1,25 @@
 import { PageHero } from "@/components/PageHero";
-import { DistinguishedCarousel } from "@/components/DistinguishedCarousel";
+import { DistinguishedGrid } from "@/components/DistinguishedGrid";
+import { PAGE_COPY } from "@/lib/content";
 import { listApplications } from "@/lib/store";
 
 export default async function DistinguishedPage() {
   const apps = await listApplications();
-  const verified = apps.filter((a) => a.status === "verified");
+  const verified = apps.filter((a) => a.status === "certified");
+  const { distinguished } = PAGE_COPY;
 
   return (
     <>
       <PageHero
-        eyebrow="Distinguished Members"
-        title="Verified distinction recipients"
-        description="After successful verification, recipients and their photographs are featured in this photo-first, drag-scrollable carousel. Tap any image for fullscreen."
+        eyebrow={distinguished.eyebrow}
+        title={distinguished.title}
+        description={distinguished.description}
       />
       <section className="py-16 bg-black">
         {verified.length === 0 ? (
-          <p className="text-center text-zinc-500">No verified distinctions yet.</p>
+          <p className="text-center text-zinc-500">{distinguished.empty}</p>
         ) : (
-          <DistinguishedCarousel applications={verified} />
+          <DistinguishedGrid applications={verified} />
         )}
       </section>
     </>
