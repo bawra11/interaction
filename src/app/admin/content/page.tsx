@@ -208,13 +208,8 @@ function ContentAdminBody({
 
   function openMemberDistinction(m: CommunityMember, e: React.MouseEvent) {
     e.stopPropagation();
-    if (!m.distinction_type_id) {
-      openMember(m, "edit");
-      return;
-    }
-    const dtype = distinctionTypes.find((d) => d.id === m.distinction_type_id);
-    if (dtype) openDistinctionType(dtype, "edit");
-    else openMember(m, "edit");
+    // Distinctions are edited on the member (multi-select)
+    openMember(m, "edit");
   }
 
   function openMemberPhotos(m: CommunityMember, e: React.MouseEvent) {
@@ -304,6 +299,9 @@ function ContentAdminBody({
               <p className="font-bold">{m.full_name}</p>
               <p className="text-xs uppercase tracking-widest text-zinc-500 mt-1">
                 {MEMBER_KIND_LABELS[m.kind]} · {m.active ? "Active" : "Inactive"}
+                {m.distinctions?.length
+                  ? ` · ${m.distinctions.join(", ")}`
+                  : ""}
               </p>
               <div className="flex flex-wrap gap-2 mt-3" onClick={(e) => e.stopPropagation()}>
                 <FieldChip label="Profile" onClick={() => openMember(m, "edit")} />

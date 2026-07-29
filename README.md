@@ -2,6 +2,8 @@
 
 Next.js platform for [ivaf.in](https://ivaf.in): landing page, distinction applications (Stripe), course/event/camp registrations (Razorpay), role-based auth, admin CMS, and galleries.
 
+**Product IA & flows:** see [`PRODUCT.md`](./PRODUCT.md) first — that file is the product source of truth for this repo.
+
 > **Wrong folder tip:** Do **not** run this from `360-photo-viewer` (Flutter). Use this `interaction` repo on branch `bawra_/ivaf-platform-95fc`.
 
 ## Local setup (Mac / explorex)
@@ -92,7 +94,9 @@ Copy `.env.example` → `.env.local` and fill Supabase / Stripe / Razorpay. Appl
 |-------|-------------|
 | `/` | Landing |
 | `/distinctions` | Criteria + apply popup |
-| `/distinguished` | Verified awardees carousel |
-| `/courses` `/events` `/camps` | Registration popups |
-| `/members-gallery` `/behind-the-scenes` | Galleries |
+| `/distinguished` | Verified awardees |
+| `/learn` | Courses + Sessions |
+| `/events` | Tours/walks, exhibitions, other |
+| `/gallery` `/behind-the-scenes` | Galleries |
+| `/members` | Community directory |
 | `/admin` | Auth-guarded CMS |

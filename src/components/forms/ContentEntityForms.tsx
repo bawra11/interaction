@@ -1,7 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
+  coerceDistinctionTags,
+  collectDistinctionTagSuggestions,
+  deriveMemberKindFromDistinctions,
+  distinctionTypeToTag,
   isMemberOwnedSection,
   MEMBER_KIND_LABELS,
   MEMBER_KINDS,
@@ -23,6 +27,7 @@ import {
   Field,
   fieldClass,
 } from "@/components/forms/EntityFormShell";
+import { DistinctionTagsInput } from "@/components/DistinctionTags";
 
 const IMAGE_OPTIONS = Object.entries(IMAGES).map(([key, value]) => ({ key, value }));
 
@@ -47,18 +52,29 @@ async function deleteItem(collection: string, id: string) {
   if (!res.ok) throw new Error(data.error || "Delete failed");
 }
 
+function entityResetKey(initial: unknown) {
+  if (initial && typeof initial === "object" && "id" in initial) {
+    return String((initial as { id: unknown }).id);
+  }
+  return "singleton";
+}
+
+/** Sync draft/mode only when entity id or requested mode changes — not when
+ *  callers pass a fresh object literal each render (that wiped edits). */
 function useEntityFormState<T>(initial: T, mode: EntityFormMode) {
   const [draft, setDraft] = useState(initial);
   const [currentMode, setCurrentMode] = useState(mode);
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const resetKey = entityResetKey(initial);
 
   useEffect(() => {
     setDraft(initial);
     setCurrentMode(mode);
     setError(null);
-  }, [initial, mode]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: ignore new object refs
+  }, [resetKey, mode]);
 
   return {
     draft,
@@ -124,12 +140,20 @@ export function MemberEntityForm({
   onSaved,
   onDeleted,
 }: CommonProps & { item: CommunityMember }) {
+  const initialTags = coerceDistinctionTags(item);
   const state = useEntityFormState(
-    { ...item, active: item.active ?? true, testimonials: item.testimonials ?? [] },
+    {
+      ...item,
+      active: item.active ?? true,
+      testimonials: item.testimonials ?? [],
+      distinctions: initialTags,
+      kind: deriveMemberKindFromDistinctions(item.kind, initialTags),
+    },
     isNew ? "edit" : mode,
   );
   const [members, setMembers] = useState<CommunityMember[]>([]);
-  const [distinctionTypes, setDistinctionTypes] = useState<DistinctionType[]>([]);
+  const [catalogTags, setCatalogTags] = useState<string[]>([]);
+  const tags = state.draft.distinctions ?? [];
 
   useEffect(() => {
     void Promise.all([
@@ -138,18 +162,39 @@ export function MemberEntityForm({
     ])
       .then(([m, d]) => {
         setMembers(m);
-        setDistinctionTypes(d.filter((t) => t.active || t.id === item.distinction_type_id));
+        setCatalogTags(d.filter((t) => t.active).map(distinctionTypeToTag));
       })
       .catch(() => undefined);
-  }, [item.distinction_type_id]);
+  }, [item.id]);
 
   const otherMembers = members.filter((m) => m.id !== state.draft.id);
 
+  const tagSuggestions = useMemo(
+    () =>
+      collectDistinctionTagSuggestions(otherMembers, {
+        excludeMemberId: state.draft.id,
+        extra: catalogTags,
+      }),
+    [otherMembers, catalogTags, state.draft.id],
+  );
+
+  function setDistinctions(next: string[]) {
+    state.setDraft((prev) => ({
+      ...prev,
+      distinctions: next,
+      kind: deriveMemberKindFromDistinctions(prev.kind, next),
+    }));
+  }
+
   function setKind(kind: CommunityMemberKind) {
+    if (kind === "distinguished") {
+      state.setDraft({ ...state.draft, kind });
+      return;
+    }
     state.setDraft({
       ...state.draft,
       kind,
-      distinction_type_id: kind === "distinguished" ? state.draft.distinction_type_id : undefined,
+      distinctions: [],
     });
   }
 
@@ -187,15 +232,17 @@ export function MemberEntityForm({
     state.setSaving(true);
     state.setError(null);
     try {
-      if (state.draft.kind === "distinguished" && !state.draft.distinction_type_id) {
-        throw new Error("Select a distinction type for distinguished members");
+      const distinctions = coerceDistinctionTags(state.draft);
+      if (state.draft.kind === "distinguished" && distinctions.length === 0) {
+        throw new Error("Add at least one distinction tag, or switch kind to Member");
       }
+      const kind = deriveMemberKindFromDistinctions(state.draft.kind, distinctions);
       const payload: CommunityMember = {
         ...state.draft,
+        kind,
         active: state.draft.active ?? true,
         testimonials: state.draft.testimonials ?? [],
-        distinction_type_id:
-          state.draft.kind === "distinguished" ? state.draft.distinction_type_id : undefined,
+        distinctions,
       };
       await saveItem("members", payload as unknown as Record<string, unknown>, isNew);
       state.setDraft(payload);
@@ -259,28 +306,18 @@ export function MemberEntityForm({
             </option>
           ))}
         </select>
+        <p className="text-[10px] text-zinc-600">
+          Any distinction tag sets kind to Distinguished. Clearing all tags sets kind to Member.
+        </p>
       </Field>
-      {state.draft.kind === "distinguished" ? (
-        <Field label="Distinction type">
-          <select
-            className={fieldClass}
-            value={state.draft.distinction_type_id ?? ""}
-            onChange={(e) =>
-              state.setDraft({
-                ...state.draft,
-                distinction_type_id: e.target.value || undefined,
-              })
-            }
-          >
-            <option value="">Select distinction…</option>
-            {distinctionTypes.map((d) => (
-              <option key={d.id} value={d.id}>
-                {d.name}
-              </option>
-            ))}
-          </select>
-        </Field>
-      ) : null}
+      <Field label="Distinctions" asDiv>
+        <DistinctionTagsInput
+          value={tags}
+          suggestions={tagSuggestions}
+          onChange={setDistinctions}
+          disabled={state.currentMode !== "edit"}
+        />
+      </Field>
       <Field label="Location">
         <input
           className={fieldClass}
@@ -301,14 +338,23 @@ export function MemberEntityForm({
           onChange={(avatar_url) => state.setDraft({ ...state.draft, avatar_url })}
         />
       </Field>
-      <label className="flex items-center gap-2 text-sm text-zinc-300">
-        <input
-          type="checkbox"
-          checked={state.draft.active ?? true}
-          onChange={(e) => state.setDraft({ ...state.draft, active: e.target.checked })}
-        />
-        Active (visible on public site)
-      </label>
+      {state.currentMode === "edit" ? (
+        <label className="flex items-center gap-2 text-sm text-zinc-300">
+          <input
+            type="checkbox"
+            checked={state.draft.active ?? true}
+            onChange={(e) => state.setDraft({ ...state.draft, active: e.target.checked })}
+          />
+          Active (visible on public members directory)
+        </label>
+      ) : (
+        <p className="text-sm text-zinc-400">
+          Visibility:{" "}
+          <span className={state.draft.active ? "text-emerald-400" : "text-amber-400"}>
+            {state.draft.active ? "Active (public)" : "Inactive (hidden on /members)"}
+          </span>
+        </p>
+      )}
 
       <div className="space-y-3 pt-2 border-t border-zinc-800">
         <div className="flex items-center justify-between gap-3">
@@ -741,14 +787,39 @@ export function ProgramEntityForm({
           className={fieldClass}
           value={state.draft.kind}
           onChange={(e) =>
-            state.setDraft({ ...state.draft, kind: e.target.value as Program["kind"] })
+            state.setDraft({
+              ...state.draft,
+              kind: e.target.value as Program["kind"],
+              event_category:
+                e.target.value === "event"
+                  ? state.draft.event_category ?? "other"
+                  : undefined,
+            })
           }
         >
           <option value="course">Course</option>
+          <option value="session">Session</option>
           <option value="event">Event</option>
-          <option value="camp">Camp</option>
+          <option value="camp">Tour / camp</option>
         </select>
       </Field>
+      {state.draft.kind === "event" ? (
+        <Field label="Event category">
+          <select
+            className={fieldClass}
+            value={state.draft.event_category ?? "other"}
+            onChange={(e) =>
+              state.setDraft({
+                ...state.draft,
+                event_category: e.target.value as Program["event_category"],
+              })
+            }
+          >
+            <option value="exhibition">Exhibition</option>
+            <option value="other">Other</option>
+          </select>
+        </Field>
+      ) : null}
       <Field label="Description">
         <textarea
           className={`${fieldClass} min-h-24`}

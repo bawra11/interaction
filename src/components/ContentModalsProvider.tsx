@@ -57,6 +57,7 @@ function blankMember(): CommunityMember {
     location: "Kolkata",
     active: true,
     sort_order: 999,
+    distinctions: [],
     testimonials: [],
   };
 }

@@ -7,7 +7,8 @@ create type public.user_role as enum ('admin', 'member', 'certified');
 create type public.payment_status as enum ('pending', 'paid', 'failed', 'skipped', 'refunded');
 create type public.application_status as enum ('draft', 'submitted', 'paid', 'under_review', 'verified', 'rejected');
 create type public.registration_status as enum ('pending', 'confirmed', 'cancelled');
-create type public.program_kind as enum ('event', 'course', 'camp');
+create type public.program_kind as enum ('event', 'course', 'camp', 'session');
+create type public.event_category as enum ('exhibition', 'other');
 create type public.gallery_section as enum ('members', 'behind_the_scenes', 'portfolio', 'hero');
 
 create table public.profiles (
@@ -57,6 +58,7 @@ create table public.distinction_applications (
 create table public.programs (
   id uuid primary key default gen_random_uuid(),
   kind public.program_kind not null,
+  event_category public.event_category,
   title text not null,
   slug text not null unique,
   description text not null default '',
@@ -68,7 +70,12 @@ create table public.programs (
   price_inr integer not null default 0,
   features jsonb not null default '[]'::jsonb,
   active boolean not null default true,
-  created_at timestamptz not null default now()
+  sort_order integer not null default 0,
+  created_at timestamptz not null default now(),
+  constraint programs_event_category_chk check (
+    (kind = 'event' and event_category is not null) or
+    (kind <> 'event' and event_category is null)
+  )
 );
 
 create table public.registrations (

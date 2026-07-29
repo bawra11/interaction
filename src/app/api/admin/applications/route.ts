@@ -1,9 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { randomUUID } from "crypto";
-import { DISTINCTION_TYPES } from "@/lib/data/seed";
 import { listApplications, saveApplication, updateApplication } from "@/lib/store";
-import { createContentItem, listContentMembers } from "@/lib/content-store";
+import {
+  createContentItem,
+  listContentDistinctionTypes,
+  listContentMembers,
+} from "@/lib/content-store";
 import type { CommunityMember } from "@/lib/types";
 
 export async function GET() {
@@ -28,10 +31,11 @@ export async function POST(req: NextRequest) {
     }
 
     const body = createDraftSchema.parse(raw);
+    const types = await listContentDistinctionTypes();
     const dtype =
-      DISTINCTION_TYPES.find((d) => d.id === body.distinction_type_id && d.active) ??
-      DISTINCTION_TYPES.find((d) => d.active) ??
-      DISTINCTION_TYPES[0];
+      types.find((d) => d.id === body.distinction_type_id && d.active) ??
+      types.find((d) => d.active) ??
+      types[0];
     if (!dtype) {
       return NextResponse.json({ error: "No distinction types available" }, { status: 400 });
     }
@@ -91,7 +95,14 @@ async function generateAwaitingMembers() {
       continue;
     }
 
-    const avatar = app.image_urls.find(Boolean) ?? DISTINCTION_TYPES.find((d) => d.id === app.distinction_type_id)?.badge_url;
+    const types = await listContentDistinctionTypes();
+    const avatar =
+      app.image_urls.find(Boolean) ??
+      types.find((d) => d.id === app.distinction_type_id)?.badge_url;
+    const dtype = types.find((d) => d.id === app.distinction_type_id);
+    const distinctionTag = dtype
+      ? dtype.name.replace(/\s*Distinction$/i, "").trim() || dtype.slug.toUpperCase()
+      : undefined;
     const member = await createContentItem("members", {
       id: `cm-app-${app.id.slice(0, 8)}`,
       slug: `${slugify(app.full_name)}-${randomUUID().slice(0, 4)}`,
@@ -102,7 +113,7 @@ async function generateAwaitingMembers() {
       location: app.address || "Kolkata",
       active: app.status === "certified",
       sort_order: members.length + created.length + 1,
-      distinction_type_id: app.distinction_type_id,
+      distinctions: distinctionTag ? [distinctionTag] : [],
       testimonials: [],
     } satisfies Omit<CommunityMember, "id"> & { id: string });
 

@@ -2,14 +2,14 @@
 
 import { useState } from "react";
 import { ChevronDown } from "lucide-react";
-import { FAQS } from "@/lib/data/seed";
+import type { FaqItem } from "@/lib/types";
 
-export function FAQList() {
+export function FAQList({ items }: { items: FaqItem[] }) {
   const [open, setOpen] = useState<number | null>(null);
 
   return (
     <div className="divide-y divide-zinc-900">
-      {FAQS.map((faq, idx) => {
+      {items.map((faq, idx) => {
         const isOpen = open === idx;
         return (
           <div key={faq.id}>

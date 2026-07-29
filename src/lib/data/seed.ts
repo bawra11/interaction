@@ -19,7 +19,7 @@ export const SITE: SiteInfo = {
   shortName: "IVAF",
   email: "team@ivaf.in",
   phone: "+91 98300 23603",
-  address: "17, Sardar Shankar Rd, Lake Market, Kalighat, Kolkata, West Bengal 700026",
+  address: "17, Sardar Shankar Rd, Lake Market,\nKalighat, Kolkata,\nWest Bengal 700026",
   instagram: "https://www.instagram.com/ivaf.in/",
   facebook: "https://www.facebook.com/ivaf2013",
 };
@@ -110,6 +110,9 @@ export const HERO_IMAGES = [
   IMAGES.smRiverSteps,
   IMAGES.cmCulturalHeritage,
   IMAGES.rdEveningGlow,
+  IMAGES.abZangla,
+  IMAGES.drMorningBath,
+  IMAGES.asLandscape,
 ];
 
 export const COMMUNITY_MEMBERS: CommunityMember[] = [
@@ -123,6 +126,7 @@ export const COMMUNITY_MEMBERS: CommunityMember[] = [
     location: "Kolkata",
     active: true,
     sort_order: 1,
+    distinctions: [],
     testimonials: [],
   },
   {
@@ -135,7 +139,7 @@ export const COMMUNITY_MEMBERS: CommunityMember[] = [
     location: "Kolkata",
     active: true,
     sort_order: 2,
-    distinction_type_id: "dt-afiap",
+    distinctions: ["AFIAP"],
     testimonials: [
       {
         id: "t-ab-1",
@@ -154,7 +158,7 @@ export const COMMUNITY_MEMBERS: CommunityMember[] = [
     location: "Kolkata",
     active: true,
     sort_order: 3,
-    distinction_type_id: "dt-efiap",
+    distinctions: ["EFIAP"],
     testimonials: [
       {
         id: "t-dr-1",
@@ -173,7 +177,7 @@ export const COMMUNITY_MEMBERS: CommunityMember[] = [
     location: "Kolkata",
     active: true,
     sort_order: 4,
-    distinction_type_id: "dt-ivaf-artist",
+    distinctions: ["IVAF Artist"],
     testimonials: [],
   },
   {
@@ -186,6 +190,7 @@ export const COMMUNITY_MEMBERS: CommunityMember[] = [
     location: "Kolkata",
     active: true,
     sort_order: 5,
+    distinctions: [],
     testimonials: [],
   },
   {
@@ -198,6 +203,7 @@ export const COMMUNITY_MEMBERS: CommunityMember[] = [
     location: "Kolkata",
     active: true,
     sort_order: 6,
+    distinctions: [],
     testimonials: [],
   },
   {
@@ -210,6 +216,7 @@ export const COMMUNITY_MEMBERS: CommunityMember[] = [
     location: "Kolkata",
     active: true,
     sort_order: 7,
+    distinctions: [],
     testimonials: [],
   },
   {
@@ -222,6 +229,7 @@ export const COMMUNITY_MEMBERS: CommunityMember[] = [
     location: "Kolkata",
     active: true,
     sort_order: 8,
+    distinctions: [],
     testimonials: [],
   },
   {
@@ -234,6 +242,7 @@ export const COMMUNITY_MEMBERS: CommunityMember[] = [
     location: "Kolkata",
     active: true,
     sort_order: 9,
+    distinctions: [],
     testimonials: [],
   },
   {
@@ -246,6 +255,7 @@ export const COMMUNITY_MEMBERS: CommunityMember[] = [
     location: "Visiting",
     active: true,
     sort_order: 10,
+    distinctions: [],
     testimonials: [],
   },
   {
@@ -258,6 +268,7 @@ export const COMMUNITY_MEMBERS: CommunityMember[] = [
     location: "Visiting",
     active: true,
     sort_order: 11,
+    distinctions: [],
     testimonials: [],
   },
   {
@@ -270,6 +281,7 @@ export const COMMUNITY_MEMBERS: CommunityMember[] = [
     location: "Visiting",
     active: true,
     sort_order: 12,
+    distinctions: [],
     testimonials: [],
   },
   {
@@ -282,6 +294,7 @@ export const COMMUNITY_MEMBERS: CommunityMember[] = [
     location: "Visiting",
     active: true,
     sort_order: 13,
+    distinctions: [],
     testimonials: [],
   },
   {
@@ -294,6 +307,7 @@ export const COMMUNITY_MEMBERS: CommunityMember[] = [
     location: "Visiting",
     active: true,
     sort_order: 14,
+    distinctions: [],
     testimonials: [],
   },
   {
@@ -306,6 +320,7 @@ export const COMMUNITY_MEMBERS: CommunityMember[] = [
     location: "Visiting",
     active: true,
     sort_order: 15,
+    distinctions: [],
     testimonials: [],
   },
 ];
@@ -401,6 +416,27 @@ export const PORTFOLIO_ITEMS: GalleryItem[] = [
   }),
   withMember({ id: "p15", section: "portfolio", title: "Working in the Field", author: "Tapas Das", image_url: IMAGES.tdFieldWork, type: "square", published: true, sort_order: 15 }),
   withMember({ id: "p16", section: "portfolio", title: "Serenity", author: "Dipak Ray", image_url: IMAGES.drSerenity, type: "wide", published: true, sort_order: 16 }),
+  withMember({ id: "p17", section: "portfolio", title: "Zangla", author: "Abhirup Bose", image_url: IMAGES.abZangla, type: "wide", published: true, sort_order: 17 }),
+  withMember({ id: "p18", section: "portfolio", title: "Transit", author: "Abhirup Bose", image_url: IMAGES.abTransit, type: "portrait", published: true, sort_order: 18 }),
+  withMember({ id: "p19", section: "portfolio", title: "Monochrome Path", author: "Avijeet Sheel", image_url: IMAGES.asMono, type: "wide", published: true, sort_order: 19 }),
+  withMember({ id: "p20", section: "portfolio", title: "Open Landscape", author: "Avijeet Sheel", image_url: IMAGES.asLandscape, type: "wide", published: true, sort_order: 20 }),
+  withMember({ id: "p21", section: "portfolio", title: "Night Street", author: "Biswarup Ghosh", image_url: IMAGES.bgNight, type: "square", published: true, sort_order: 21 }),
+  withMember({ id: "p22", section: "portfolio", title: "Market Light", author: "Biswarup Ghosh", image_url: IMAGES.bgMarket, type: "square", published: true, sort_order: 22 }),
+  withMember({ id: "p23", section: "portfolio", title: "Morning Bath", author: "Dipak Ray", image_url: IMAGES.drMorningBath, type: "portrait", published: true, sort_order: 23 }),
+  withMember({ id: "p24", section: "portfolio", title: "Servant of God", author: "Dipak Ray", image_url: IMAGES.drServantOfGod, type: "wide", published: true, sort_order: 24 }),
+  withMember({ id: "p25", section: "portfolio", title: "River Mist", author: "Ritankar Das", image_url: IMAGES.rdMist, type: "wide", published: true, sort_order: 25 }),
+  withMember({ id: "p26", section: "portfolio", title: "Dusk", author: "Ritankar Das", image_url: IMAGES.rdDusk, type: "portrait", published: true, sort_order: 26 }),
+  withMember({ id: "p27", section: "portfolio", title: "Harbor Quiet", author: "Swarup Bera", image_url: IMAGES.sbHarbor, type: "square", published: true, sort_order: 27 }),
+  withMember({ id: "p28", section: "portfolio", title: "Quiet Street", author: "Swarup Bera", image_url: IMAGES.sbQuietStreet, type: "wide", published: true, sort_order: 28 }),
+  withMember({ id: "p29", section: "portfolio", title: "Imagination of Future", author: "Somnath De", image_url: IMAGES.somnathImagination, type: "portrait", published: true, sort_order: 29 }),
+  withMember({ id: "p30", section: "portfolio", title: "Temple Steps", author: "Somnath De", image_url: IMAGES.somnathTemple, type: "wide", published: true, sort_order: 30 }),
+  withMember({ id: "p31", section: "portfolio", title: "Courtyard Talk", author: "Tapas Das", image_url: IMAGES.tdGossip, type: "square", published: true, sort_order: 31 }),
+  withMember({ id: "p32", section: "portfolio", title: "Temple Court", author: "Tapas Das", image_url: IMAGES.tdTemple, type: "wide", published: true, sort_order: 32 }),
+  withMember({ id: "p33", section: "portfolio", title: "Alley Light", author: "Debasree Das", image_url: IMAGES.ddAlley, type: "square", published: true, sort_order: 33 }),
+  withMember({ id: "p34", section: "portfolio", title: "Crowd Flow", author: "Debasree Das", image_url: IMAGES.ddCrowd, type: "wide", published: true, sort_order: 34 }),
+  withMember({ id: "p35", section: "portfolio", title: "Frame One", author: "Sumit Basu", image_url: IMAGES.sumit001, type: "wide", published: true, sort_order: 35 }),
+  withMember({ id: "p36", section: "portfolio", title: "Frame Two", author: "Sumit Basu", image_url: IMAGES.sumit002, type: "portrait", published: true, sort_order: 36 }),
+  withMember({ id: "p37", section: "portfolio", title: "Festival Court", author: "IVAF Member", image_url: IMAGES.mrcFestival, type: "wide", published: true, sort_order: 37 }),
 ];
 
 /** All published member photos for the unified gallery (all three kinds). */
@@ -449,6 +485,9 @@ export const BTS_GALLERY: GalleryItem[] = [
   { id: "b4", section: "behind_the_scenes", title: "Mentor Walk", author: "IVAF Team", image_url: IMAGES.drTraditionModernity, type: "portrait", published: true, sort_order: 4 },
   { id: "b5", section: "behind_the_scenes", title: "Print Review", author: "IVAF Team", image_url: IMAGES.award, type: "wide", published: true, sort_order: 5 },
   { id: "b6", section: "behind_the_scenes", title: "Camp Morning", author: "IVAF Team", image_url: IMAGES.abLadakh, type: "wide", published: true, sort_order: 6 },
+  { id: "b7", section: "behind_the_scenes", title: "Courtyard Mentoring", author: "IVAF Team", image_url: IMAGES.tdGossip, type: "square", published: true, sort_order: 7 },
+  { id: "b8", section: "behind_the_scenes", title: "Temple Walk", author: "IVAF Team", image_url: IMAGES.mrcTemple, type: "wide", published: true, sort_order: 8 },
+  { id: "b9", section: "behind_the_scenes", title: "Street Session", author: "IVAF Team", image_url: IMAGES.bgStreet, type: "portrait", published: true, sort_order: 9 },
 ];
 
 /** Deduped hero collage pool: HERO_IMAGES + gallery/seed photos (excludes logos/awards). */
@@ -468,6 +507,9 @@ const HERO_ONLY_CREDITS: { image_url: string; title: string; author: string }[] 
   { image_url: IMAGES.asValleyLight, title: "Valley Light", author: "Avijeet Sheel" },
   { image_url: IMAGES.smRiverSteps, title: "River Steps", author: "Soumyoprabho Mukherjee" },
   { image_url: IMAGES.rdEveningGlow, title: "Evening Glow", author: "Ritankar Das" },
+  { image_url: IMAGES.abZangla, title: "Zangla", author: "Abhirup Bose" },
+  { image_url: IMAGES.drMorningBath, title: "Morning Bath", author: "Dipak Ray" },
+  { image_url: IMAGES.asLandscape, title: "Open Landscape", author: "Avijeet Sheel" },
 ];
 
 export const PHOTO_CREDITS: Record<string, { title: string; author: string }> = Object.fromEntries(
@@ -587,8 +629,35 @@ export const PROGRAMS: Program[] = [
     sort_order: 2,
   },
   {
+    id: "session-mentorship",
+    kind: "session",
+    title: "Mentorship",
+    slug: "mentorship",
+    description: "One-to-one mentoring with IVAF faculty — goals, project direction, and sustained craft development.",
+    image_url: IMAGES.mrcCourtyard,
+    location: "Kolkata / online",
+    price_inr: 3500,
+    features: ["Goal setting", "Project reviews", "Portfolio direction"],
+    active: true,
+    sort_order: 3,
+  },
+  {
+    id: "session-portfolio-review",
+    kind: "session",
+    title: "Portfolio Review",
+    slug: "portfolio-review",
+    description: "A focused review of your body of work with written notes and next-step recommendations.",
+    image_url: IMAGES.smSteps,
+    location: "IVAF Studio, Kolkata",
+    price_inr: 1500,
+    features: ["Portfolio audit", "Written feedback", "Edit suggestions"],
+    active: true,
+    sort_order: 4,
+  },
+  {
     id: "event-faces",
     kind: "event",
+    event_category: "exhibition",
     title: "Faces of Resilience — Open Exhibition",
     slug: "faces-of-resilience",
     description: "Join the opening night of Project 2024. Meet the artists, walk the gallery, and celebrate visual storytelling.",
@@ -598,21 +667,7 @@ export const PROGRAMS: Program[] = [
     price_inr: 0,
     features: ["Gallery walk", "Artist meet", "Print viewing"],
     active: true,
-    sort_order: 3,
-  },
-  {
-    id: "event-critique",
-    kind: "event",
-    title: "Monthly Portfolio Critique",
-    slug: "monthly-critique",
-    description: "Bring 8–12 images for a guided critique session with IVAF mentors.",
-    image_url: IMAGES.award,
-    location: "IVAF Studio, Kolkata",
-    starts_at: "2026-09-05T16:00:00+05:30",
-    price_inr: 999,
-    features: ["Live critique", "Written feedback", "Networking"],
-    active: true,
-    sort_order: 4,
+    sort_order: 5,
   },
   {
     id: "camp-ladakh",
@@ -620,14 +675,14 @@ export const PROGRAMS: Program[] = [
     title: "Ladakh Light Camp",
     slug: "ladakh-light-camp",
     description: "A week-long immersive camp focused on high-altitude landscapes, village life, and documentary practice.",
-    image_url: IMAGES.abLadakh,
+    image_url: IMAGES.abZangla,
     location: "Ladakh",
     starts_at: "2026-10-10T08:00:00+05:30",
     ends_at: "2026-10-17T18:00:00+05:30",
     price_inr: 45000,
     features: ["Guided shoots", "Daily reviews", "Stay & logistics support", "Final edit workshop"],
     active: true,
-    sort_order: 5,
+    sort_order: 6,
   },
   {
     id: "camp-sunderban",
@@ -642,7 +697,7 @@ export const PROGRAMS: Program[] = [
     price_inr: 18000,
     features: ["Boat expeditions", "Nature mentoring", "Group critiques"],
     active: true,
-    sort_order: 6,
+    sort_order: 7,
   },
 ];
 

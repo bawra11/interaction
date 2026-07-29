@@ -3,6 +3,7 @@ import { ArrowLeft } from "lucide-react";
 import type { CommunityMember, GalleryItem } from "@/lib/types";
 import { MEMBER_KIND_LABELS } from "@/lib/types";
 import { GalleryGrid } from "@/components/GalleryGrid";
+import { DistinctionTags } from "@/components/DistinctionTags";
 
 export function MemberDetail({
   member,
@@ -14,6 +15,7 @@ export function MemberDetail({
   memberNames?: Record<string, string>;
 }) {
   const testimonials = member.testimonials ?? [];
+  const tags = member.distinctions ?? [];
 
   return (
     <section className="pb-20 bg-black">
@@ -33,6 +35,7 @@ export function MemberDetail({
           <h1 className="text-4xl md:text-6xl font-bold uppercase tracking-wide text-white leading-tight">
             {member.full_name}
           </h1>
+          <DistinctionTags tags={tags} className="mt-5" />
           {member.bio && (
             <p className="text-zinc-400 mt-6 leading-relaxed">{member.bio}</p>
           )}

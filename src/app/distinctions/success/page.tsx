@@ -3,13 +3,13 @@ import Link from "next/link";
 import { Lock } from "lucide-react";
 import { getApplication } from "@/lib/store";
 import { PAGE_COPY } from "@/lib/content";
-import { DISTINCTION_TYPES } from "@/lib/data/seed";
+import { getDistinctionTypeById } from "@/lib/content-store";
 import { PageHero } from "@/components/PageHero";
 import { Photo } from "@/components/Photo";
 
 async function SuccessContent({ id }: { id?: string }) {
   const app = id ? await getApplication(id) : null;
-  const dtype = app ? DISTINCTION_TYPES.find((d) => d.id === app.distinction_type_id) : null;
+  const dtype = app ? await getDistinctionTypeById(app.distinction_type_id) : null;
   const copy = PAGE_COPY.distinctionSuccess;
 
   if (!app) {

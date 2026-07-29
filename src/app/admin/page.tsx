@@ -46,7 +46,7 @@ export default function AdminHomePage() {
             <ul className="space-y-2 text-sm text-zinc-400">
               <li><Link href="/admin/content" className="hover:text-white">Edit content models</Link></li>
               <li><Link href="/admin/applications" className="hover:text-white">Review distinction applications</Link></li>
-              <li><Link href="/admin/programs" className="hover:text-white">Update courses, events & camps</Link></li>
+              <li><Link href="/admin/programs" className="hover:text-white">Update courses, Sessions, events & tours</Link></li>
               <li><Link href="/admin/galleries" className="hover:text-white">Manage gallery content</Link></li>
               <li><Link href="/admin/users" className="hover:text-white">Manage user roles</Link></li>
             </ul>
@@ -65,7 +65,8 @@ export default function AdminHomePage() {
           <h3 className="font-bold uppercase tracking-wider mb-3">Member shortcuts</h3>
           <div className="flex flex-wrap gap-3">
             <button type="button" onClick={() => openDistinctionApply()} className="text-xs uppercase tracking-widest border border-zinc-800 px-4 py-2 rounded-md hover:bg-white hover:text-black">Apply for distinction</button>
-            <Link href="/learn#courses" className="text-xs uppercase tracking-widest border border-zinc-800 px-4 py-2 rounded-md hover:bg-white hover:text-black">Browse courses</Link>
+            <Link href="/programs#sessions" className="text-xs uppercase tracking-widest border border-zinc-800 px-4 py-2 rounded-md hover:bg-white hover:text-black">Browse Sessions</Link>
+            <Link href="/programs#courses" className="text-xs uppercase tracking-widest border border-zinc-800 px-4 py-2 rounded-md hover:bg-white hover:text-black">Browse courses</Link>
             <Link href="/admin/my-submissions" className="text-xs uppercase tracking-widest border border-zinc-800 px-4 py-2 rounded-md hover:bg-white hover:text-black">My submissions</Link>
           </div>
         </div>

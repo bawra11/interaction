@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { getRegistration } from "@/lib/store";
 import { PAGE_COPY } from "@/lib/content";
-import { PROGRAMS } from "@/lib/data/seed";
+import { getProgramById } from "@/lib/content-store";
 import { PageHero } from "@/components/PageHero";
 
 export default async function RegistrationSuccessPage({
@@ -11,7 +11,7 @@ export default async function RegistrationSuccessPage({
 }) {
   const { id } = await searchParams;
   const reg = id ? await getRegistration(id) : null;
-  const program = reg ? PROGRAMS.find((p) => p.id === reg.program_id) : null;
+  const program = reg ? await getProgramById(reg.program_id) : null;
   const copy = PAGE_COPY.registrationSuccess;
 
   return (

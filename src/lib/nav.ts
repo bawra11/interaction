@@ -6,11 +6,10 @@ export type NavLink = {
 /** Primary glass-nav tabs — order drives slide direction */
 export const NAV_LINKS: NavLink[] = [
   { href: "/", label: "Home" },
-  { href: "/distinctions", label: "Services" },
+  { href: "/distinctions", label: "Distinction" },
   { href: "/gallery", label: "Gallery" },
-  { href: "/learn", label: "Learn" },
+  { href: "/programs", label: "Programs" },
   { href: "/members", label: "Members" },
-  { href: "/about", label: "About Us" },
 ];
 
 function isServicesPath(pathname: string) {
@@ -31,12 +30,16 @@ function isGalleryPath(pathname: string) {
   );
 }
 
-function isLearnPath(pathname: string) {
+function isProgramsPath(pathname: string) {
   return (
+    pathname === "/programs" ||
+    pathname.startsWith("/programs/") ||
     pathname === "/learn" ||
     pathname.startsWith("/learn/") ||
+    pathname === "/events" ||
+    pathname.startsWith("/events/") ||
     pathname.startsWith("/courses") ||
-    pathname.startsWith("/events") ||
+    pathname.startsWith("/sessions") ||
     pathname.startsWith("/camps")
   );
 }
@@ -59,7 +62,7 @@ export function isNavActive(pathname: string, href: string) {
 
   if (base === "/distinctions") return isServicesPath(pathname);
   if (base === "/gallery") return isGalleryPath(pathname);
-  if (base === "/learn") return isLearnPath(pathname);
+  if (base === "/programs") return isProgramsPath(pathname);
   if (base === "/members") return isMembersPath(pathname);
 
   return pathname === base || pathname.startsWith(`${base}/`);
@@ -73,8 +76,8 @@ export function getNavIndex(pathname: string): number {
   if (isGalleryPath(pathname)) {
     return NAV_LINKS.findIndex((l) => l.href === "/gallery");
   }
-  if (isLearnPath(pathname)) {
-    return NAV_LINKS.findIndex((l) => l.href === "/learn");
+  if (isProgramsPath(pathname)) {
+    return NAV_LINKS.findIndex((l) => l.href === "/programs");
   }
   if (isMembersPath(pathname)) {
     return NAV_LINKS.findIndex((l) => l.href === "/members");

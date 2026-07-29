@@ -2,8 +2,9 @@ export type UserRole = "admin" | "member" | "certified";
 
 /**
  * Member hierarchy (top → bottom):
- * honorary > distinguished (linked to a DistinctionType) > member | visiting
- * member + visiting are non-distinguished subtypes.
+ * honorary > distinguished (has one or more distinction tags) > member | visiting
+ * Distinction tags are free text (IVAF or any other photographic forum).
+ * Any tag ⇒ distinguished; clearing all tags reverts distinguished → member.
  */
 export type CommunityMemberKind = "honorary" | "distinguished" | "member" | "visiting";
 
@@ -47,10 +48,90 @@ export interface CommunityMember {
   active: boolean;
   /** Directory display order (lower first). */
   sort_order: number;
-  /** Required when kind is distinguished — links to DistinctionType.id */
-  distinction_type_id?: string;
+  /**
+   * Free-text distinction tags (IVAF catalog names or any other forum award).
+   * Non-empty ⇒ kind distinguished; empty + was distinguished ⇒ member.
+   */
+  distinctions: string[];
   /** Quotes from other members about this person */
   testimonials: MemberTestimonial[];
+}
+
+/** Legacy shapes still present in older `.data` / seed JSON. */
+type MemberDistinctionLegacy = {
+  distinctions?: string[];
+  distinction_type_id?: string;
+  distinction_type_ids?: string[];
+};
+
+export function normalizeDistinctionTag(raw: string): string {
+  return raw.replace(/\s+/g, " ").trim();
+}
+
+/** Short label for chips — strips trailing "Distinction". */
+export function distinctionTagLabel(name: string): string {
+  return normalizeDistinctionTag(name.replace(/\s*Distinction$/i, ""));
+}
+
+export function distinctionTypeToTag(type: { name: string; slug: string }): string {
+  return distinctionTagLabel(type.name) || type.slug.toUpperCase();
+}
+
+export function coerceDistinctionTags(
+  member: MemberDistinctionLegacy,
+  idToLabel: Record<string, string> = {},
+): string[] {
+  const out: string[] = [];
+  const push = (value: string) => {
+    const tag = normalizeDistinctionTag(value);
+    if (!tag) return;
+    if (out.some((x) => x.toLowerCase() === tag.toLowerCase())) return;
+    out.push(tag);
+  };
+
+  for (const tag of member.distinctions ?? []) {
+    if (typeof tag === "string") push(tag);
+  }
+  for (const id of member.distinction_type_ids ?? []) {
+    if (typeof id !== "string" || !id) continue;
+    push(idToLabel[id] ?? distinctionTagLabel(id));
+  }
+  if (typeof member.distinction_type_id === "string" && member.distinction_type_id) {
+    push(idToLabel[member.distinction_type_id] ?? distinctionTagLabel(member.distinction_type_id));
+  }
+  return out;
+}
+
+/** Apply product rule: any distinction tag ⇒ distinguished; none + was distinguished ⇒ member. */
+export function deriveMemberKindFromDistinctions(
+  kind: CommunityMemberKind,
+  distinctions: string[],
+): CommunityMemberKind {
+  if (distinctions.length > 0) return "distinguished";
+  if (kind === "distinguished") return "member";
+  return kind;
+}
+
+/** Collect unique tags from members (optionally excluding one), case-insensitive. */
+export function collectDistinctionTagSuggestions(
+  members: Array<MemberDistinctionLegacy>,
+  opts?: { excludeMemberId?: string; extra?: string[] },
+): string[] {
+  const out: string[] = [];
+  const push = (value: string) => {
+    const tag = normalizeDistinctionTag(value);
+    if (!tag) return;
+    if (out.some((x) => x.toLowerCase() === tag.toLowerCase())) return;
+    out.push(tag);
+  };
+  for (const extra of opts?.extra ?? []) push(extra);
+  for (const member of members) {
+    if (opts?.excludeMemberId && "id" in member && (member as { id?: string }).id === opts.excludeMemberId) {
+      continue;
+    }
+    for (const tag of coerceDistinctionTags(member)) push(tag);
+  }
+  return out.sort((a, b) => a.localeCompare(b));
 }
 
 export interface DistinctionType {
@@ -110,9 +191,16 @@ export const APPLICATION_STATUSES: ApplicationStatus[] = [
   "certified",
 ];
 
+/** Learn: course | session · Events: camp (tours/walks) | event (+ category) */
+export type ProgramKind = "course" | "session" | "event" | "camp";
+/** Only for kind === "event" — tours/walks use kind "camp". */
+export type EventCategory = "exhibition" | "other";
+
 export interface Program {
   id: string;
-  kind: "event" | "course" | "camp";
+  kind: ProgramKind;
+  /** Required for exhibitions / other gatherings (kind event). */
+  event_category?: EventCategory;
   title: string;
   slug: string;
   description: string;
@@ -126,6 +214,9 @@ export interface Program {
   active: boolean;
   sort_order: number;
 }
+
+export const PROGRAM_KINDS: ProgramKind[] = ["course", "session", "event", "camp"];
+export const EVENT_CATEGORIES: EventCategory[] = ["exhibition", "other"];
 
 export interface Registration {
   id: string;

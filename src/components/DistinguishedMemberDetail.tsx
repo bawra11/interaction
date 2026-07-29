@@ -1,12 +1,17 @@
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
-import type { DistinctionApplication } from "@/lib/types";
+import type { DistinctionApplication, DistinctionType } from "@/lib/types";
 import { IMAGES } from "@/lib/content";
-import { DISTINCTION_TYPES } from "@/lib/data/seed";
 import { GalleryGrid } from "@/components/GalleryGrid";
 
-export function DistinguishedMemberDetail({ application }: { application: DistinctionApplication }) {
-  const dtype = DISTINCTION_TYPES.find((d) => d.id === application.distinction_type_id);
+export function DistinguishedMemberDetail({
+  application,
+  distinctionType,
+}: {
+  application: DistinctionApplication;
+  distinctionType?: DistinctionType | null;
+}) {
+  const dtype = distinctionType;
   const certificate =
     application.certificate_file_url || dtype?.certificate_url || IMAGES.award;
   const images = (application.image_urls ?? []).filter(

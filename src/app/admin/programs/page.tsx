@@ -22,7 +22,7 @@ export default function AdminProgramsPage() {
       <div>
         <h2 className="text-3xl font-bold uppercase">Programs</h2>
         <p className="text-zinc-500 mt-2">
-          Seeded courses, events, and camps. Wire these to Supabase `programs` table for live CMS edits.
+          Courses, Sessions, events, and tours. Prefer Content → Programs for CMS edits; this list is seed preview.
         </p>
       </div>
       <div className="space-y-3">

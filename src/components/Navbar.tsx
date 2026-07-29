@@ -29,7 +29,7 @@ export function Navbar() {
     for (const link of NAV_LINKS) {
       router.prefetch(link.href);
     }
-    router.prefetch("/camps");
+    router.prefetch("/programs");
     router.prefetch("/distinguished");
   }, [router]);
 

@@ -3,11 +3,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Photo } from "@/components/Photo";
 import { GalleryLightbox } from "@/components/GalleryLightbox";
-import { PHOTO_CREDITS } from "@/lib/data/seed";
-
 const DRAG_THRESHOLD_PX = 6;
 /** Match previous CSS duration (~90s per half-loop). */
 const LOOP_DURATION_S = 90;
+
+type PhotoCredit = { title: string; author: string };
 
 function usePrefersReducedMotion() {
   const [reduced, setReduced] = useState(false);
@@ -23,11 +23,16 @@ function usePrefersReducedMotion() {
   return reduced;
 }
 
-function creditFor(src: string) {
-  return PHOTO_CREDITS[src];
-}
-
-export function HeroPhotoGrid({ images }: { images: string[] }) {
+export function HeroPhotoGrid({
+  images,
+  credits = {},
+}: {
+  images: string[];
+  credits?: Record<string, PhotoCredit>;
+}) {
+  function creditFor(src: string) {
+    return credits[src];
+  }
   const scrollerRef = useRef<HTMLDivElement>(null);
   const pausedRef = useRef(false);
   const hoveringRef = useRef(false);
@@ -42,7 +47,7 @@ export function HeroPhotoGrid({ images }: { images: string[] }) {
   const lightboxItems = useMemo(
     () =>
       images.map((src) => {
-        const credit = creditFor(src);
+        const credit = credits[src];
         return {
           src,
           alt: credit?.title ?? "Photograph",
@@ -50,7 +55,7 @@ export function HeroPhotoGrid({ images }: { images: string[] }) {
           subcaption: credit?.author,
         };
       }),
-    [images],
+    [images, credits],
   );
 
   // Duplicate once for seamless half-width loop

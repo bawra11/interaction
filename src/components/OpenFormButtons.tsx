@@ -1,7 +1,8 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { ArrowRight } from "lucide-react";
-import { PROGRAMS } from "@/lib/data/seed";
+import type { Program } from "@/lib/types";
 import { useFormModals } from "@/components/FormModalsProvider";
 
 export function OpenDistinctionApplyButton({
@@ -31,7 +32,25 @@ export function OpenProgramRegisterButton({
   children: React.ReactNode;
 }) {
   const { openProgramRegister } = useFormModals();
-  const program = PROGRAMS.find((p) => p.slug === slug);
+  const [program, setProgram] = useState<Program | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/admin/content?collection=programs")
+      .then((res) => res.json())
+      .then((json) => {
+        if (cancelled) return;
+        const found = ((json.data as Program[]) ?? []).find((p) => p.slug === slug && p.active) ?? null;
+        setProgram(found);
+      })
+      .catch(() => {
+        if (!cancelled) setProgram(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [slug]);
+
   if (!program) return null;
   return (
     <button type="button" onClick={() => openProgramRegister(program)} className={className}>

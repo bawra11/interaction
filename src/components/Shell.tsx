@@ -4,8 +4,9 @@ import { usePathname } from "next/navigation";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { PageTransition } from "@/components/PageTransition";
+import type { SiteInfo } from "@/lib/types";
 
-export function Shell({ children }: { children: React.ReactNode }) {
+export function Shell({ children, site }: { children: React.ReactNode; site: SiteInfo }) {
   const pathname = usePathname();
   const isAdmin = pathname.startsWith("/admin");
 
@@ -15,7 +16,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
       <main className="relative z-0 min-h-screen overflow-x-hidden">
         <PageTransition>{children}</PageTransition>
       </main>
-      {!isAdmin && <Footer />}
+      {!isAdmin && <Footer site={site} />}
     </>
   );
 }

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { DISTINCTION_TYPES } from "@/lib/data/seed";
+import { getDistinctionTypeById } from "@/lib/content-store";
 import { saveApplication, updateApplication } from "@/lib/store";
 import { getStripe, isStripeConfigured } from "@/lib/stripe";
 
@@ -20,7 +20,7 @@ const schema = z.object({
 export async function POST(req: NextRequest) {
   try {
     const body = schema.parse(await req.json());
-    const dtype = DISTINCTION_TYPES.find((d) => d.id === body.distinction_type_id);
+    const dtype = await getDistinctionTypeById(body.distinction_type_id);
     if (!dtype) {
       return NextResponse.json({ error: "Invalid distinction type" }, { status: 400 });
     }

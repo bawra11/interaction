@@ -2,14 +2,14 @@
 
 import { useState } from "react";
 import { ChevronDown } from "lucide-react";
-import { ABOUT_ACCORDION } from "@/lib/data/seed";
+import type { AboutAccordionItem } from "@/lib/types";
 
-export function AboutAccordion() {
+export function AboutAccordion({ items }: { items: AboutAccordionItem[] }) {
   const [open, setOpen] = useState<number | null>(0);
 
   return (
     <div className="divide-y divide-zinc-800">
-      {ABOUT_ACCORDION.map((item, idx) => {
+      {items.map((item, idx) => {
         const isOpen = open === idx;
         return (
           <div key={item.id}>

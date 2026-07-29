@@ -1,10 +1,11 @@
 import { PageHero } from "@/components/PageHero";
 import { GalleryGrid } from "@/components/GalleryGrid";
 import { PAGE_COPY } from "@/lib/content";
-import { BTS_GALLERY } from "@/lib/data/seed";
+import { getBehindTheScenesGallery } from "@/lib/content-store";
 
-export default function BehindTheScenesPage() {
+export default async function BehindTheScenesPage() {
   const { behindTheScenes } = PAGE_COPY;
+  const items = await getBehindTheScenesGallery();
 
   return (
     <>
@@ -15,7 +16,7 @@ export default function BehindTheScenesPage() {
       />
       <section className="py-16 bg-black">
         <div className="container mx-auto px-6">
-          <GalleryGrid items={BTS_GALLERY} />
+          <GalleryGrid items={items} />
         </div>
       </section>
     </>

@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { FilteredGallery } from "@/components/FilteredGallery";
 import { PAGE_COPY } from "@/lib/content";
-import { UNIFIED_GALLERY } from "@/lib/data/seed";
+import { getPublishedMemberGallery } from "@/lib/content-store";
 
-export default function GalleryPage() {
+export default async function GalleryPage() {
   const { gallery } = PAGE_COPY;
+  const items = await getPublishedMemberGallery();
 
   return (
     <section className="pt-32 pb-24 bg-black relative min-h-screen">
@@ -32,7 +33,7 @@ export default function GalleryPage() {
         </div>
       </div>
       <div className="container mx-auto px-6">
-        <FilteredGallery items={UNIFIED_GALLERY} />
+        <FilteredGallery items={items} />
       </div>
     </section>
   );

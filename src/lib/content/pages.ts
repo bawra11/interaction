@@ -12,8 +12,8 @@ export const PAGE_COPY = {
       titleLines: ["INDIAN VISUAL ARTS", "FOUNDATION"] as const,
     },
     aboutCta: "View Members",
-    distinctionCta: "View Services",
-    learnCta: "View Learn",
+    distinctionCta: "Apply",
+    learnCta: "View Programs",
     faqContactPrompt: "Can't find what you're looking for?",
     faqContactCta: "Contact us directly.",
   },
@@ -30,12 +30,12 @@ export const PAGE_COPY = {
   distinction: {
     eyebrow: "What We Do",
     title: "Distinction Service",
-    body: "We offer specialized photography distinction pathways with clear criteria, meaningful rewards, and a guided application process culminating in international payment and verification.",
+    body: "We offer specialized photography distinction pathways with clear criteria, meaningful rewards, and a guided application process culminating in international payment and verification. Ongoing craft support — critiques, mentorship, reviews, and curation — lives under Programs → Sessions.",
     highlights: [
       "Portfolio Reviews",
+      "Mentorship",
       "Exhibition Curation",
-      "Archival Printing",
-      "Mentorship Programs",
+      "Monthly Critique",
     ] as const,
     photographedByLabel: "Photographed by",
     photographedByName: "Sunita Aich",
@@ -48,33 +48,68 @@ export const PAGE_COPY = {
     distinguishedMembersCta: "Distinguished Members",
     criteriaHeading: "Criteria",
     rewardsHeading: "Rewards",
-    applyPrefix: "Apply for",
+    applyPrefix: "Apply",
   },
 
   learn: {
     eyebrow: "Learn With Us",
-    title: "Our Courses",
+    title: "Courses & Sessions",
     homeBody:
-      "Build your craft through structured courses, then join events and photography tours that connect you with the community.",
+      "Build your craft through structured courses and bookable Sessions — critiques, mentorship, tours, and gatherings.",
     pageBody:
-      "Build your craft through structured courses, then join exhibitions, critiques, and community gatherings.",
+      "Structured courses for foundations and craft, plus Sessions for ongoing critique, mentorship, tours, and other gatherings.",
     navCourses: "Courses",
-    navEvents: "Events",
-    navTours: "Photography Tours",
+    navSessions: "Sessions",
     courses: {
       eyebrow: "Courses",
       title: "Photography Courses",
       body: "From fundamentals to documentary craft — paid enrollments use Razorpay; free courses skip payment.",
     },
-    events: {
-      eyebrow: "Events",
-      title: "Upcoming Events",
-      body: "Exhibition openings, critiques, and community gatherings. Free events skip payment; paid events use Razorpay.",
+    sessions: {
+      eyebrow: "Services",
+      title: "Services",
+      body: "Mentorship, portfolio review, and other gatherings. Paid offerings use Razorpay.",
     },
+  },
+
+  programs: {
+    eyebrow: "Programs",
+    title: "Courses, Services & Exhibitions",
+    pageBody:
+      "Structured courses, bookable services, photography tours & walks, and exhibitions. Paid enrollments use Razorpay; free offerings skip payment.",
+    navCourses: "Courses",
+    navSessions: "Services",
+    navTours: "Tours & Walk",
+    navExhibitions: "Exhibitions",
     tours: {
-      eyebrow: "Tours",
-      title: "Photography Tours",
-      body: "Multi-day field tours with mentoring, reviews, and Razorpay payment for enrollment.",
+      eyebrow: "Tours & Walk",
+      title: "Tours & Walk",
+      body: "Multi-day field camps and walks with mentoring, reviews, and Razorpay payment for enrollment.",
+    },
+  },
+
+  events: {
+    eyebrow: "Gatherings",
+    title: "Events",
+    pageBody:
+      "Photography tours and walks, exhibitions, and other gatherings. Free events skip payment; paid enrollments use Razorpay.",
+    navTours: "Tours & walks",
+    navExhibitions: "Exhibitions",
+    navOther: "Other",
+    tours: {
+      eyebrow: "Tours & walks",
+      title: "Photography tours & walks",
+      body: "Multi-day field camps and walks with mentoring, reviews, and Razorpay payment for enrollment.",
+    },
+    exhibitions: {
+      eyebrow: "Exhibitions",
+      title: "Exhibitions",
+      body: "Opening nights and shows. Free entry skips payment; paid tickets use Razorpay.",
+    },
+    other: {
+      eyebrow: "Other",
+      title: "Other gatherings",
+      body: "Community meetups and gatherings that are not tours or exhibitions.",
     },
   },
 
@@ -117,12 +152,13 @@ export const PAGE_COPY = {
     contactHeading: "Contact Us",
     exploreHeading: "Explore",
     exploreLinks: [
-      { href: "/about", label: "About IVAF" },
+      { href: "/#about", label: "About IVAF" },
       { href: "/gallery", label: "Our Portfolio" },
       { href: "/distinctions", label: "Distinction Services" },
-      { href: "/learn#courses", label: "Photography Courses" },
-      { href: "/learn#events", label: "Latest Events" },
-      { href: "/learn#tours", label: "Photography Tours" },
+      { href: "/programs#courses", label: "Photography Courses" },
+      { href: "/programs#sessions", label: "Services" },
+      { href: "/programs#tours", label: "Tours & Walk" },
+      { href: "/programs#exhibitions", label: "Exhibitions" },
       { href: "/members", label: "Members" },
       { href: "/distinguished", label: "Distinguished Members" },
       { href: "/behind-the-scenes", label: "Behind the Scenes" },
@@ -134,9 +170,9 @@ export const PAGE_COPY = {
   },
 
   camps: {
-    eyebrow: "Immersive Camps",
-    title: "Photography camps",
-    description: "Multi-day field camps with mentoring, reviews, and Razorpay payment for enrollment.",
+    eyebrow: "Tours & walks",
+    title: "Photography tours & walks",
+    description: "Multi-day field camps and walks with mentoring, reviews, and Razorpay payment for enrollment.",
   },
 
   registrationSuccess: {

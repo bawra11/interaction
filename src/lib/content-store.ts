@@ -1,6 +1,7 @@
 import { promises as fs } from "fs";
 import path from "path";
 import { randomUUID } from "crypto";
+import { unstable_noStore as noStore } from "next/cache";
 import type {
   AboutAccordionItem,
   CommunityMember,
@@ -11,7 +12,14 @@ import type {
   Program,
   SiteInfo,
 } from "@/lib/types";
-import { isMemberOwnedSection, derivePhotoVoteCounts, withMemberPhotoVote } from "@/lib/types";
+import {
+  coerceDistinctionTags,
+  deriveMemberKindFromDistinctions,
+  distinctionTypeToTag,
+  isMemberOwnedSection,
+  derivePhotoVoteCounts,
+  withMemberPhotoVote,
+} from "@/lib/types";
 import type { PhotoVoteValue } from "@/lib/types";
 import { IMAGES } from "@/lib/content/images";
 import {
@@ -20,10 +28,16 @@ import {
   COMMUNITY_MEMBERS,
   DISTINCTION_TYPES,
   FAQS,
+  HERO_IMAGES,
+  PHOTO_CREDITS,
   PORTFOLIO_ITEMS,
   PROGRAMS,
   SITE,
 } from "@/lib/data/seed";
+
+const DISTINCTION_ID_TO_TAG: Record<string, string> = Object.fromEntries(
+  DISTINCTION_TYPES.map((d) => [d.id, distinctionTypeToTag(d)]),
+);
 
 const DATA_DIR = path.join(process.cwd(), ".data");
 
@@ -57,12 +71,24 @@ const FILES: Record<Exclude<ContentCollection, "site">, string> = {
 };
 
 function normalizeMember(m: CommunityMember, index = 0): CommunityMember {
+  const distinctions = coerceDistinctionTags(m, DISTINCTION_ID_TO_TAG);
+  const kind = deriveMemberKindFromDistinctions(m.kind, distinctions);
+  const legacy = m as CommunityMember & {
+    distinction_type_id?: string;
+    distinction_type_ids?: string[];
+  };
+  const {
+    distinction_type_id: _legacyId,
+    distinction_type_ids: _legacyIds,
+    ...rest
+  } = legacy;
   return {
-    ...m,
+    ...rest,
+    kind,
     active: m.active ?? true,
     sort_order: m.sort_order ?? index + 1,
     testimonials: m.testimonials ?? [],
-    distinction_type_id: m.kind === "distinguished" ? m.distinction_type_id : undefined,
+    distinctions,
   };
 }
 
@@ -80,7 +106,74 @@ function normalizeDistinctionType(d: DistinctionType, index = 0): DistinctionTyp
 }
 
 function normalizeProgram(p: Program, index = 0): Program {
-  return { ...p, active: p.active ?? true, sort_order: p.sort_order ?? index + 1, features: p.features ?? [] };
+  let kind = p.kind;
+  let event_category = p.event_category;
+
+  // Legacy: monthly critique lived under events — migrate to Sessions.
+  if (
+    (p.id === "event-critique" || p.slug === "monthly-critique") &&
+    kind === "event"
+  ) {
+    kind = "session";
+    event_category = undefined;
+  }
+
+  if (kind === "event" && !event_category) {
+    event_category =
+      p.id === "event-faces" || /exhibition/i.test(p.title) ? "exhibition" : "other";
+  }
+
+  if (kind !== "event") {
+    event_category = undefined;
+  }
+
+  return {
+    ...p,
+    id: kind === "session" && p.id === "event-critique" ? "session-critique" : p.id,
+    kind,
+    event_category,
+    active: p.active ?? true,
+    sort_order: p.sort_order ?? index + 1,
+    features: p.features ?? [],
+  };
+}
+
+/** Ensure seed programs (new Sessions, etc.) appear even if .data was written earlier. */
+function mergeSeedPrograms(existing: Program[]): Program[] {
+  const byId = new Map(existing.map((p) => [p.id, p]));
+  const bySlug = new Map(existing.map((p) => [p.slug, p]));
+
+  for (const seed of PROGRAMS) {
+    if (byId.has(seed.id)) continue;
+    // Old critique id may already exist under a different id after normalize
+    if (seed.slug === "monthly-critique" && bySlug.has(seed.slug)) continue;
+    byId.set(seed.id, seed);
+  }
+
+  // Drop obsolete event-critique if session-critique present
+  if (byId.has("session-critique")) {
+    byId.delete("event-critique");
+  }
+
+  // Removed from public Programs catalog
+  byId.delete("session-critique");
+  byId.delete("session-curation");
+  byId.delete("event-critique");
+  for (const [id, p] of byId) {
+    if (p.slug === "monthly-critique" || p.slug === "exhibition-curation") {
+      byId.delete(id);
+    }
+  }
+
+  return Array.from(byId.values());
+}
+
+function mergeSeedGallery(existing: GalleryItem[]): GalleryItem[] {
+  const byId = new Map(existing.map((g) => [g.id, g]));
+  for (const seed of [...PORTFOLIO_ITEMS, ...BTS_GALLERY]) {
+    if (!byId.has(seed.id)) byId.set(seed.id, seed);
+  }
+  return Array.from(byId.values());
 }
 
 function normalizeFaq(f: FaqItem, index = 0): FaqItem {
@@ -139,6 +232,7 @@ const SEED: {
 async function listCollection<K extends Exclude<ContentCollection, "site">>(
   collection: K,
 ): Promise<(typeof SEED)[K]> {
+  noStore();
   const file = FILES[collection];
   const existing = await readJson<(typeof SEED)[K] | null>(file, null);
   if (!existing) {
@@ -156,9 +250,12 @@ async function listCollection<K extends Exclude<ContentCollection, "site">>(
       .sort(bySortOrder) as (typeof SEED)[K];
   }
   if (collection === "programs") {
-    return (existing as Program[])
-      .map((p, i) => normalizeProgram(p, i))
-      .sort(bySortOrder) as (typeof SEED)[K];
+    const migrated = mergeSeedPrograms(
+      (existing as Program[]).map((p, i) => normalizeProgram(p, i)),
+    ).sort(bySortOrder);
+    // Persist migrations so admin JSON stays aligned with product IA.
+    await writeJson(file, migrated);
+    return migrated as (typeof SEED)[K];
   }
   if (collection === "faqs") {
     return (existing as FaqItem[]).map((f, i) => normalizeFaq(f, i)).sort(bySortOrder) as (typeof SEED)[K];
@@ -170,9 +267,14 @@ async function listCollection<K extends Exclude<ContentCollection, "site">>(
   }
   if (collection === "gallery") {
     const members = await listCollection("members");
-    return (existing as GalleryItem[])
+    const merged = mergeSeedGallery(
+      (existing as GalleryItem[]).map((g) => normalizeGalleryItem(g, members)),
+    );
+    const normalized = merged
       .map((g) => normalizeGalleryItem(g, members))
-      .sort(bySortOrder) as (typeof SEED)[K];
+      .sort(bySortOrder);
+    await writeJson(file, normalized);
+    return normalized as (typeof SEED)[K];
   }
   return existing;
 }
@@ -210,7 +312,79 @@ export async function listContentAbout() {
 }
 
 export async function getContentSite(): Promise<SiteInfo> {
+  noStore();
   return readJson<SiteInfo>("content-site.json", SITE);
+}
+
+/** Public readers — always prefer these over seed constants on live pages. */
+export async function getPublicMembers() {
+  const members = await listContentMembers();
+  return members.filter((m) => m.active).sort(bySortOrder);
+}
+
+export async function getCommunityMember(slugOrId: string, opts?: { includeInactive?: boolean }) {
+  const members = await listContentMembers();
+  const member = members.find((m) => m.slug === slugOrId || m.id === slugOrId);
+  if (!member) return undefined;
+  if (!opts?.includeInactive && !member.active) return undefined;
+  return member;
+}
+
+export async function getMemberPhotos(memberId: string) {
+  const gallery = await listContentGallery();
+  return gallery.filter(
+    (i) => i.member_id === memberId && i.published && isMemberOwnedSection(i.section),
+  );
+}
+
+export async function getPublishedMemberGallery() {
+  const gallery = await listContentGallery();
+  return gallery.filter((i) => i.published && isMemberOwnedSection(i.section));
+}
+
+export async function getBehindTheScenesGallery() {
+  const gallery = await listContentGallery();
+  return gallery.filter((i) => i.section === "behind_the_scenes" && i.published).sort(bySortOrder);
+}
+
+export async function getActivePrograms(kind?: Program["kind"]) {
+  const programs = await listContentPrograms();
+  return programs.filter((p) => p.active && (!kind || p.kind === kind));
+}
+
+export async function getProgramById(id: string) {
+  const programs = await listContentPrograms();
+  return programs.find((p) => p.id === id) ?? null;
+}
+
+export async function getProgramBySlug(kind: Program["kind"], slug: string) {
+  const programs = await listContentPrograms();
+  return programs.find((p) => p.kind === kind && p.slug === slug && p.active) ?? null;
+}
+
+export async function getActiveDistinctionTypes() {
+  const types = await listContentDistinctionTypes();
+  return types.filter((t) => t.active);
+}
+
+export async function getDistinctionTypeById(id: string) {
+  const types = await listContentDistinctionTypes();
+  return types.find((t) => t.id === id) ?? null;
+}
+
+export async function getHeroPhotoPool() {
+  const gallery = await listContentGallery();
+  return Array.from(
+    new Set([...HERO_IMAGES, ...gallery.map((i) => i.image_url)]),
+  ).filter((src) => !/award|logo/i.test(src));
+}
+
+export async function getPhotoCreditsMap() {
+  const gallery = await listContentGallery();
+  const fromGallery = Object.fromEntries(
+    gallery.map((item) => [item.image_url, { title: item.title, author: item.author }]),
+  );
+  return { ...PHOTO_CREDITS, ...fromGallery };
 }
 
 export async function saveContentSite(site: SiteInfo) {

@@ -5,6 +5,7 @@ import { Shell } from "@/components/Shell";
 import { AuthProvider } from "@/components/AuthProvider";
 import { FormModalsProvider } from "@/components/FormModalsProvider";
 import { PAGE_COPY } from "@/lib/content";
+import { getContentSite } from "@/lib/content-store";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -18,17 +19,19 @@ export const metadata: Metadata = {
   description: PAGE_COPY.meta.description,
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const site = await getContentSite();
+
   return (
     <html lang="en" className={`scroll-smooth ${inter.variable}`}>
       <body className={`${inter.className} bg-black min-h-screen text-white font-sans selection:bg-white selection:text-black overflow-x-hidden antialiased`}>
         <AuthProvider>
           <FormModalsProvider>
-            <Shell>{children}</Shell>
+            <Shell site={site}>{children}</Shell>
           </FormModalsProvider>
         </AuthProvider>
       </body>

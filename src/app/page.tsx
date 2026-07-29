@@ -1,15 +1,27 @@
 import Link from "next/link";
-import { ArrowRight, ShieldCheck } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { AboutAccordion } from "@/components/AboutAccordion";
 import { FAQList } from "@/components/FAQList";
 import { HeroPhotoGrid } from "@/components/HeroPhotoGrid";
 import { Photo } from "@/components/Photo";
 import { IMAGES, PAGE_COPY } from "@/lib/content";
-import { HERO_PHOTO_POOL, MARQUEE_ITEMS } from "@/lib/data/seed";
+import { MARQUEE_ITEMS } from "@/lib/data/seed";
+import {
+  getHeroPhotoPool,
+  getPhotoCreditsMap,
+  listContentAbout,
+  listContentFaqs,
+} from "@/lib/content-store";
 
-export default function HomePage() {
+export default async function HomePage() {
   const marquee = [...MARQUEE_ITEMS, ...MARQUEE_ITEMS, ...MARQUEE_ITEMS];
   const { home, about, distinction, learn, faq } = PAGE_COPY;
+  const [aboutItems, faqItems, heroImages, credits] = await Promise.all([
+    listContentAbout(),
+    listContentFaqs(),
+    getHeroPhotoPool(),
+    getPhotoCreditsMap(),
+  ]);
 
   return (
     <>
@@ -41,12 +53,12 @@ export default function HomePage() {
         </div>
 
         <div className="w-full">
-          <HeroPhotoGrid images={HERO_PHOTO_POOL} />
+          <HeroPhotoGrid images={heroImages} credits={credits} />
         </div>
       </section>
 
-      {/* About Us → /members */}
-      <section className="py-24 bg-black border-t border-zinc-900">
+      {/* Foundation story (formerly /about) → members CTA */}
+      <section id="about" className="py-24 bg-black border-t border-zinc-900 scroll-mt-24">
         <div className="container mx-auto px-6">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
             <div className="relative order-2 lg:order-1">
@@ -69,7 +81,7 @@ export default function HomePage() {
                 </h2>
               </div>
               <p className="text-zinc-400 leading-relaxed mb-8">{about.body}</p>
-              <AboutAccordion />
+              <AboutAccordion items={aboutItems} />
               <Link
                 href="/members"
                 className="mt-8 inline-flex items-center px-8 py-3 text-sm font-bold tracking-widest uppercase rounded-md bg-zinc-800 text-white hover:bg-white hover:text-black transition-colors"
@@ -112,10 +124,9 @@ export default function HomePage() {
                 </Link>
                 <Link
                   href="/members?kind=distinguished"
-                  className="inline-flex items-center justify-center gap-2 px-8 py-3 text-sm font-bold tracking-widest uppercase transition-all duration-300 rounded-md border border-zinc-700 text-zinc-300 hover:bg-zinc-900"
+                  className="inline-flex items-center justify-center px-8 py-3 text-sm font-bold tracking-widest uppercase transition-all duration-300 rounded-md border border-zinc-700 text-zinc-300 hover:bg-zinc-900"
                 >
                   {distinction.distinguishedMembersCta}
-                  <ShieldCheck className="w-4 h-4" />
                 </Link>
               </div>
             </div>
@@ -132,7 +143,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Learn → /learn (summary CTA only) */}
+      {/* Programs → /programs (summary CTA only) */}
       <section className="py-24 bg-black border-t border-zinc-900">
         <div className="container mx-auto px-6 flex flex-col md:flex-row md:items-end md:justify-between gap-6">
           <div>
@@ -145,7 +156,7 @@ export default function HomePage() {
             <p className="text-zinc-400 mt-6 max-w-2xl leading-relaxed">{learn.homeBody}</p>
           </div>
           <Link
-            href="/learn"
+            href="/programs"
             className="inline-flex items-center self-start md:self-auto px-8 py-3 text-sm font-bold tracking-widest uppercase rounded-md bg-zinc-800 text-white hover:bg-white hover:text-black transition-colors"
           >
             {home.learnCta} <ArrowRight className="ml-2 w-4 h-4" />
@@ -163,7 +174,7 @@ export default function HomePage() {
             </h2>
           </div>
           <div className="lg:col-span-8">
-            <FAQList />
+            <FAQList items={faqItems} />
             <div className="mt-10">
               <p className="text-zinc-500 mb-4">{home.faqContactPrompt}</p>
               <Link

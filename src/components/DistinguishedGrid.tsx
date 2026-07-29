@@ -2,9 +2,8 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import type { DistinctionApplication } from "@/lib/types";
+import type { DistinctionApplication, DistinctionType } from "@/lib/types";
 import { IMAGES } from "@/lib/content";
-import { DISTINCTION_TYPES } from "@/lib/data/seed";
 import { Photo } from "@/components/Photo";
 import { GalleryLightbox } from "@/components/GalleryLightbox";
 
@@ -16,13 +15,19 @@ function typeLabel(dtype: { id: string; slug: string; name: string }) {
   return dtype.name.replace(/\s*Distinction$/i, "").trim();
 }
 
-export function DistinguishedGrid({ applications }: { applications: DistinctionApplication[] }) {
+export function DistinguishedGrid({
+  applications,
+  distinctionTypes,
+}: {
+  applications: DistinctionApplication[];
+  distinctionTypes: DistinctionType[];
+}) {
   const [filter, setFilter] = useState<string>(ALL_FILTER);
   const [lightbox, setLightbox] = useState<{ urls: string[]; index: number; name: string } | null>(
     null
   );
 
-  const availableTypes = DISTINCTION_TYPES.filter((d) =>
+  const availableTypes = distinctionTypes.filter((d) =>
     applications.some((a) => a.distinction_type_id === d.id)
   );
 
@@ -81,7 +86,7 @@ export function DistinguishedGrid({ applications }: { applications: DistinctionA
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 px-6 max-w-7xl mx-auto">
           {filtered.map((app) => {
-            const dtype = DISTINCTION_TYPES.find((d) => d.id === app.distinction_type_id);
+            const dtype = distinctionTypes.find((d) => d.id === app.distinction_type_id);
             const certificate = app.certificate_file_url || CERTIFICATE_SRC;
             const galleryPhotos = app.image_urls.filter(
               (url) => url !== certificate && url !== CERTIFICATE_SRC

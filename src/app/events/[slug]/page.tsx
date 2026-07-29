@@ -1,9 +1,10 @@
 import { notFound } from "next/navigation";
-import { PROGRAMS } from "@/lib/data/seed";
 import { ProgramDetail } from "@/components/ProgramDetail";
+import { getActivePrograms, getProgramBySlug } from "@/lib/content-store";
 
-export function generateStaticParams() {
-  return PROGRAMS.filter((p) => p.kind === "event").map((p) => ({ slug: p.slug }));
+export async function generateStaticParams() {
+  const programs = await getActivePrograms("event");
+  return programs.map((p) => ({ slug: p.slug }));
 }
 
 export default async function EventDetailPage({
@@ -12,7 +13,7 @@ export default async function EventDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const program = PROGRAMS.find((p) => p.kind === "event" && p.slug === slug && p.active);
+  const program = await getProgramBySlug("event", slug);
   if (!program) notFound();
   return <ProgramDetail program={program} />;
 }

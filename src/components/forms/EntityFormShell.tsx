@@ -86,13 +86,28 @@ export function EntityFormShell({
 export function Field({
   label,
   children,
+  /** Use for controls with nested buttons/inputs (e.g. tag editors). */
+  asDiv = false,
 }: {
   label: string;
   children: React.ReactNode;
+  asDiv?: boolean;
 }) {
+  const className = "block space-y-2";
+  const caption = (
+    <span className="text-[10px] uppercase tracking-widest text-zinc-500">{label}</span>
+  );
+  if (asDiv) {
+    return (
+      <div className={className}>
+        {caption}
+        {children}
+      </div>
+    );
+  }
   return (
-    <label className="block space-y-2">
-      <span className="text-[10px] uppercase tracking-widest text-zinc-500">{label}</span>
+    <label className={className}>
+      {caption}
       {children}
     </label>
   );

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { PROGRAMS } from "@/lib/data/seed";
+import { getProgramById } from "@/lib/content-store";
 import { saveRegistration } from "@/lib/store";
 import { getRazorpay, isRazorpayConfigured } from "@/lib/razorpay";
 
@@ -15,7 +15,7 @@ const schema = z.object({
 export async function POST(req: NextRequest) {
   try {
     const body = schema.parse(await req.json());
-    const program = PROGRAMS.find((p) => p.id === body.program_id);
+    const program = await getProgramById(body.program_id);
     if (!program) {
       return NextResponse.json({ error: "Program not found" }, { status: 404 });
     }

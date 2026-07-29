@@ -6,7 +6,7 @@
     "setup": "bash scripts/setup-local.sh",
     "dev": "next dev --turbopack -H 127.0.0.1 -p 3000",
     "dev:lan": "next dev --turbopack -H 0.0.0.0 -p 3000",
-    "dev:https": "next dev --turbopack --experimental-https --experimental-https-key ./certificates/localhost-key.pem --experimental-https-cert ./certificates/localhost.pem -H 0.0.0.0 -p 3000",
+    "dev:https": "node scripts/dev-https.mjs",
     "dev:clean": "rm -rf .next && next dev --turbopack -H 127.0.0.1 -p 3000",
     "dev:webpack": "next dev -H 127.0.0.1 -p 3000",
     "local": "npm run build && next start -H 127.0.0.1 -p 3000",

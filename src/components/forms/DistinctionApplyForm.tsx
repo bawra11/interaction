@@ -1,9 +1,9 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { X } from "lucide-react";
-import { DISTINCTION_TYPES } from "@/lib/data/seed";
+import type { DistinctionType } from "@/lib/types";
 import { IMAGES } from "@/lib/content";
 import { Photo } from "@/components/Photo";
 
@@ -16,7 +16,8 @@ export function DistinctionApplyForm({
 }) {
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [typeSlug, setTypeSlug] = useState(initialTypeSlug ?? DISTINCTION_TYPES[0].slug);
+  const [types, setTypes] = useState<DistinctionType[]>([]);
+  const [typeSlug, setTypeSlug] = useState(initialTypeSlug ?? "");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [images, setImages] = useState<string[]>([]);
@@ -28,9 +29,27 @@ export function DistinctionApplyForm({
     bio: "",
   });
 
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/admin/content?collection=distinctionTypes")
+      .then((res) => res.json())
+      .then((json) => {
+        if (cancelled) return;
+        const active = ((json.data as DistinctionType[]) ?? []).filter((t) => t.active);
+        setTypes(active);
+        setTypeSlug((prev) => prev || initialTypeSlug || active[0]?.slug || "");
+      })
+      .catch(() => {
+        if (!cancelled) setError("Could not load distinction types");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [initialTypeSlug]);
+
   const selected = useMemo(
-    () => DISTINCTION_TYPES.find((d) => d.slug === typeSlug) ?? DISTINCTION_TYPES[0],
-    [typeSlug]
+    () => types.find((d) => d.slug === typeSlug) ?? types[0],
+    [typeSlug, types],
   );
 
   async function onFiles(files: FileList | null) {
@@ -45,8 +64,8 @@ export function DistinctionApplyForm({
               reader.onload = () => resolve(String(reader.result));
               reader.onerror = reject;
               reader.readAsDataURL(file);
-            })
-        )
+            }),
+        ),
     );
     setImages((prev) => [...prev, ...reads].slice(0, 12));
     if (fileInputRef.current) fileInputRef.current.value = "";
@@ -59,6 +78,10 @@ export function DistinctionApplyForm({
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (!selected) {
+      setError("No distinction type available");
+      return;
+    }
     setLoading(true);
     setError(null);
     try {
@@ -88,6 +111,10 @@ export function DistinctionApplyForm({
     }
   }
 
+  if (!selected) {
+    return <p className="text-sm text-zinc-500">Loading distinction types…</p>;
+  }
+
   return (
     <form onSubmit={onSubmit} className="space-y-6">
       <p className="text-xs uppercase tracking-widest text-zinc-500">
@@ -101,7 +128,7 @@ export function DistinctionApplyForm({
           onChange={(e) => setTypeSlug(e.target.value)}
           className="w-full bg-black border border-zinc-800 rounded-md px-4 py-3 text-sm"
         >
-          {DISTINCTION_TYPES.map((d) => (
+          {types.map((d) => (
             <option key={d.id} value={d.slug}>
               {d.name} — ${d.fee_usd}
             </option>

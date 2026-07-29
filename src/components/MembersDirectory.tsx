@@ -2,16 +2,18 @@
 
 import { useMemo, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import type { CommunityMember, CommunityMemberKind } from "@/lib/types";
+import type { CommunityMember, CommunityMemberKind, GalleryItem } from "@/lib/types";
 import { MEMBER_KINDS } from "@/lib/types";
 import { MemberKindFilter } from "@/components/MemberKindFilter";
 import { MembersGrid } from "@/components/MembersGrid";
 
 export function MembersDirectory({
   members,
+  photosByMemberId = {},
   initialKind = null,
 }: {
   members: CommunityMember[];
+  photosByMemberId?: Record<string, GalleryItem[]>;
   initialKind?: CommunityMemberKind | null;
 }) {
   const router = useRouter();
@@ -41,7 +43,7 @@ export function MembersDirectory({
           label="Filter members by type"
         />
       </div>
-      <MembersGrid members={filtered} />
+      <MembersGrid members={filtered} photosByMemberId={photosByMemberId} />
     </div>
   );
 }

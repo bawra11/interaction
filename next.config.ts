@@ -1,5 +1,7 @@
 import type { NextConfig } from "next";
 
+const lanIp = process.env.LAN_IP;
+
 const nextConfig: NextConfig = {
   images: {
     remotePatterns: [
@@ -7,7 +9,12 @@ const nextConfig: NextConfig = {
       { protocol: "https", hostname: "*.supabase.co" },
     ],
   },
-  allowedDevOrigins: ["127.0.0.1", "localhost"],
+  allowedDevOrigins: [
+    "127.0.0.1",
+    "localhost",
+    "192.168.1.3",
+    ...(lanIp && lanIp !== "192.168.1.3" ? [lanIp] : []),
+  ],
   experimental: {
     optimizePackageImports: ["lucide-react"],
   },
@@ -15,6 +22,9 @@ const nextConfig: NextConfig = {
   onDemandEntries: {
     maxInactiveAge: 30 * 1000,
     pagesBufferLength: 3,
+  },
+  async redirects() {
+    return [{ source: "/about", destination: "/", permanent: true }];
   },
 };
 

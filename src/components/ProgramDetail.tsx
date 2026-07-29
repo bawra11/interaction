@@ -6,17 +6,23 @@ import type { Program } from "@/lib/types";
 import { Photo } from "@/components/Photo";
 import { ProgramRegisterForm } from "@/components/forms/ProgramRegisterForm";
 
-const KIND_BASE: Record<Program["kind"], string> = {
-  course: "/learn#courses",
-  event: "/learn#events",
-  camp: "/camps",
-};
+function programListHref(program: Program) {
+  if (program.kind === "course") return "/programs#courses";
+  if (program.kind === "camp") return "/programs#tours";
+  if (program.kind === "event" && program.event_category === "exhibition") {
+    return "/programs#exhibitions";
+  }
+  return "/programs#sessions";
+}
 
-const KIND_LABEL: Record<Program["kind"], string> = {
-  course: "courses",
-  event: "events",
-  camp: "camps",
-};
+function programListLabel(program: Program) {
+  if (program.kind === "course") return "courses";
+  if (program.kind === "camp") return "Tours & Walk";
+  if (program.kind === "event" && program.event_category === "exhibition") {
+    return "exhibitions";
+  }
+  return "Services";
+}
 
 export function ProgramDetailBody({
   program,
@@ -59,7 +65,7 @@ export function ProgramDetailBody({
       <div id="register" className="lg:col-span-6">
         <div className="border border-zinc-800 bg-zinc-950/60 rounded-2xl p-5 sm:p-6">
           <h4 className="text-lg font-bold uppercase tracking-wide text-white mb-1">
-            Register{program.price_inr > 0 ? " & pay" : ""}
+            Register
           </h4>
           <p className="text-zinc-500 text-sm mb-6">
             {program.price_inr === 0
@@ -74,7 +80,7 @@ export function ProgramDetailBody({
 }
 
 export function ProgramDetail({ program }: { program: Program }) {
-  const backHref = KIND_BASE[program.kind];
+  const backHref = programListHref(program);
 
   return (
     <section className="pt-28 pb-20 bg-black min-h-screen">
@@ -83,7 +89,7 @@ export function ProgramDetail({ program }: { program: Program }) {
           href={backHref}
           className="inline-flex items-center text-xs uppercase tracking-widest text-zinc-500 hover:text-white mb-10"
         >
-          <ArrowLeft className="w-3.5 h-3.5 mr-2" /> All {KIND_LABEL[program.kind]}
+          <ArrowLeft className="w-3.5 h-3.5 mr-2" /> All {programListLabel(program)}
         </Link>
         <ProgramDetailBody program={program} />
       </div>
