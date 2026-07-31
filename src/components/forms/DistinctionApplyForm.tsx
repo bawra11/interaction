@@ -209,7 +209,7 @@ export function DistinctionApplyForm({
             }))
           }
           className="w-full bg-transparent px-1 py-3 pr-4 text-sm outline-none"
-          placeholder="bawra11"
+          placeholder="username"
         />
       </div>
       <p
