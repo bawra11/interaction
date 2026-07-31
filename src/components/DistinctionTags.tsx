@@ -5,19 +5,14 @@ import { X } from "lucide-react";
 import { useOptionalCatalog } from "@/components/CatalogProvider";
 import {
   CANONICAL_DISTINCTION_DESCRIPTIONS,
-  CANONICAL_DISTINCTION_ICON_FILES,
   CANONICAL_DISTINCTION_LABELS,
+  OTHER_DISTINCTIONS_ICON_URL,
+  canonicalDistinctionIconUrl,
   isCanonicalDistinctionTag,
   normalizeDistinctionTag,
   resolveCanonicalDistinctionId,
   type CanonicalDistinctionId,
 } from "@/lib/types";
-
-function distinctionIconUrl(id: CanonicalDistinctionId): string {
-  const base = (process.env.NEXT_PUBLIC_SUPABASE_URL || "").replace(/\/$/, "");
-  const file = CANONICAL_DISTINCTION_ICON_FILES[id];
-  return `${base}/storage/v1/object/public/gallery/legacy/${file}.png`;
-}
 
 function useDistinctionTooltip(id: CanonicalDistinctionId): { label: string; description: string } {
   const catalog = useOptionalCatalog()?.catalog;
@@ -58,7 +53,7 @@ function DistinctionBadgeIconInner({
     <span className="group/badge relative inline-flex shrink-0">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        src={distinctionIconUrl(id)}
+        src={canonicalDistinctionIconUrl(id)}
         alt={label}
         title={tooltip}
         aria-label={tooltip}
@@ -99,7 +94,7 @@ export function OtherDistinctionsBadge({
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src="/images/other-distinctions.png"
+          src={OTHER_DISTINCTIONS_ICON_URL}
           alt=""
           aria-hidden
           className="absolute inset-0 h-full w-full object-contain opacity-80"

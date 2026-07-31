@@ -72,7 +72,7 @@ Legacy `/learn` and `/events` redirect into `/programs` (hashes: `#courses`, `#s
 - Self-serve claimed profiles start **inactive** (visible in Admin → Members, hidden from public `/members` and public profile URLs) until an admin activates them, or until a distinction award activates them via the existing certify path.
 - `/distinguished` and `/distinguished/[id]` - verified awardees
 - `/members-gallery` - legacy redirect → `/members`
-- Canonical collectible distinctions (same access level): **AIVF**, **FIVF**, **MIVF**, **Hon.IVAF**. A member may hold any combination. Public and admin chips render the circular badge icons (Storage `legacy/AIVF.png` · `FIVF.png` · `MIVF.png` · `HIVF.png` for Hon.IVAF). External free-text distinctions collapse into a single **OTHER** count badge (hover lists labels); they do not elevate kind/role to Distinguished.
+- Canonical collectible distinctions (same access level): **AIVF**, **FIVF**, **MIVF**, **Hon.IVAF**. A member may hold any combination. Public and admin chips render the circular badge icons from static SVGs (`public/images/AIVF.svg` · `FIVF.svg` · `MIVF.svg` · `HIVF.svg` for Hon.IVAF). External free-text distinctions collapse into a single **OTHER** count badge (`public/images/other_distinctions.svg`; hover lists labels); they do not elevate kind/role to Distinguished.
 - Members may also carry **external free-text distinctions** (e.g. AFIAP / EFIAP) that are not linked to the IVAF awards catalog or Applications. Those appear as the OTHER count badge on public surfaces and do not elevate kind/role to Distinguished.
 - Public member profile (`/members/[username]`) layout: back + location row, name/bio with awards on the right, photo meta row, 3-column profile gallery (middle column taller when enough photos), horizontal **From members** testimonials, then back link. Read-only except other signed-in linked members may leave a testimonial (not on their own page).
 - **Testimonials:** any linked member can submit one quote to another member’s portfolio (one per author→portfolio). New testimonials **show by default**. Portfolio owner (Profile) or admin (Members card) can hide/show each quote.
@@ -137,7 +137,7 @@ Max file size **2 MB**. Allowed MIME: `image/jpeg`, `image/png`, `image/webp`, `
 not allowed. Uploads go **direct browser → Storage** (no Next.js file proxy). Captions, placements,
 derived publish flag, sort order, and section stay in Postgres `gallery_items` (`image_url` is the
 Storage public link). Optional `member_media_assets` rows track ownership/path for admin tooling.
-There is **no** `public/images` folder — all CMS and seed media URLs are Supabase Storage HTTPS links.
+There is **no** gallery media under `public/images` — CMS and seed gallery URLs are Supabase Storage HTTPS links. Distinction badge SVGs (`AIVF.svg` · `FIVF.svg` · `MIVF.svg` · `HIVF.svg` · `other_distinctions.svg`) are the exception and live in `public/images/`.
 
 Public catalog (active members, gallery-placement photos, BTS-placement photos, programs, FAQs,
 about, site, distinction types) is
@@ -264,7 +264,7 @@ Demo (no Supabase): removed - Supabase is required.
 
 **Validated against ivaf.in (2026-07-31):** Contact, about accordion, marquee, FAQs, courses (features/copy), portfolio authors, and distinction service highlights match live. Sessions now include Mentorship, Portfolio Review, Exhibition Curation, and Archival Printing.
 
-**Assets:** All gallery, avatar, programme, distinction badge/certificate, logo, and award images are Supabase Storage public URLs under the `gallery` bucket (`members/`, `bts/`, `legacy/`). Programme covers are picked from BTS. Member directory covers are picked from that member’s uploaded photos. No `public/images` tree and no Google Drive portfolio sync.
+**Assets:** Gallery, avatar, programme, certificate, logo, and award images are Supabase Storage public URLs under the `gallery` bucket (`members/`, `bts/`, `legacy/`). Distinction **badge icons** are static SVGs in `public/images/` (`AIVF.svg` · `FIVF.svg` · `MIVF.svg` · `HIVF.svg` · `other_distinctions.svg`). Programme covers are picked from BTS. Member directory covers are picked from that member’s uploaded photos. No Google Drive portfolio sync.
 
 Key code anchors:
 

@@ -129,7 +129,7 @@ Storage (gallery bucket):
 | Legacy seed / brand | `legacy/{sanitized-filename}` | 2 MB, images only | One-time `npm run migrate:images` |
 | Payment slips | `payments/{id}.{ext}` | 500 KB, images only | Authenticated direct upload, or guest signed URL |
 
-Bucket: `gallery` (public). Postgres `gallery_items.image_url` / avatars / programme covers / distinction badge+certificate / payment columns store the public HTTPS URL. Seed tokens in `src/lib/content/images.ts` resolve to `legacy/`. No local `public/images` and no Google Drive archive step.
+Bucket: `gallery` (public). Postgres `gallery_items.image_url` / avatars / programme covers / distinction certificate / payment columns store the public HTTPS URL. Seed tokens in `src/lib/content/images.ts` mostly resolve to `legacy/`. Distinction **badge icons** are static SVGs in `public/images/` (`AIVF.svg` · `FIVF.svg` · `MIVF.svg` · `HIVF.svg` · `other_distinctions.svg`), not Storage PNGs. No Google Drive archive step.
 
 Constants / helpers: `src/lib/media/constants.ts`, `paths.ts`, `payment-slip.ts`, `register.ts`. Migration: `scripts/migrate-images-to-storage.mjs`.
 

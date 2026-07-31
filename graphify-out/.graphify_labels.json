@@ -52,16 +52,9 @@
   "50": "database.types.ts",
   "51": "bills/page.tsx",
   "52": "profile/page.tsx",
-  "53": "slip/route.ts",
   "54": "GalleryLightbox.tsx",
-  "55": "normalizeMemberUsername",
   "56": "@types/node",
-  "57": "AuthProvider.tsx",
   "58": "DistinctionTags.tsx",
-  "59": "database.types.ts",
-  "60": "register.ts",
-  "61": "applications/page.tsx",
   "62": "PhotoPlacementsControl.tsx",
-  "63": "DistinctionsCatalog.tsx",
-  "64": "PortfolioUploadSection.tsx"
+  "63": "DistinctionsCatalog.tsx"
 }

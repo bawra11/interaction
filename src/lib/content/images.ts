@@ -1,6 +1,11 @@
-/** Canonical image tokens — served from Supabase Storage `gallery/legacy/`.
- * Source originals live outside the repo; do not put binaries under `public/images`.
+/** Gallery / programme / brand tokens — mostly Supabase Storage `gallery/legacy/`.
+ * Distinction badge icons are static SVGs under `public/images/`.
  */
+
+import {
+  OTHER_DISTINCTIONS_ICON_URL,
+  canonicalDistinctionIconUrl,
+} from "@/lib/types";
 
 const SUPABASE_URL = (process.env.NEXT_PUBLIC_SUPABASE_URL || "").replace(/\/$/, "");
 const LEGACY_PREFIX = "gallery/legacy";
@@ -24,10 +29,11 @@ function legacyUrl(filename: string) {
 export const IMAGES = {
   logo: legacyUrl("ivaf_Logo.png"),
   award: legacyUrl("award.png"),
-  badgeAivf: legacyUrl("AIVF.png"),
-  badgeFivf: legacyUrl("FIVF.png"),
-  badgeMivf: legacyUrl("MIVF.png"),
-  badgeHonIvaf: legacyUrl("HIVF.png"),
+  badgeAivf: canonicalDistinctionIconUrl("dt-aivf"),
+  badgeFivf: canonicalDistinctionIconUrl("dt-fivf"),
+  badgeMivf: canonicalDistinctionIconUrl("dt-mivf"),
+  badgeHonIvaf: canonicalDistinctionIconUrl("dt-hon-ivaf"),
+  badgeOther: OTHER_DISTINCTIONS_ICON_URL,
 
   abLadakh: legacyUrl("AB_LD_15.jpg"),
   abLingshed: legacyUrl("AB_Lingshed_1.jpg"),

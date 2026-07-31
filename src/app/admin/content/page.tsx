@@ -17,6 +17,7 @@ import type {
   Program,
   SiteInfo,
 } from "@/lib/types";
+import { DistinctionBadgeIcon } from "@/components/DistinctionTags";
 import { Photo } from "@/components/Photo";
 
 type Tab = "programs" | "distinctionTypes" | "faqs" | "about" | "site";
@@ -277,11 +278,9 @@ function ContentAdminBody({
               className="w-full text-left space-y-2"
             >
               <div className="flex gap-2 items-center">
-                {d.badge_url ? (
-                  <div className="h-12 w-12 rounded bg-zinc-950 overflow-hidden flex items-center justify-center">
-                    <Photo src={d.badge_url} alt="" natural className="h-12 w-auto" />
-                  </div>
-                ) : null}
+                <div className="h-12 w-12 rounded bg-zinc-950 overflow-hidden flex items-center justify-center">
+                  <DistinctionBadgeIcon tagOrId={d.id} className="h-12 w-12" />
+                </div>
                 <div>
                   <p className="font-bold">{d.name}</p>
                   <p className="text-[10px] uppercase tracking-widest text-zinc-500">${d.fee_usd}</p>

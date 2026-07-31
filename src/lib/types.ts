@@ -54,13 +54,21 @@ export const CANONICAL_DISTINCTION_DESCRIPTIONS: Record<CanonicalDistinctionId, 
   "dt-hon-ivaf": "Honorary distinction of the Indian Visual Arts Foundation.",
 };
 
-/** Storage object basenames for canonical badge icons (gallery/legacy/{file}.png). */
+/** Public SVG basenames under `/images/{file}.svg` for canonical badge icons. */
 export const CANONICAL_DISTINCTION_ICON_FILES: Record<CanonicalDistinctionId, string> = {
   "dt-aivf": "AIVF",
   "dt-fivf": "FIVF",
   "dt-mivf": "MIVF",
   "dt-hon-ivaf": "HIVF",
 };
+
+/** Local public path for a canonical distinction badge SVG. */
+export function canonicalDistinctionIconUrl(id: CanonicalDistinctionId): string {
+  return `/images/${CANONICAL_DISTINCTION_ICON_FILES[id]}.svg`;
+}
+
+/** Local public path for the free-text “other distinctions” count badge. */
+export const OTHER_DISTINCTIONS_ICON_URL = "/images/other_distinctions.svg";
 
 export type PaymentStatus = "pending" | "paid" | "failed" | "skipped" | "refunded";
 export interface OfflinePaymentDetails {

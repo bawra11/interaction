@@ -1,11 +1,10 @@
 "use client";
 
-import { ArrowRight, Check } from "lucide-react";
-import type { DistinctionType } from "@/lib/types";
+import { DistinctionBadgeIcon } from "@/components/DistinctionTags";
 import { PAGE_COPY } from "@/lib/content";
 import { useFormModals } from "@/components/FormModalsProvider";
-import { DistinctionBadgeIcon } from "@/components/DistinctionTags";
-import { Photo } from "@/components/Photo";
+import type { DistinctionType } from "@/lib/types";
+import { ArrowRight, Check } from "lucide-react";
 
 export function DistinctionsCatalog({ types }: { types: DistinctionType[] }) {
   const { openDistinctionApply } = useFormModals();
@@ -33,11 +32,7 @@ export function DistinctionsCatalog({ types }: { types: DistinctionType[] }) {
             >
               <div>
                 <div className="flex items-center gap-3 mb-4">
-                  {dtype.badge_url ? (
-                    <Photo src={dtype.badge_url} alt="" className="h-12 w-12" />
-                  ) : (
-                    <DistinctionBadgeIcon tagOrId={dtype.id} className="h-12 w-12" />
-                  )}
+                  <DistinctionBadgeIcon tagOrId={dtype.id} className="h-12 w-12" />
                   <div>
                     <p className="text-xs uppercase tracking-[0.2em] text-zinc-500">
                       Fee · ${dtype.fee_usd} USD

@@ -16,6 +16,7 @@ import {
   canMutateApplication,
   canUseAdminSubmissionControls,
 } from "@/lib/submission-acl";
+import { DistinctionBadgeIcon } from "@/components/DistinctionTags";
 import { Photo } from "@/components/Photo";
 import { PendingButton } from "@/components/PendingButton";
 import { PaymentSlipUploader } from "@/components/PaymentSlipUploader";
@@ -448,9 +449,9 @@ export default function AdminApplicationsPage() {
               <article key={app.id} className="border border-zinc-900 rounded-2xl p-6 bg-zinc-900/40">
                 <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
                   <div className="flex gap-4 min-w-0">
-                    {dtype && "badge_url" in dtype && dtype.badge_url ? (
+                    {dtype ? (
                       <div className="h-14 w-14 shrink-0 rounded-md bg-zinc-900 overflow-hidden flex items-center justify-center">
-                        <Photo src={dtype.badge_url} alt="" natural className="h-14 w-auto" />
+                        <DistinctionBadgeIcon tagOrId={dtype.id} className="h-14 w-14" />
                       </div>
                     ) : null}
                     <div className="min-w-0">
