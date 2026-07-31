@@ -14,7 +14,6 @@ import {
 } from "@/lib/content-store";
 
 export default async function HomePage() {
-  const marquee = [...MARQUEE_ITEMS, ...MARQUEE_ITEMS, ...MARQUEE_ITEMS];
   const { home, about, distinction, learn, faq } = PAGE_COPY;
   const [aboutItems, faqItems, heroImages, credits] = await Promise.all([
     listContentAbout(),
@@ -43,11 +42,19 @@ export default async function HomePage() {
         </div>
 
         <div className="w-full bg-gradient-to-r from-transparent via-zinc-900/50 to-transparent py-2.5 border-y border-zinc-800 mb-3 overflow-hidden flex pointer-events-none">
-          <div className="animate-marquee hover-pause whitespace-nowrap flex gap-12 items-center">
-            {marquee.map((item, i) => (
-              <span key={`${item}-${i}`} className="text-zinc-500 text-xs font-bold tracking-[0.35em]">
-                {item} <span className="text-zinc-700 mx-4">•</span>
-              </span>
+          <div className="animate-marquee hover-pause flex w-max items-center will-change-transform">
+            {[0, 1].map((copy) => (
+              <div
+                key={copy}
+                className="flex shrink-0 items-center gap-12 whitespace-nowrap pr-12"
+                aria-hidden={copy === 1 ? true : undefined}
+              >
+                {MARQUEE_ITEMS.map((item) => (
+                  <span key={`${copy}-${item}`} className="text-zinc-500 text-xs font-bold tracking-[0.35em]">
+                    {item} <span className="text-zinc-700 mx-4">•</span>
+                  </span>
+                ))}
+              </div>
             ))}
           </div>
         </div>

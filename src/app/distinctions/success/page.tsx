@@ -9,7 +9,7 @@ import { PAYMENT_STATUS_LABELS } from "@/lib/offline-payment-service";
 import { APPLICATION_STATUS_LABELS } from "@/lib/types";
 
 async function SuccessContent({ id }: { id?: string }) {
-  const app = id ? await getApplication(id) : null;
+  const app = id ? await getApplication(id, { service: true }) : null;
   const dtype = app ? await getDistinctionTypeById(app.distinction_type_id) : null;
   const copy = PAGE_COPY.distinctionSuccess;
   const members = app?.member_id ? await listContentMembers() : [];

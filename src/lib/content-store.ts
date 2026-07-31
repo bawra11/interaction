@@ -19,46 +19,24 @@ import {
   deriveMemberKindFromDistinctions,
   derivePhotoVoteCounts,
   isMemberOwnedSection,
-  isPublicMemberPhoto,
+  isVisibleOn,
   isValidMemberUsername,
   normalizeMemberUsername,
+  normalizePlacements,
   resolveCanonicalDistinctionId,
+  sanitizePlacementsForSection,
+  withSyncedPublished,
   CANONICAL_DISTINCTION_LABELS,
   distinctionTypeToTag,
 } from "@/lib/types";
-import { createClient as createServerSupabase } from "@/lib/supabase/server";
-import { createAnonClient, createServiceClient, isServiceRoleConfigured } from "@/lib/supabase/admin";
+import { resolveDb, type DbOpts, type Sb } from "@/lib/supabase/db";
 import type { Database, Json } from "@/lib/supabase/database.types";
 import { HERO_IMAGES, PHOTO_CREDITS } from "@/lib/data/seed";
 
-type Sb = ReturnType<typeof createServiceClient>;
+export type ContentDbOpts = DbOpts;
 
-async function db(opts?: { service?: boolean }): Promise<Sb> {
-  if (opts?.service) {
-    if (!isServiceRoleConfigured()) {
-      const session = await trySessionClient();
-      if (session) return session;
-      throw new Error("Supabase service role is not configured.");
-    }
-    return createServiceClient();
-  }
-  const session = await trySessionClient();
-  if (session) return session;
-  if (isServiceRoleConfigured()) return createServiceClient();
-  const anon = createAnonClient();
-  if (anon) return anon;
-  throw new Error(
-    "Supabase is not configured. Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY.",
-  );
-}
-
-async function trySessionClient(): Promise<Sb | null> {
-  try {
-    const session = await createServerSupabase();
-    return session ? (session as unknown as Sb) : null;
-  } catch {
-    return null;
-  }
+async function db(opts?: ContentDbOpts): Promise<Sb> {
+  return resolveDb(opts);
 }
 
 function asStringArray(value: Json | null | undefined): string[] {
@@ -102,6 +80,7 @@ function mapDistinction(row: Database["public"]["Tables"]["distinction_types"]["
     slug: row.slug,
     description: row.description,
     fee_usd: Number(row.fee_usd),
+    reapply_fee_usd: Number(row.reapply_fee_usd ?? 0),
     format: row.format,
     certificate_url: row.certificate_url,
     badge_url: row.badge_url,
@@ -138,6 +117,7 @@ function mapGallery(
   memberKind?: CommunityMember["kind"],
 ): GalleryItem {
   const counts = derivePhotoVoteCounts(votes);
+  const placements = sanitizePlacementsForSection(row.section, row.placements);
   const item: GalleryItem = {
     id: row.id,
     section: row.section,
@@ -145,7 +125,8 @@ function mapGallery(
     author: row.author,
     image_url: row.image_url,
     type: row.type,
-    published: row.published,
+    placements,
+    published: placements.length > 0,
     sort_order: row.sort_order,
     caption: row.caption || undefined,
     member_id: row.member_id || undefined,
@@ -271,6 +252,7 @@ async function loadMemberChildren(client: Sb, memberIds: string[]) {
       id: row.id,
       from_member_id: row.from_member_id,
       quote: row.quote,
+      visible: row.visible !== false,
     });
     testimonialsByMember.set(row.member_id, list);
   }
@@ -312,15 +294,16 @@ async function replaceMemberChildren(client: Sb, member: CommunityMember) {
       from_member_id: t.from_member_id,
       quote: t.quote,
       sort_order: index,
+      visible: t.visible !== false,
     }));
     const { error } = await client.from("member_testimonials").insert(rows);
     if (error) throw new Error(error.message);
   }
 }
 
-export async function listContentMembers() {
+export async function listContentMembers(opts?: ContentDbOpts) {
   noStore();
-  const client = await db();
+  const client = await db(opts);
   const { data, error } = await client.from("community_members").select("*").order("sort_order");
   if (error) throw new Error(error.message);
   const rows = data ?? [];
@@ -342,9 +325,9 @@ export async function listContentMembers() {
     .sort(bySortOrder);
 }
 
-export async function listContentGallery() {
+export async function listContentGallery(opts?: ContentDbOpts) {
   noStore();
-  const client = await db();
+  const client = await db(opts);
   const { data, error } = await client.from("gallery_items").select("*").order("sort_order");
   if (error) throw new Error(error.message);
   const rows = data ?? [];
@@ -384,39 +367,39 @@ export async function listContentGallery() {
     .sort(bySortOrder);
 }
 
-export async function listContentPrograms() {
+export async function listContentPrograms(opts?: ContentDbOpts) {
   noStore();
-  const client = await db();
+  const client = await db(opts);
   const { data, error } = await client.from("programs").select("*").order("sort_order");
   if (error) throw new Error(error.message);
   return (data ?? []).map(mapProgram).sort(bySortOrder);
 }
 
-export async function listContentDistinctionTypes() {
+export async function listContentDistinctionTypes(opts?: ContentDbOpts) {
   noStore();
-  const client = await db();
+  const client = await db(opts);
   const { data, error } = await client.from("distinction_types").select("*").order("sort_order");
   if (error) throw new Error(error.message);
   return (data ?? []).map(mapDistinction).sort(bySortOrder);
 }
 
-export async function listContentFaqs() {
+export async function listContentFaqs(opts?: ContentDbOpts) {
   noStore();
-  const client = await db();
+  const client = await db(opts);
   const { data, error } = await client.from("faqs").select("*").order("sort_order");
   if (error) throw new Error(error.message);
   return (data ?? []).map(mapFaq).sort(bySortOrder);
 }
 
-export async function listContentAbout() {
+export async function listContentAbout(opts?: ContentDbOpts) {
   noStore();
-  const client = await db();
+  const client = await db(opts);
   const { data, error } = await client.from("about_items").select("*").order("sort_order");
   if (error) throw new Error(error.message);
   return (data ?? []).map(mapAbout).sort(bySortOrder);
 }
 
-export async function getContentSite(): Promise<SiteInfo> {
+export async function getContentSite(opts?: ContentDbOpts): Promise<SiteInfo> {
   noStore();
   const fallback: SiteInfo = {
     name: "Indian Visual Arts Foundation",
@@ -428,7 +411,7 @@ export async function getContentSite(): Promise<SiteInfo> {
     facebook: "",
   };
   try {
-    const client = await db();
+    const client = await db(opts);
     const { data, error } = await client.from("site_settings").select("*").eq("id", "main").maybeSingle();
     if (error) throw new Error(error.message);
     if (!data) return fallback;
@@ -448,7 +431,13 @@ export async function getContentSite(): Promise<SiteInfo> {
 
 export async function getPublicMembers() {
   const members = await listContentMembers();
-  return members.filter((m) => m.active).sort(bySortOrder);
+  return members
+    .filter((m) => m.active)
+    .map((m) => ({
+      ...m,
+      testimonials: (m.testimonials ?? []).filter((t) => t.visible !== false),
+    }))
+    .sort(bySortOrder);
 }
 
 export async function getCommunityMember(username: string, opts?: { includeInactive?: boolean }) {
@@ -457,31 +446,42 @@ export async function getCommunityMember(username: string, opts?: { includeInact
   const member = members.find((m) => m.username.toLowerCase() === lookup);
   if (!member) return undefined;
   if (!opts?.includeInactive && !member.active) return undefined;
-  return member;
+  return {
+    ...member,
+    testimonials: (member.testimonials ?? []).filter((t) => t.visible !== false),
+  };
 }
 
-export async function getMemberPhotos(memberId: string, opts?: { includeUnpublished?: boolean }) {
+export async function getMemberPhotos(
+  memberId: string,
+  opts?: { includeUnpublished?: boolean; placement?: "profile" | "gallery" | "hero" },
+) {
   const gallery = await listContentGallery();
-  return gallery.filter(
-    (i) =>
-      i.member_id === memberId &&
-      isMemberOwnedSection(i.section) &&
-      (opts?.includeUnpublished || i.published),
-  );
-}
-
-export async function getPublishedMemberGallery() {
-  const [gallery, members] = await Promise.all([listContentGallery(), listContentMembers()]);
-  const activeById = new Map(members.map((m) => [m.id, m]));
+  const placement = opts?.placement ?? "profile";
   return gallery.filter((i) => {
-    if (!i.member_id || !isMemberOwnedSection(i.section)) return false;
-    return isPublicMemberPhoto(i, activeById.get(i.member_id));
+    if (i.member_id !== memberId || !isMemberOwnedSection(i.section)) return false;
+    if (opts?.includeUnpublished) return true;
+    return normalizePlacements(i.placements).includes(placement);
   });
 }
 
-export async function getBehindTheScenesGallery() {
-  const gallery = await listContentGallery();
-  return gallery.filter((i) => i.section === "behind_the_scenes" && i.published).sort(bySortOrder);
+export async function getPublishedMemberGallery(opts?: ContentDbOpts) {
+  const [gallery, members] = await Promise.all([
+    listContentGallery(opts),
+    listContentMembers(opts),
+  ]);
+  const activeById = new Map(members.map((m) => [m.id, m]));
+  return gallery.filter((i) => {
+    if (!i.member_id || !isMemberOwnedSection(i.section)) return false;
+    return isVisibleOn(i, "gallery", activeById.get(i.member_id));
+  });
+}
+
+export async function getBehindTheScenesGallery(opts?: ContentDbOpts) {
+  const gallery = await listContentGallery(opts);
+  return gallery
+    .filter((i) => i.section === "behind_the_scenes" && isVisibleOn(i, "behind_the_scenes"))
+    .sort(bySortOrder);
 }
 
 export async function getActivePrograms(kind?: Program["kind"]) {
@@ -509,20 +509,44 @@ export async function getDistinctionTypeById(id: string) {
   return types.find((t) => t.id === id) ?? null;
 }
 
-export async function getHeroPhotoPool() {
-  const [memberGallery, bts] = await Promise.all([
-    getPublishedMemberGallery(),
-    getBehindTheScenesGallery(),
+export async function getHeroPhotoPool(opts?: ContentDbOpts) {
+  const [gallery, members] = await Promise.all([
+    listContentGallery(opts),
+    listContentMembers(opts),
   ]);
-  return Array.from(
-    new Set([...HERO_IMAGES, ...memberGallery.map((i) => i.image_url), ...bts.map((i) => i.image_url)]),
-  ).filter((src) => !/award|logo/i.test(src));
+  const activeById = new Map(members.map((m) => [m.id, m]));
+  const heroUrls = gallery
+    .filter((i) => {
+      if (i.section === "behind_the_scenes") return isVisibleOn(i, "hero");
+      if (!i.member_id || !isMemberOwnedSection(i.section)) return false;
+      return isVisibleOn(i, "hero", activeById.get(i.member_id));
+    })
+    .map((i) => i.image_url);
+  return Array.from(new Set([...HERO_IMAGES, ...heroUrls])).filter(
+    (src) => !/award|logo/i.test(src),
+  );
 }
 
-export async function getPhotoCreditsMap() {
-  const gallery = await getPublishedMemberGallery();
+export async function getPhotoCreditsMap(opts?: ContentDbOpts) {
+  const [gallery, members] = await Promise.all([
+    listContentGallery(opts),
+    listContentMembers(opts),
+  ]);
+  const activeById = new Map(members.map((m) => [m.id, m]));
+  const visible = gallery.filter((i) => {
+    if (i.section === "behind_the_scenes") {
+      return isVisibleOn(i, "behind_the_scenes") || isVisibleOn(i, "hero");
+    }
+    if (!i.member_id || !isMemberOwnedSection(i.section)) return false;
+    const member = activeById.get(i.member_id);
+    return (
+      isVisibleOn(i, "gallery", member) ||
+      isVisibleOn(i, "profile", member) ||
+      isVisibleOn(i, "hero", member)
+    );
+  });
   const fromGallery = Object.fromEntries(
-    gallery.map((item) => [item.image_url, { title: item.title, author: item.author }]),
+    visible.map((item) => [item.image_url, { title: item.title, author: item.author }]),
   );
   return { ...PHOTO_CREDITS, ...fromGallery };
 }
@@ -584,17 +608,22 @@ function memberRow(member: CommunityMember) {
 }
 
 function galleryRow(item: GalleryItem) {
+  const synced = withSyncedPublished({
+    ...item,
+    placements: sanitizePlacementsForSection(item.section, item.placements),
+  });
   return {
-    id: item.id,
-    section: item.section,
-    title: item.title,
-    author: item.author,
-    image_url: item.image_url,
-    type: item.type,
-    published: item.published,
-    sort_order: item.sort_order,
-    caption: item.caption ?? null,
-    member_id: isMemberOwnedSection(item.section) ? item.member_id ?? null : null,
+    id: synced.id,
+    section: synced.section,
+    title: synced.title,
+    author: synced.author,
+    image_url: synced.image_url,
+    type: synced.type,
+    placements: synced.placements,
+    published: synced.published,
+    sort_order: synced.sort_order,
+    caption: synced.caption ?? null,
+    member_id: isMemberOwnedSection(synced.section) ? synced.member_id ?? null : null,
   };
 }
 
@@ -626,6 +655,7 @@ function distinctionRow(d: DistinctionType) {
     slug: d.slug,
     description: d.description,
     fee_usd: d.fee_usd,
+    reapply_fee_usd: d.reapply_fee_usd ?? 0,
     format: d.format ?? "",
     certificate_url: d.certificate_url ?? "",
     badge_url: d.badge_url ?? "",
@@ -673,13 +703,22 @@ export async function upsertContentItem<K extends Exclude<ContentCollection, "si
     const members = await listContentMembers();
     const g = item as GalleryItem;
     const linked = members.find((m) => m.id === g.member_id);
+    const placements = sanitizePlacementsForSection(g.section, g.placements);
+    const synced = withSyncedPublished({ placements });
     const normalized: GalleryItem = isMemberOwnedSection(g.section)
       ? {
           ...g,
+          ...synced,
           author: linked?.full_name ?? g.author,
           member_kind: linked?.kind,
         }
-      : { ...g, member_id: undefined, member_kind: undefined, votes: undefined };
+      : {
+          ...g,
+          ...synced,
+          member_id: undefined,
+          member_kind: undefined,
+          votes: undefined,
+        };
     const { error } = await client.from("gallery_items").upsert(galleryRow(normalized));
     if (error) throw new Error(error.message);
     return normalized as ItemMap[K];

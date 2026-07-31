@@ -6,10 +6,26 @@ import assert from "node:assert/strict";
 
 // Compile-free mirror of the pure helpers in src/lib/types.ts so CI can run
 // without a TS test runner. Keep in sync with deriveGalleryItemFromMember /
-// isPublicMemberPhoto / isMemberOwnedSection.
+// isVisibleOn / isPublicMemberPhoto / isMemberOwnedSection.
 
 function isMemberOwnedSection(section) {
   return section === "portfolio" || section === "members";
+}
+
+function hasPlacement(item, placement) {
+  return (item.placements ?? []).includes(placement);
+}
+
+function isVisibleOn(item, placement, member) {
+  if (!hasPlacement(item, placement)) return false;
+  if (placement === "behind_the_scenes") return item.section === "behind_the_scenes";
+  if (placement === "hero") {
+    if (item.section === "behind_the_scenes") return true;
+    if (!isMemberOwnedSection(item.section)) return item.section === "hero";
+    return Boolean(item.member_id && member?.active);
+  }
+  if (!isMemberOwnedSection(item.section) || !item.member_id) return false;
+  return Boolean(member?.active);
 }
 
 function deriveGalleryItemFromMember(item, member) {
@@ -31,12 +47,7 @@ function deriveGalleryItemFromMember(item, member) {
 }
 
 function isPublicMemberPhoto(item, member) {
-  return Boolean(
-    item.published &&
-      item.member_id &&
-      isMemberOwnedSection(item.section) &&
-      member?.active,
-  );
+  return isVisibleOn(item, "gallery", member);
 }
 
 function isBtsAdminItem(item) {
@@ -53,6 +64,7 @@ function isBtsAdminItem(item) {
     image_url: "/x.jpg",
     type: "wide",
     published: true,
+    placements: ["gallery", "profile", "hero"],
     sort_order: 1,
     member_id: "m1",
   };
@@ -75,12 +87,15 @@ function isBtsAdminItem(item) {
     image_url: "/y.jpg",
     type: "square",
     published: true,
+    placements: ["gallery", "profile", "hero"],
     sort_order: 2,
     member_id: "m2",
   };
   assert.equal(isPublicMemberPhoto(item, { active: false }), false);
   assert.equal(isPublicMemberPhoto(item, { active: true }), true);
-  assert.equal(isPublicMemberPhoto({ ...item, published: false }, { active: true }), false);
+  assert.equal(isPublicMemberPhoto({ ...item, placements: [] }, { active: true }), false);
+  assert.equal(isVisibleOn(item, "profile", { active: true }), true);
+  assert.equal(isVisibleOn({ ...item, placements: ["profile"] }, "gallery", { active: true }), false);
 }
 
 // New member photos stay member-owned; BTS stays org-only
@@ -94,6 +109,7 @@ function isBtsAdminItem(item) {
     image_url: "/z.jpg",
     type: "wide",
     published: true,
+    placements: ["gallery", "profile", "hero"],
     sort_order: 1,
   };
   const bts = {
@@ -104,6 +120,7 @@ function isBtsAdminItem(item) {
     image_url: "/bts.jpg",
     type: "wide",
     published: true,
+    placements: ["behind_the_scenes", "hero"],
     sort_order: 1,
   };
   assert.equal(isMemberOwnedSection(memberPhoto.section), true);

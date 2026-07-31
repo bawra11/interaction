@@ -11,10 +11,11 @@ import {
   canUseAdminSubmissionControls,
 } from "@/lib/submission-acl";
 import type { PaymentStatus, Registration, RegistrationStatus } from "@/lib/types";
+import { REGISTRATION_STATUS_LABELS } from "@/lib/types";
 
 type AdminRegistration = Registration & { program_title: string };
 
-const STATUS_FLOW = ["pending", "paid"] as const;
+const STATUS_FLOW = ["pending", "paid", "cancelled"] as const;
 
 function StatusFlow() {
   return (
@@ -42,7 +43,7 @@ export default function AdminRegistrationsPage() {
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [verifyingId, setVerifyingId] = useState<string | null>(null);
-  const [filter, setFilter] = useState<"all" | "pending" | "paid">("all");
+  const [filter, setFilter] = useState<"all" | "pending" | "paid" | "cancelled">("all");
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -104,15 +105,53 @@ export default function AdminRegistrationsPage() {
     }
   }
 
+  async function cancelRegistration(reg: AdminRegistration) {
+    if (!canUseAdminSubmissionControls(profile?.role)) {
+      setError("Only admins can cancel registrations.");
+      return;
+    }
+    if (reg.status === "cancelled") return;
+    if (busyId) return;
+    setBusyId(reg.id);
+    setError(null);
+    setNotice(null);
+    try {
+      const res = await fetch("/api/registrations", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: reg.id, status: "cancelled" }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Could not cancel registration");
+      setVerifyingId(null);
+      setNotice("Registration cancelled.");
+      load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not cancel registration");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
   const counts = useMemo(() => {
-    const pending = registrations.filter((r) => paymentStep(r) === "pending").length;
-    const paid = registrations.filter((r) => paymentStep(r) === "paid").length;
-    return { all: registrations.length, pending, paid };
+    const pending = registrations.filter(
+      (r) => r.status !== "cancelled" && paymentStep(r) === "pending",
+    ).length;
+    const paid = registrations.filter(
+      (r) => r.status !== "cancelled" && paymentStep(r) === "paid",
+    ).length;
+    const cancelled = registrations.filter((r) => r.status === "cancelled").length;
+    return { all: registrations.length, pending, paid, cancelled };
   }, [registrations]);
 
   const visible = useMemo(() => {
     if (filter === "all") return registrations;
-    return registrations.filter((r) => paymentStep(r) === filter);
+    if (filter === "cancelled") {
+      return registrations.filter((r) => r.status === "cancelled");
+    }
+    return registrations.filter(
+      (r) => r.status !== "cancelled" && paymentStep(r) === filter,
+    );
   }, [registrations, filter]);
 
   if (profile?.role !== "admin") return null;
@@ -122,7 +161,7 @@ export default function AdminRegistrationsPage() {
       <div>
         <h2 className="text-3xl font-bold uppercase">Program registrations</h2>
         <p className="text-zinc-500 mt-2 max-w-2xl">
-          Review enrolments and verify Supabase payment slips (
+          Review enrolments, verify Supabase payment slips, or cancel anytime (
           <StatusFlow />
           ). Program catalog edits live under Content → Programs — there is no award step here.
         </p>
@@ -137,7 +176,9 @@ export default function AdminRegistrationsPage() {
             ? "All registrations"
             : filter === "pending"
               ? "Pending payment"
-              : "Paid registrations"}
+              : filter === "cancelled"
+                ? "Cancelled"
+                : "Paid registrations"}
         </h3>
         <div className="flex flex-wrap gap-2" role="group" aria-label="Filter by payment status">
           {(
@@ -145,6 +186,7 @@ export default function AdminRegistrationsPage() {
               { id: "all", label: "All" },
               { id: "pending", label: "Pending" },
               { id: "paid", label: "Paid" },
+              { id: "cancelled", label: "Cancelled" },
             ] as const
           ).map(({ id, label }) => {
             const active = filter === id;
@@ -194,7 +236,7 @@ export default function AdminRegistrationsPage() {
                       {reg.email} · {reg.phone || "No phone"}
                     </p>
                     <p className="text-xs text-zinc-600 mt-2 uppercase tracking-widest">
-                      {reg.status as RegistrationStatus} ·{" "}
+                      {REGISTRATION_STATUS_LABELS[reg.status as RegistrationStatus]} ·{" "}
                       {PAYMENT_STATUS_LABELS[reg.payment_status as PaymentStatus]} · ₹
                       {reg.amount_inr.toLocaleString("en-IN")}
                     </p>
@@ -214,8 +256,8 @@ export default function AdminRegistrationsPage() {
                   </div>
 
                   <div className="flex flex-wrap gap-2">
-                    {STATUS_FLOW.map((status) => {
-                      const active = step === status;
+                    {STATUS_FLOW.filter((s) => s !== "cancelled").map((status) => {
+                      const active = step === status && reg.status !== "cancelled";
                       const pending = busyId === reg.id && status === "paid" && verifying;
                       return (
                         <PendingButton
@@ -224,6 +266,7 @@ export default function AdminRegistrationsPage() {
                           pending={pending}
                           disabled={
                             Boolean(busyId) ||
+                            reg.status === "cancelled" ||
                             (status === "pending" && step === "paid") ||
                             (status === "paid" && step === "paid") ||
                             (status === "pending" && step === "pending")
@@ -249,6 +292,19 @@ export default function AdminRegistrationsPage() {
                         </PendingButton>
                       );
                     })}
+                    <PendingButton
+                      type="button"
+                      pending={busyId === reg.id && !verifying}
+                      disabled={Boolean(busyId) || reg.status === "cancelled"}
+                      onClick={() => void cancelRegistration(reg)}
+                      className={`text-xs uppercase tracking-widest px-3 py-2 rounded-md border ${
+                        reg.status === "cancelled"
+                          ? "bg-white text-black border-white"
+                          : "border-zinc-700 hover:bg-zinc-900 text-red-300"
+                      }`}
+                    >
+                      {reg.status === "cancelled" ? "Cancelled" : "Cancel"}
+                    </PendingButton>
                   </div>
                 </div>
 

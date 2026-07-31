@@ -180,7 +180,7 @@ export function FormModalsProvider({ children }: { children: React.ReactNode }) 
         {state.type === "signup" ? (
           <RegisterForm
             onSuccess={close}
-            onSwitchLogin={() => setState({ type: "login", nextPath: "/dashboard" })}
+            onSwitchLogin={() => setState({ type: "login", nextPath: "/" })}
           />
         ) : null}
       </Modal>

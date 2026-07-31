@@ -12,7 +12,7 @@ export default async function RegistrationSuccessPage({
   searchParams: Promise<{ id?: string }>;
 }) {
   const { id } = await searchParams;
-  const reg = id ? await getRegistration(id) : null;
+  const reg = id ? await getRegistration(id, { service: true }) : null;
   const program = reg ? await getProgramById(reg.program_id) : null;
   const members = reg?.member_id ? await listContentMembers() : [];
   const member = members.find((m) => m.id === reg?.member_id);

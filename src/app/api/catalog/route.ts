@@ -15,19 +15,25 @@ export const dynamic = "force-dynamic";
 
 export async function GET() {
   try {
+    const publicDb = { anon: true } as const;
     const [members, memberGallery, bts, programs, distinctionTypes, faqs, about, site] =
       await Promise.all([
-        listContentMembers(),
-        getPublishedMemberGallery(),
-        getBehindTheScenesGallery(),
-        listContentPrograms(),
-        listContentDistinctionTypes(),
-        listContentFaqs(),
-        listContentAbout(),
-        getContentSite(),
+        listContentMembers(publicDb),
+        getPublishedMemberGallery(publicDb),
+        getBehindTheScenesGallery(publicDb),
+        listContentPrograms(publicDb),
+        listContentDistinctionTypes(publicDb),
+        listContentFaqs(publicDb),
+        listContentAbout(publicDb),
+        getContentSite(publicDb),
       ]);
 
-    const activeMembers = members.filter((m) => m.active);
+    const activeMembers = members
+      .filter((m) => m.active)
+      .map((m) => ({
+        ...m,
+        testimonials: (m.testimonials ?? []).filter((t) => t.visible !== false),
+      }));
     const gallery = [...memberGallery, ...bts];
     const payload = {
       members: activeMembers,

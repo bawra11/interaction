@@ -5,7 +5,8 @@ alwaysApply: true
 
 # Product documentation first
 
-This repo’s product source of truth is **`PRODUCT.md`** at the repository root.
+This repo’s product source of truth is **`PRODUCT.md`** at the repository root.  
+Backend / Supabase / ACL / API architecture lives in **`TECHNICAL.md`**.
 
 **MANDATORY:** Before planning, redesigning, or implementing anything that affects product structure — navigation, page IA, user journeys, roles, payments positioning, Learn/Events/Services/Members/Gallery, or marketing vs bookable offerings — you MUST:
 
@@ -13,6 +14,11 @@ This repo’s product source of truth is **`PRODUCT.md`** at the repository root
 2. Treat **target** IA in that file as product intent when it disagrees with older code layouts.
 3. If the user changes product decisions, **update `PRODUCT.md` in the same change** (or first), then implement.
 
+**MANDATORY for backend / security / Supabase / API client-selection work:**
+
+1. **Read `TECHNICAL.md`** before changing `resolveDb`, RLS, service-role usage, Storage upload APIs, or privileged provisioning paths.
+2. If those behaviors change, **update `TECHNICAL.md` in the same change** (and keep ACL wording in `PRODUCT.md` aligned when product-visible).
+
 Do not invent a competing sitemap or rename primary sections without checking `PRODUCT.md`. Code and seed data may lag; the doc wins for intent until updated.
 
-This applies to you and every subagent doing product, UX, or route/IA work. Include this instruction in such subagent prompts.
+This applies to you and every subagent doing product, UX, route/IA, or backend/ACL work. Include this instruction in such subagent prompts.

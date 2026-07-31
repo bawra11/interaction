@@ -64,13 +64,6 @@ export async function updateSession(request: NextRequest) {
       redirect.search = "";
       return NextResponse.redirect(redirect);
     }
-
-    if (isDashboardPath && role === "admin") {
-      const redirect = request.nextUrl.clone();
-      redirect.pathname = "/admin/applications";
-      redirect.search = "";
-      return NextResponse.redirect(redirect);
-    }
   }
 
   return supabaseResponse;

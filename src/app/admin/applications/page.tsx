@@ -21,7 +21,7 @@ import { PendingButton } from "@/components/PendingButton";
 import { PaymentSlipUploader } from "@/components/PaymentSlipUploader";
 
 function StatusFlow() {
-  const steps = ["draft", "applied", "paid", "awarded"] as const;
+  const steps = ["draft", "applied", "processed", "awarded", "rejected"] as const;
   return (
     <span className="inline-flex flex-wrap items-center gap-1.5">
       {steps.map((step, index) => (
@@ -122,6 +122,7 @@ export default function AdminApplicationsPage() {
             slug: id,
             description: "",
             fee_usd: 0,
+            reapply_fee_usd: 0,
             format: "",
             certificate_url: "",
             badge_url: "",
@@ -148,7 +149,7 @@ export default function AdminApplicationsPage() {
       setError("Applications cannot be edited after Applied for this role.");
       return;
     }
-    if (status === "paid") {
+    if (status === "processed") {
       setPayingId(id);
       setError(null);
       setNotice(null);
@@ -195,7 +196,7 @@ export default function AdminApplicationsPage() {
       setError("Only admins can verify payments.");
       return;
     }
-    if (!app.payment_slip_url) {
+    if (!app.payment_slip_url && app.payment_status !== "paid") {
       setError("Payment slip is missing — applicant must upload a slip first");
       return;
     }
@@ -216,7 +217,11 @@ export default function AdminApplicationsPage() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Could not mark payment as paid");
       setPayingId(null);
-      setNotice("Payment verified from Supabase slip.");
+      setNotice(
+        app.status === "rejected"
+          ? "Reapply payment verified — application returned to Draft."
+          : "Payment verified — application is Processed.",
+      );
       await load();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not mark payment as paid");
@@ -321,8 +326,9 @@ export default function AdminApplicationsPage() {
       all: apps.length,
       draft: 0,
       applied: 0,
-      paid: 0,
+      processed: 0,
       certified: 0,
+      rejected: 0,
     };
     for (const app of apps) {
       counts[app.status] = (counts[app.status] ?? 0) + 1;
@@ -350,8 +356,9 @@ export default function AdminApplicationsPage() {
         <div>
           <h2 className="text-3xl font-bold uppercase">Distinction applications</h2>
           <p className="text-zinc-500 mt-2 max-w-2xl">
-            Review applications, verify offline payment slips, then award distinctions (
-            <StatusFlow />).
+            Review applications, verify offline payment slips (Processed), then Accept or Reject (
+            <StatusFlow />
+            ).
           </p>
         </div>
         <PendingButton
@@ -431,8 +438,12 @@ export default function AdminApplicationsPage() {
                     ],
                   }
                 : null);
-            const awaitingPay = app.payment_status === "pending" && Boolean(app.payment_slip_url);
             const canRemapDistinction = app.status === "draft";
+            const showVerifyPanel =
+              payingId === app.id ||
+              ((app.status === "applied" || app.status === "rejected") &&
+                app.payment_status === "pending" &&
+                Boolean(app.payment_slip_url));
             return (
               <article key={app.id} className="border border-zinc-900 rounded-2xl p-6 bg-zinc-900/40">
                 <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
@@ -479,13 +490,34 @@ export default function AdminApplicationsPage() {
                       {editingId === app.id ? "Close edit" : "Edit details"}
                     </PendingButton>
                     {APPLICATION_STATUSES.map((status) => {
-                      const pending =
-                        busyId === app.id && busyStatus === status;
+                      const pending = busyId === app.id && busyStatus === status;
+                      const isVerifyTarget = status === "processed";
+                      const alreadyProcessed =
+                        app.status === "processed" ||
+                        app.status === "certified" ||
+                        (status === "processed" &&
+                          app.payment_status === "paid" &&
+                          app.status !== "applied" &&
+                          app.status !== "rejected");
                       const locked =
                         Boolean(busyId) ||
                         creating ||
                         savingEdit ||
-                        (status === "paid" && app.payment_status === "paid");
+                        (isVerifyTarget && alreadyProcessed && app.status === status);
+                      const label =
+                        status === "processed"
+                          ? app.status === "processed" || app.status === "certified"
+                            ? "Processed"
+                            : app.status === "rejected"
+                              ? "Verify reapply fee"
+                              : app.payment_status === "paid"
+                                ? "Mark processed"
+                                : "Verify payment"
+                          : status === "certified"
+                            ? "Accept / Award"
+                            : status === "rejected"
+                              ? "Reject"
+                              : APPLICATION_STATUS_LABELS[status];
                       return (
                         <PendingButton
                           key={status}
@@ -499,11 +531,7 @@ export default function AdminApplicationsPage() {
                               : "border-zinc-700 hover:bg-zinc-900"
                           }`}
                         >
-                          {status === "paid"
-                            ? app.payment_status === "paid"
-                              ? "Paid"
-                              : "Verify payment"
-                            : APPLICATION_STATUS_LABELS[status]}
+                          {label}
                         </PendingButton>
                       );
                     })}
@@ -764,10 +792,12 @@ export default function AdminApplicationsPage() {
                   </div>
                 ) : null}
 
-                {(payingId === app.id || awaitingPay) && app.payment_status !== "paid" ? (
+                {showVerifyPanel ? (
                   <div className="mt-4 space-y-3 border-t border-zinc-800 pt-4">
                     <p className="text-xs uppercase tracking-widest text-zinc-500">
-                      Offline payment verification
+                      {app.status === "rejected"
+                        ? "Reapply fee verification"
+                        : "Offline payment verification"}
                     </p>
                     {app.payment_slip_url ? (
                       <div className="flex flex-wrap items-end gap-4">
@@ -785,13 +815,17 @@ export default function AdminApplicationsPage() {
                           />
                         </a>
                         <p className="text-xs text-zinc-500 max-w-sm">
-                          Review the Supabase-hosted slip, then mark paid. No Drive archive step.
+                          {app.status === "rejected"
+                            ? "Verify the subsidised reapply slip — application returns to Draft."
+                            : "Review the Supabase-hosted slip, then mark Processed."}
                         </p>
                       </div>
-                    ) : (
+                    ) : app.payment_status === "paid" ? (
                       <p className="text-sm text-zinc-500">
-                        No payment slip uploaded yet.
+                        No slip required (payment already recorded). Mark Processed to continue.
                       </p>
+                    ) : (
+                      <p className="text-sm text-zinc-500">No payment slip uploaded yet.</p>
                     )}
                     <PendingButton
                       type="button"
@@ -801,12 +835,14 @@ export default function AdminApplicationsPage() {
                         Boolean(busyId) ||
                         creating ||
                         savingEdit ||
-                        !app.payment_slip_url
+                        (!app.payment_slip_url && app.payment_status !== "paid")
                       }
                       onClick={() => void markPaid(app)}
                       className="text-xs uppercase tracking-widest bg-white text-black px-4 py-2 rounded-md hover:bg-zinc-200"
                     >
-                      Mark as paid
+                      {app.status === "rejected"
+                        ? "Verify reapply → Draft"
+                        : "Mark as Processed"}
                     </PendingButton>
                     {payingId === app.id ? (
                       <PendingButton

@@ -4,6 +4,8 @@ Next.js platform for [ivaf.in](https://ivaf.in): landing page, distinction appli
 
 **Product IA & flows:** see [`PRODUCT.md`](./PRODUCT.md) first - that file is the product source of truth for this repo.
 
+**Technical architecture** (Supabase clients, RLS, APIs, Storage): see [`TECHNICAL.md`](./TECHNICAL.md).
+
 > **Wrong folder tip:** Do **not** run this from `360-photo-viewer` (Flutter). Use this `interaction` repo on branch `bawra_/ivaf-platform-95fc`.
 
 ## Local setup (Mac / explorex)
@@ -43,12 +45,20 @@ Then open [http://127.0.0.1:3000](http://127.0.0.1:3000).
 1. Copy `.env.example` → `.env.local`
 2. Fill `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROLE_KEY` from the **landing** project (`caanhgftfasnxlsmsmyy`)
 3. Apply the schema with the CLI (`supabase db push`) or run `supabase/migrations/20260730182714_baseline.sql`. It is a full replace - it drops and rebuilds every app-owned object in `public` while leaving `auth.users` and storage objects intact.
-4. Seed CMS content from local `.data/*.json`:
+4. Seed CMS content from local `.data/*.json` (optional if remote already seeded):
 
 ```bash
 npm run seed:supabase
 ```
 
+If DB rows still point at `/images/...`, migrate binaries into Storage and rewrite URLs:
+
+```bash
+npm run migrate:images
+# or: npm run migrate:images -- --src /path/to/images
+```
+
+There is no `public/images` folder; media is served from Supabase Storage.
 5. Start the app, **register** `admin@ivaf.in`, then promote that profile to `admin` in Supabase → Table Editor → `profiles`
 
 Admin: [/admin](http://localhost:3000/admin)
@@ -62,6 +72,7 @@ The app supports Google, Facebook, and email/password. In Supabase Dashboard:
    `https://caanhgftfasnxlsmsmyy.supabase.co/auth/v1/callback`.
 3. Under **Authentication → URL Configuration**, allow the app callbacks:
    `http://127.0.0.1:3000/auth/callback` and `https://ivaf.in/auth/callback`.
+   Password recovery redirects through that callback to `/auth/reset`.
 
 Supabase automatically links compatible verified identities with the same email; the database
 migration also links an unambiguous existing IVAF member/application record.
@@ -110,7 +121,9 @@ Copy `.env.example` → `.env.local` and fill Supabase. Link with `supabase link
 - Supabase (auth, CMS, Storage media, applications, registrations)
 - Direct browser → Storage image uploads (max 2 MB, images only) under `members/{username}/` and `bts/`
 - Browser IndexedDB catalog cache for public members/gallery/programs content
-- Offline payment slips for distinctions and programs; admin verifies with an archive HTTPS/Drive URL
+- Offline payment slips for distinctions and programs (Supabase Storage, max 500 KB); admin verifies in-app — no Google Drive archive
+
+Details: [`TECHNICAL.md`](./TECHNICAL.md).
 
 ## Key routes
 
@@ -124,4 +137,4 @@ Copy `.env.example` → `.env.local` and fill Supabase. Link with `supabase link
 | `/gallery` `/behind-the-scenes` | Galleries |
 | `/members` | Community directory |
 | `/admin` | Admin-only CMS |
-| `/dashboard` | My Profile |
+| `/dashboard` | Profile |

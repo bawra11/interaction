@@ -214,7 +214,7 @@ export async function ensureMemberForApplication(app: DistinctionApplication) {
   const { data, error } = await client.from("community_members").insert(row).select("*").single();
   if (error) throw new Error(error.message);
 
-  const updated = await updateApplication(app.id, { member_id: data.id });
+  const updated = await updateApplication(app.id, { member_id: data.id }, { service: true });
   if (!updated) throw new Error("Could not link member to application");
   return data as MemberRow;
 }
@@ -227,6 +227,71 @@ async function isUsernameFree(client: ServiceClient, username: string) {
     .maybeSingle();
   if (error) throw new Error(error.message);
   return !data;
+}
+
+/**
+ * Self-serve: claim a username and create an inactive community_members row,
+ * or update username on an existing linked member. Does not require apply/register.
+ */
+export async function claimOrUpdateOwnMemberUsername(input: {
+  userId: string;
+  fullName: string;
+  username: string;
+}) {
+  if (!isServiceRoleConfigured()) {
+    throw new Error("Service role is required to provision member profiles");
+  }
+  const client = createServiceClient();
+  const username = normalizeMemberUsername(input.username);
+  if (!isValidMemberUsername(username)) {
+    throw new Error("Username must be 3–30 lowercase letters, numbers, or underscores");
+  }
+  const fullName = input.fullName.trim() || "Member";
+  const now = new Date().toISOString();
+
+  const existing = await getMemberByUserId(client, input.userId);
+  if (existing) {
+    if (existing.username === username) return existing;
+    await assertUsernameAvailable(client, username, existing.id);
+    const { data, error } = await client
+      .from("community_members")
+      .update({ username, updated_at: now })
+      .eq("id", existing.id)
+      .eq("user_id", input.userId)
+      .select("*")
+      .single();
+    if (error) {
+      if (error.code === "23505") throw new Error("That username is already taken");
+      throw new Error(error.message);
+    }
+    return data as MemberRow;
+  }
+
+  await assertUsernameAvailable(client, username);
+  const id = `cm-${randomUUID()}`;
+  const row: Database["public"]["Tables"]["community_members"]["Insert"] = {
+    id,
+    username,
+    kind: "member",
+    full_name: fullName,
+    bio: "",
+    location: null,
+    active: false,
+    sort_order: 9999,
+    user_id: input.userId,
+    updated_at: now,
+  };
+  const { data, error } = await client.from("community_members").insert(row).select("*").single();
+  if (error) {
+    if (error.code === "23505" && error.message.includes("username")) {
+      throw new Error("That username is already taken");
+    }
+    if (error.code === "23505" && error.message.includes("user_id")) {
+      throw new Error("This account is already linked to a member profile");
+    }
+    throw new Error(error.message);
+  }
+  return data as MemberRow;
 }
 
 async function findAuthUserByEmail(client: ServiceClient, email: string) {
@@ -579,7 +644,7 @@ export async function certifyDistinctionApplication(applicationId: string): Prom
     throw new Error("Service role is required to certify applications");
   }
 
-  const app = await getApplication(applicationId);
+  const app = await getApplication(applicationId, { service: true });
   if (!app) throw new Error("Application not found");
   if (app.status === "certified") {
     return {
@@ -667,14 +732,18 @@ export async function certifyDistinctionApplication(applicationId: string): Prom
     applicationId: app.id,
   });
 
-  const updated = await updateApplication(app.id, {
-    status: "certified",
-    certified_at: now,
-    locked_preview: false,
-    payment_status: "paid",
-    user_id: linkedUserId ?? undefined,
-    member_id: member.id,
-  });
+  const updated = await updateApplication(
+    app.id,
+    {
+      status: "certified",
+      certified_at: now,
+      locked_preview: false,
+      payment_status: "paid",
+      user_id: linkedUserId ?? undefined,
+      member_id: member.id,
+    },
+    { service: true },
+  );
   if (!updated) throw new Error("Failed to update application");
 
   return {

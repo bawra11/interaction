@@ -1,32 +1,64 @@
 import { randomUUID } from "crypto";
-import type { GalleryItem, GallerySection } from "@/lib/types";
-import { DEFAULT_MEMBER_GALLERY_SECTION } from "@/lib/types";
-import { createServiceClient } from "@/lib/supabase/admin";
+import type { GalleryItem, GallerySection, PhotoPlacement } from "@/lib/types";
+import {
+  DEFAULT_MEMBER_GALLERY_SECTION,
+  defaultPlacementsForSection,
+  sanitizePlacementsForSection,
+  withSyncedPublished,
+} from "@/lib/types";
+import { resolveDb, type DbOpts, type Sb } from "@/lib/supabase/db";
 import type { Database } from "@/lib/supabase/database.types";
 import type { MediaAllowedMime, MediaScope } from "@/lib/media/constants";
 import { publicMediaUrl } from "@/lib/media/paths";
-
-type Sb = ReturnType<typeof createServiceClient>;
 
 function titleFromFilename(name: string) {
   return name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").trim() || "Untitled";
 }
 
-export async function registerUploadedMedia(input: {
-  scope: MediaScope;
-  storagePath: string;
-  mimeType: MediaAllowedMime;
-  byteSize: number;
-  originalName: string;
-  memberId?: string | null;
-  uploadedBy?: string | null;
-  title?: string;
-  caption?: string;
-  imageType?: GalleryItem["type"];
-  published?: boolean;
-  author?: string;
-}) {
-  const client = createServiceClient();
+function resolvePlacements(
+  section: GallerySection,
+  input: { placements?: PhotoPlacement[]; published?: boolean },
+): PhotoPlacement[] {
+  if (input.placements !== undefined) {
+    return sanitizePlacementsForSection(section, input.placements);
+  }
+  // Explicit published:true → all allowed surfaces for that section.
+  if (input.published === true) {
+    return sanitizePlacementsForSection(section, placementsForPublished(section));
+  }
+  // Explicit published:false → draft nowhere.
+  if (input.published === false) return [];
+  // Omitted → product defaults (member: profile+gallery; BTS: empty).
+  return defaultPlacementsForSection(section);
+}
+
+function placementsForPublished(section: GallerySection): PhotoPlacement[] {
+  if (section === "behind_the_scenes") return ["behind_the_scenes", "hero"];
+  if (section === "hero") return ["hero"];
+  return ["profile", "gallery", "hero"];
+}
+
+export async function registerUploadedMedia(
+  input: {
+    scope: MediaScope;
+    storagePath: string;
+    mimeType: MediaAllowedMime;
+    byteSize: number;
+    originalName: string;
+    memberId?: string | null;
+    uploadedBy?: string | null;
+    title?: string;
+    caption?: string;
+    imageType?: GalleryItem["type"];
+    published?: boolean;
+    placements?: PhotoPlacement[];
+    author?: string;
+  },
+  opts?: DbOpts,
+) {
+  // Prefer caller session (RLS owner/admin). Service only when explicitly requested
+  // (e.g. admin writing another member's folder when session policies are insufficient).
+  const client = await resolveDb(opts);
   const publicUrl = publicMediaUrl(input.storagePath);
   const title = input.title?.trim() || titleFromFilename(input.originalName);
 
@@ -59,6 +91,7 @@ async function registerMemberMedia(
     caption?: string;
     imageType?: GalleryItem["type"];
     published?: boolean;
+    placements?: PhotoPlacement[];
     author?: string;
   },
 ) {
@@ -72,6 +105,8 @@ async function registerMemberMedia(
 
   const galleryId = `gi-${randomUUID().slice(0, 12)}`;
   const sortOrder = await nextSortOrder(client, member.id, DEFAULT_MEMBER_GALLERY_SECTION);
+  const placements = resolvePlacements(DEFAULT_MEMBER_GALLERY_SECTION, input);
+  const synced = withSyncedPublished({ placements });
   const galleryRow: Database["public"]["Tables"]["gallery_items"]["Insert"] = {
     id: galleryId,
     section: DEFAULT_MEMBER_GALLERY_SECTION,
@@ -79,7 +114,8 @@ async function registerMemberMedia(
     author: input.author?.trim() || member.full_name,
     image_url: input.publicUrl,
     type: input.imageType ?? "wide",
-    published: input.published ?? false,
+    placements: synced.placements,
+    published: synced.published,
     sort_order: sortOrder,
     caption: input.caption?.trim() || input.title,
     member_id: member.id,
@@ -123,11 +159,17 @@ async function registerBtsMedia(
     caption?: string;
     imageType?: GalleryItem["type"];
     published?: boolean;
+    placements?: PhotoPlacement[];
     author?: string;
   },
 ) {
   const galleryId = `gi-${randomUUID().slice(0, 12)}`;
   const sortOrder = await nextSortOrder(client, null, "behind_the_scenes");
+  const placements = resolvePlacements("behind_the_scenes", {
+    placements: input.placements,
+    published: input.published,
+  });
+  const synced = withSyncedPublished({ placements });
   const galleryRow: Database["public"]["Tables"]["gallery_items"]["Insert"] = {
     id: galleryId,
     section: "behind_the_scenes",
@@ -135,7 +177,8 @@ async function registerBtsMedia(
     author: input.author?.trim() || "IVAF",
     image_url: input.publicUrl,
     type: input.imageType ?? "wide",
-    published: input.published ?? true,
+    placements: synced.placements,
+    published: synced.published,
     sort_order: sortOrder,
     caption: input.caption?.trim() || input.title,
     member_id: null,

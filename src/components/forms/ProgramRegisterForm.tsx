@@ -251,6 +251,7 @@ export function ProgramRegisterForm({
           </label>
           <PaymentSlipUploader
             required
+            intent="register"
             value={form.payment_slip_url || undefined}
             onChange={(url) => setForm((f) => ({ ...f, payment_slip_url: url }))}
           />

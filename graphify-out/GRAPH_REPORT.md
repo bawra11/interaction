@@ -1,16 +1,16 @@
-# Graph Report - ivaf-web  (2026-07-31)
+# Graph Report - ivaf-web  (2026-08-01)
 
 ## Corpus Check
-- 153 files · ~336,588 words
+- 171 files · ~91,245 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 830 nodes · 2046 edges · 53 communities (45 shown, 8 thin omitted)
+- 978 nodes · 2586 edges · 57 communities (49 shown, 8 thin omitted)
 - Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 14 edges (avg confidence: 0.5)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `72edc852`
+- Built from commit: `c64935a2`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -27,7 +27,7 @@
 - content-store.ts
 - Local setup (Mac / explorex)
 - eslint.config.mjs
-- ContentEntityForms.tsx
+- Photo.tsx
 - next.config.ts
 - postcss.config.mjs
 - bootstrap-mac.sh
@@ -42,59 +42,59 @@
 - ContentModalsProvider.tsx
 - MySubmissionsPanel.tsx
 - useAuth
-- applications/page.tsx
-- MemberDetail.tsx
-- createServiceClient
-- resolveCanonicalDistinctionId
+- PAGE_COPY
+- Navbar.tsx
+- Navbar.tsx
+- PAGE_COPY
 - useFormModals
 - package.json
-- registrations/route.ts
+- app/layout.tsx
 - verify-offline-payment.mjs
-- eslint-config-next
-- eslint-config-next
-- GalleryItem
+- typescript
+- useFormModals
+- migrate-images-to-storage.mjs
 - database.types.ts
+- slip/route.ts
+- GalleryLightbox.tsx
+- @types/node
+- PhotoPlacementsControl.tsx
 
 ## God Nodes (most connected - your core abstractions)
-1. `useAuth()` - 33 edges
-2. `createServiceClient()` - 33 edges
-3. `isServiceRoleConfigured()` - 26 edges
-4. `normalizeMemberUsername()` - 21 edges
-5. `useFormModals()` - 20 edges
-6. `listContentMembers()` - 19 edges
-7. `requireAdmin()` - 18 edges
-8. `Photo()` - 17 edges
-9. `db()` - 17 edges
-10. `PAGE_COPY` - 16 edges
+1. `useAuth()` - 37 edges
+2. `isServiceRoleConfigured()` - 36 edges
+3. `createServiceClient()` - 34 edges
+4. `Sb` - 34 edges
+5. `listContentMembers()` - 24 edges
+6. `withSyncedPublished()` - 24 edges
+7. `normalizeMemberUsername()` - 24 edges
+8. `isMemberOwnedSection()` - 22 edges
+9. `useFormModals()` - 20 edges
+10. `Photo()` - 20 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `AdminContentPage()` --calls--> `useAuth()`  [EXTRACTED]
-  src/app/admin/content/page.tsx → src/components/AuthProvider.tsx
-- `BehindTheScenesPage()` --calls--> `getBehindTheScenesGallery()`  [EXTRACTED]
-  src/app/behind-the-scenes/page.tsx → src/lib/content-store.ts
-- `GalleryPage()` --calls--> `getPublishedMemberGallery()`  [EXTRACTED]
-  src/app/gallery/page.tsx → src/lib/content-store.ts
 - `RootLayout()` --calls--> `getContentSite()`  [EXTRACTED]
   src/app/layout.tsx → src/lib/content-store.ts
 - `ProgramsPage()` --calls--> `listContentPrograms()`  [EXTRACTED]
   src/app/programs/page.tsx → src/lib/content-store.ts
+- `MemberCoverPicker()` --calls--> `isMemberOwnedSection()`  [EXTRACTED]
+  src/components/forms/ContentEntityForms.tsx → src/lib/types.ts
+- `AdminApplicationsPage()` --calls--> `canUseAdminSubmissionControls()`  [EXTRACTED]
+  src/app/admin/applications/page.tsx → src/lib/submission-acl.ts
+- `AdminContentPage()` --calls--> `useAuth()`  [EXTRACTED]
+  src/app/admin/content/page.tsx → src/components/AuthProvider.tsx
 
 ## Import Cycles
 - None detected.
 
-## Communities (53 total, 8 thin omitted)
+## Communities (57 total, 8 thin omitted)
 
 ### Community 0 - "ProgramDetail.tsx"
 Cohesion: 0.22
 Nodes (14): CampDetailPage(), generateStaticParams(), CourseDetailPage(), generateStaticParams(), EventDetailPage(), generateStaticParams(), generateStaticParams(), SessionDetailPage() (+6 more)
 
-### Community 1 - "store.ts"
-Cohesion: 0.08
-Nodes (57): DELETE(), deleteSchema, errorResponse(), GET(), PATCH(), patchSchema, POST(), schema (+49 more)
-
 ### Community 2 - "Photo.tsx"
 Cohesion: 0.13
-Nodes (15): AboutEntityForm(), CommonProps, DistinctionTypeEntityForm(), entityResetKey(), FaqEntityForm(), GalleryItemEntityForm(), ProgramEntityForm(), SiteEntityForm() (+7 more)
+Nodes (12): AboutEntityForm(), CommonProps, DistinctionTypeEntityForm(), entityResetKey(), FaqEntityForm(), GalleryItemEntityForm(), MemberCoverPicker(), ProgramEntityForm() (+4 more)
 
 ### Community 3 - "compilerOptions"
 Cohesion: 0.07
@@ -109,44 +109,44 @@ Cohesion: 0.10
 Nodes (21): date-fns, idb, lucide-react, next, dependencies, date-fns, idb, lucide-react (+13 more)
 
 ### Community 6 - "coerceDistinctionTags"
-Cohesion: 0.21
-Nodes (22): adminCancelVerify(), adminMarkPaid(), assert(), clickElement(), fillByLabel(), findRegistrationCard(), GUEST, main() (+14 more)
+Cohesion: 0.17
+Nodes (39): assert(), chromeOptions(), clickElement(), findArticleByText(), OK_PNG, openLogin(), passwordGrant(), setInputValue() (+31 more)
 
 ### Community 7 - "MembersDirectory.tsx"
 Cohesion: 0.14
 Nodes (16): about, AWARD_IDS, deleteIn(), distinctionTypes, faqs, gallery, headers, insert() (+8 more)
 
 ### Community 8 - "AuthProvider.tsx"
-Cohesion: 0.21
-Nodes (11): AdminContentPage(), ContentAdminBody(), Tab, TABS, GalleriesAdminBody(), MembersAdminBody(), useContentModals(), ContentViewMode (+3 more)
+Cohesion: 0.15
+Nodes (16): ContentAdminBody(), Tab, TABS, GalleriesAdminBody(), MembersAdminBody(), useContentModals(), OwnMemberCard(), DistinguishedGrid() (+8 more)
 
 ### Community 9 - "content-store.ts"
-Cohesion: 0.06
-Nodes (73): authErrorResponse(), DELETE(), deleteSchema, GET(), HEAD(), parseCollection(), POST(), PUT() (+65 more)
+Cohesion: 0.07
+Nodes (69): authErrorResponse(), DELETE(), deleteSchema, GET(), HEAD(), parseCollection(), POST(), PUT() (+61 more)
 
 ### Community 10 - "Local setup (Mac / explorex)"
-Cohesion: 0.07
-Nodes (28): Admin CMS (`/admin`), Auth & roles, Core product flows, Distinction application, Distinctions / Services, Explicit non-goals (current), Gallery & members, Implementation status notes (+20 more)
+Cohesion: 0.04
+Nodes (45): Admin CMS (`/admin`), Auth & roles, Core product flows, Distinction application, Distinctions / Services, Explicit non-goals (current), Gallery & members, Implementation status notes (+37 more)
 
 ### Community 11 - "eslint.config.mjs"
 Cohesion: 0.40
 Nodes (4): compat, __dirname, eslintConfig, __filename
 
-### Community 12 - "ContentEntityForms.tsx"
-Cohesion: 0.24
-Nodes (13): Footer(), Navbar(), Direction, PageTransition(), getNavIndex(), isGalleryPath(), isMembersPath(), isNavActive() (+5 more)
+### Community 12 - "Photo.tsx"
+Cohesion: 0.18
+Nodes (12): BehindTheScenesPage(), GalleryPage(), DistinguishedMemberDetail(), GalleryGrid(), GalleryGridItem, GalleryGridProps, IMAGES, ImageToken (+4 more)
 
 ### Community 21 - "index.ts"
-Cohesion: 0.05
-Nodes (41): BehindTheScenesPage(), OpenApplyModal(), DistinctionsPage(), DistinguishedPage(), GalleryPage(), OpenLoginModal(), ProgramsPage(), RegisterPage() (+33 more)
+Cohesion: 0.08
+Nodes (35): allowGuestUpload(), clientKey(), guestUploadHits, POST(), prepareSchema, GET(), safeNextPath(), MediaUploader() (+27 more)
 
 ### Community 25 - "types.ts"
-Cohesion: 0.11
-Nodes (19): coerceDistinctionTags(), collectDistinctionTagSuggestions(), distinctionTagLabel(), EVENT_CATEGORIES, EventCategory, MediaScope, MEMBER_OWNED_SECTIONS, MemberDistinctionLegacy (+11 more)
+Cohesion: 0.08
+Nodes (21): BTS_PHOTO_PLACEMENTS, EVENT_CATEGORIES, EventCategory, MediaScope, MEMBER_KINDS, MEMBER_OWNED_SECTIONS, MEMBER_PHOTO_PLACEMENTS, MemberDistinctionLegacy (+13 more)
 
 ### Community 30 - "seed.ts"
-Cohesion: 0.08
-Nodes (24): ABOUT_ACCORDION, BTS_GALLERY, COMMUNITY_MEMBERS, DEMO_ADMIN, DEMO_VERIFIED_APPLICATIONS, DISTINCTION_TYPES, FAQS, getCommunityMember() (+16 more)
+Cohesion: 0.07
+Nodes (28): PortfolioMarquee(), ABOUT_ACCORDION, BTS_GALLERY, COMMUNITY_MEMBERS, defaultPlacements(), DEMO_ADMIN, DEMO_VERIFIED_APPLICATIONS, DISTINCTION_TYPES (+20 more)
 
 ### Community 32 - "dev-https.mjs"
 Cohesion: 0.22
@@ -161,72 +161,92 @@ Cohesion: 0.43
 Nodes (7): assert(), BIG_JPG, main(), OK_PNG, openLogin(), signIn(), waitCatalogReady()
 
 ### Community 36 - "MySubmissionsPanel.tsx"
-Cohesion: 0.60
-Nodes (3): deriveGalleryItemFromMember(), isMemberOwnedSection(), isPublicMemberPhoto()
+Cohesion: 0.48
+Nodes (5): deriveGalleryItemFromMember(), hasPlacement(), isMemberOwnedSection(), isPublicMemberPhoto(), isVisibleOn()
 
 ### Community 37 - "useAuth"
-Cohesion: 0.13
-Nodes (15): scripts, build, dev, dev:clean, dev:https, dev:lan, dev:webpack, lint (+7 more)
+Cohesion: 0.12
+Nodes (17): scripts, build, dev, dev:clean, dev:https, dev:lan, dev:webpack, lint (+9 more)
 
-### Community 38 - "applications/page.tsx"
-Cohesion: 0.06
-Nodes (65): AdminRegistration, AdminRegistrationsPage(), paymentStep(), STATUS_FLOW, authErrorResponse(), createDraftSchema, emptyableHttpsUrl, GET() (+57 more)
-
-### Community 39 - "MemberDetail.tsx"
-Cohesion: 0.27
-Nodes (10): blankAbout(), blankDistinction(), blankFaq(), blankGallery(), blankMember(), blankProgram(), ContentModalsContext, ContentModalsProvider() (+2 more)
-
-### Community 41 - "createServiceClient"
-Cohesion: 0.39
-Nodes (6): DistinctionTags(), DistinctionTagsInput(), tagMatchesQuery(), MembersGrid(), CommunityMember, isCanonicalDistinctionTag()
-
-### Community 42 - "resolveCanonicalDistinctionId"
+### Community 38 - "PAGE_COPY"
 Cohesion: 0.29
-Nodes (5): AdminMember, STATUS_FILTERS, CanonicalDistinctionId, USER_ROLE_LABELS, UserRole
+Nodes (11): CatalogApi, CatalogContext, CatalogProvider(), CatalogStatus, fetchCatalog(), CatalogDb, CatalogSnapshot, clearCatalogSnapshot() (+3 more)
+
+### Community 39 - "Navbar.tsx"
+Cohesion: 0.15
+Nodes (12): OpenApplyModal(), OpenLoginModal(), RegisterPage(), FormModalsApi, FormModalsContext, ModalState, useFormModals(), ProgramRow() (+4 more)
+
+### Community 41 - "Navbar.tsx"
+Cohesion: 0.28
+Nodes (12): Navbar(), Direction, PageTransition(), getNavIndex(), isGalleryPath(), isMembersPath(), isNavActive(), isProgramsPath() (+4 more)
+
+### Community 42 - "PAGE_COPY"
+Cohesion: 0.33
+Nodes (7): ProgramsPage(), EventCard(), ExhibitionsListSection(), CoursesListSection(), SessionsListSection(), ToursListSection(), PAGE_COPY
 
 ### Community 44 - "package.json"
 Cohesion: 0.33
 Nodes (5): engines, node, name, private, version
 
-### Community 45 - "registrations/route.ts"
-Cohesion: 0.06
-Nodes (48): AdminApplication, AdminApplicationsPage(), ApplicationEditDraft, AdminLayout(), adminLinks, ClaimAccountPage(), DashboardLayout(), inter (+40 more)
+### Community 45 - "app/layout.tsx"
+Cohesion: 0.27
+Nodes (7): inter, metadata, RootLayout(), Footer(), FormModalsProvider(), Shell(), SiteInfo
 
 ### Community 46 - "verify-offline-payment.mjs"
-Cohesion: 0.60
-Nodes (4): createOfflinePaymentSubmission(), isHttpsUrl(), verified, verifyOfflinePayment()
+Cohesion: 0.47
+Nodes (5): createOfflinePaymentSubmission(), isHttpsUrl(), reapplyVerified, verified, verifyOfflinePayment()
 
-### Community 47 - "eslint-config-next"
-Cohesion: 0.29
-Nodes (11): CatalogApi, CatalogContext, CatalogProvider(), CatalogStatus, fetchCatalog(), CatalogDb, CatalogSnapshot, clearCatalogSnapshot() (+3 more)
+### Community 47 - "typescript"
+Cohesion: 0.12
+Nodes (19): AdminMember, STATUS_FILTERS, useOptionalCatalog(), DashboardProfilePanel(), DistinctionBadgeIcon(), DistinctionBadgeIconInner(), distinctionIconUrl(), DistinctionTagsInput() (+11 more)
 
-### Community 49 - "GalleryItem"
-Cohesion: 0.22
-Nodes (7): AboutAccordion(), ContentModalsApi, FAQList(), GalleryFormScope, AboutAccordionItem, FaqItem, GalleryItem
+### Community 48 - "useFormModals"
+Cohesion: 0.06
+Nodes (84): DELETE(), deleteSchema, errorResponse(), GET(), PATCH(), patchSchema, looksLikeEmail(), POST() (+76 more)
+
+### Community 49 - "migrate-images-to-storage.mjs"
+Cohesion: 0.11
+Nodes (11): args, dryRun, files, headers, MIME, missingPaths, pathMap, srcDir (+3 more)
 
 ### Community 50 - "database.types.ts"
+Cohesion: 0.08
+Nodes (37): AdminApplication, AdminApplicationsPage(), ApplicationEditDraft, AdminContentPage(), AdminLayout(), adminLinks, ClaimAccountPage(), ResetPasswordPage() (+29 more)
+
+### Community 53 - "slip/route.ts"
 Cohesion: 0.14
-Nodes (24): completeSchema, errorResponse(), POST(), prepareSchema, POST(), prepareSchema, MEDIA_ALLOWED_MIME, MEDIA_EXT_BY_MIME (+16 more)
+Nodes (19): blankAbout(), blankDistinction(), blankFaq(), blankGallery(), blankMember(), blankProgram(), ContentModalsApi, ContentModalsContext (+11 more)
+
+### Community 54 - "GalleryLightbox.tsx"
+Cohesion: 0.32
+Nodes (6): GalleryLightbox(), GalleryLightboxItem, GalleryLightboxProps, HeroPhotoGrid(), PhotoCredit, usePrefersReducedMotion()
+
+### Community 56 - "@types/node"
+Cohesion: 0.06
+Nodes (77): AdminRegistration, AdminRegistrationsPage(), paymentStep(), STATUS_FLOW, authErrorResponse(), createDraftSchema, emptyableHttpsUrl, GET() (+69 more)
+
+### Community 62 - "PhotoPlacementsControl.tsx"
+Cohesion: 0.21
+Nodes (15): errorResponse(), photoSchema, PUT(), persistOwnerPhoto(), persistGalleryItem(), PhotoPlacementsControl(), galleryRow(), GallerySection (+7 more)
 
 ## Knowledge Gaps
-- **217 isolated node(s):** `__filename`, `__dirname`, `compat`, `eslintConfig`, `nextConfig` (+212 more)
+- **257 isolated node(s):** `__filename`, `__dirname`, `compat`, `eslintConfig`, `nextConfig` (+252 more)
   These have ≤1 connection - possible missing edges or undocumented components.
 - **8 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `useAuth()` connect `registrations/route.ts` to `store.ts`, `Photo.tsx`, `applications/page.tsx`, `AuthProvider.tsx`, `content-store.ts`, `resolveCanonicalDistinctionId`, `ContentEntityForms.tsx`?**
+- **Why does `useAuth()` connect `database.types.ts` to `Photo.tsx`, `AuthProvider.tsx`, `Navbar.tsx`, `typescript`, `useFormModals`, `@types/node`?**
   _High betweenness centrality (0.015) - this node is a cross-community bridge._
-- **Why does `createServiceClient()` connect `store.ts` to `content-store.ts`, `database.types.ts`, `applications/page.tsx`?**
-  _High betweenness centrality (0.012) - this node is a cross-community bridge._
-- **Why does `Program` connect `index.ts` to `ProgramDetail.tsx`, `Photo.tsx`, `MemberDetail.tsx`, `AuthProvider.tsx`, `content-store.ts`, `registrations/route.ts`, `eslint-config-next`, `GalleryItem`, `types.ts`, `seed.ts`?**
-  _High betweenness centrality (0.009) - this node is a cross-community bridge._
+- **Why does `withSyncedPublished()` connect `PhotoPlacementsControl.tsx` to `Photo.tsx`, `AuthProvider.tsx`, `content-store.ts`, `typescript`, `slip/route.ts`, `index.ts`, `types.ts`, `seed.ts`?**
+  _High betweenness centrality (0.010) - this node is a cross-community bridge._
+- **Why does `Sb` connect `@types/node` to `useFormModals`, `content-store.ts`, `index.ts`?**
+  _High betweenness centrality (0.007) - this node is a cross-community bridge._
 - **What connects `__filename`, `__dirname`, `compat` to the rest of the system?**
-  _217 weakly-connected nodes found - possible documentation gaps or missing edges._
-- **Should `store.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.0824016563146998 - nodes in this community are weakly interconnected._
+  _257 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Photo.tsx` be split into smaller, more focused modules?**
-  _Cohesion score 0.1341991341991342 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.12987012987012986 - nodes in this community are weakly interconnected._
 - **Should `compilerOptions` be split into smaller, more focused modules?**
   _Cohesion score 0.07407407407407407 - nodes in this community are weakly interconnected._
+- **Should `devDependencies` be split into smaller, more focused modules?**
+  _Cohesion score 0.08695652173913043 - nodes in this community are weakly interconnected._

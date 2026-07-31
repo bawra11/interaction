@@ -33,9 +33,9 @@ export const PAGE_COPY = {
     body: "We offer specialized photography distinction pathways with clear criteria, meaningful rewards, and a guided application process culminating in international payment and verification. Ongoing craft support - critiques, mentorship, reviews, and curation - lives under Programs → Sessions.",
     highlights: [
       "Portfolio Reviews",
-      "Mentorship",
       "Exhibition Curation",
-      "Monthly Critique",
+      "Archival Printing",
+      "Mentorship Programs",
     ] as const,
     photographedByLabel: "Photographed by",
     photographedByName: "Sunita Aich",
@@ -117,8 +117,6 @@ export const PAGE_COPY = {
     eyebrow: "Portfolio",
     title: "Explore Our Photography Work",
     body: "Photographs from distinguished and community members.",
-    behindTheScenesLink: "Behind the Scenes",
-    membersLink: "Members",
   },
 
   members: {

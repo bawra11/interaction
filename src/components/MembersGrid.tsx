@@ -35,10 +35,19 @@ export function MembersGrid({
                     className="absolute inset-0 h-full w-full transition-transform duration-700 group-hover:scale-[1.03]"
                   />
                 ) : null}
+                {tags.length > 0 ? (
+                  <div className="pointer-events-none absolute inset-0 z-10 flex items-end justify-end bg-gradient-to-tl from-black/65 via-black/25 to-transparent to-55% pb-1.5 pr-3 pl-10 pt-16">
+                    <DistinctionTags
+                      tags={tags}
+                      className="pointer-events-auto justify-end gap-2 drop-shadow-md"
+                      badgeClassName="h-8 w-8"
+                      otherClassName="h-8 w-8"
+                    />
+                  </div>
+                ) : null}
               </div>
               <div className="flex flex-1 flex-col px-6 pb-6 pt-5 border-t border-zinc-800/80">
                 <h3 className="text-2xl md:text-3xl font-bold text-white">{member.full_name}</h3>
-                <DistinctionTags tags={tags.length ? tags : ["Member"]} className="mt-3" />
                 {member.bio && (
                   <p className="text-zinc-400 text-sm mt-2 line-clamp-2">{member.bio}</p>
                 )}

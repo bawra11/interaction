@@ -14,9 +14,17 @@ type Props = {
   onChange: (publicUrl: string) => void;
   required?: boolean;
   className?: string;
+  /** Guest upload gate — signed URL only for apply|register when signed out. */
+  intent?: "apply" | "register";
 };
 
-export function PaymentSlipUploader({ value, onChange, required, className }: Props) {
+export function PaymentSlipUploader({
+  value,
+  onChange,
+  required,
+  className,
+  intent = "apply",
+}: Props) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -38,6 +46,7 @@ export function PaymentSlipUploader({ value, onChange, required, className }: Pr
           mimeType: file.type,
           byteSize: file.size,
           originalName: file.name,
+          intent,
         }),
       });
       const prepareJson = await prepareRes.json();
@@ -45,12 +54,23 @@ export function PaymentSlipUploader({ value, onChange, required, className }: Pr
 
       const supabase = createClient();
       if (!supabase) throw new Error("Supabase is not configured");
-      const { error: uploadError } = await supabase.storage
-        .from(MEDIA_BUCKET)
-        .uploadToSignedUrl(prepareJson.path, prepareJson.token, file, {
-          contentType: file.type,
-        });
-      if (uploadError) throw new Error(uploadError.message);
+
+      if (prepareJson.mode === "authenticated") {
+        const { error: uploadError } = await supabase.storage
+          .from(MEDIA_BUCKET)
+          .upload(prepareJson.storagePath as string, file, {
+            contentType: file.type,
+            upsert: false,
+          });
+        if (uploadError) throw new Error(uploadError.message);
+      } else {
+        const { error: uploadError } = await supabase.storage
+          .from(MEDIA_BUCKET)
+          .uploadToSignedUrl(prepareJson.path, prepareJson.token, file, {
+            contentType: file.type,
+          });
+        if (uploadError) throw new Error(uploadError.message);
+      }
 
       onChange(prepareJson.publicUrl as string);
     } catch (err) {

@@ -46,6 +46,22 @@ export const CANONICAL_DISTINCTION_LABELS: Record<CanonicalDistinctionId, string
   "dt-hon-ivaf": "Hon.IVAF",
 };
 
+/** Short descriptions for badge hover tooltips (catalog overrides when loaded). */
+export const CANONICAL_DISTINCTION_DESCRIPTIONS: Record<CanonicalDistinctionId, string> = {
+  "dt-aivf": "Associate of the Indian Visual Arts Foundation.",
+  "dt-fivf": "Fellow of the Indian Visual Arts Foundation.",
+  "dt-mivf": "Master of the Indian Visual Arts Foundation.",
+  "dt-hon-ivaf": "Honorary distinction of the Indian Visual Arts Foundation.",
+};
+
+/** Storage object basenames for canonical badge icons (gallery/legacy/{file}.png). */
+export const CANONICAL_DISTINCTION_ICON_FILES: Record<CanonicalDistinctionId, string> = {
+  "dt-aivf": "AIVF",
+  "dt-fivf": "FIVF",
+  "dt-mivf": "MIVF",
+  "dt-hon-ivaf": "HIVF",
+};
+
 export type PaymentStatus = "pending" | "paid" | "failed" | "skipped" | "refunded";
 export interface OfflinePaymentDetails {
   /** Applicant-provided HTTPS image/share link. */
@@ -61,14 +77,100 @@ export interface OfflinePaymentDetails {
   payment_verified_by?: string;
 }
 /** Lifecycle of a distinction application (not the catalog type). */
-export type ApplicationStatus = "draft" | "applied" | "paid" | "certified";
+export type ApplicationStatus =
+  | "draft"
+  | "applied"
+  | "processed"
+  | "certified"
+  | "rejected";
 export type RegistrationStatus = "pending" | "confirmed" | "cancelled";
+
+/** Open (non-awarded) statuses that block a second apply for the same pathway. */
+export const OPEN_APPLICATION_STATUSES: ApplicationStatus[] = [
+  "draft",
+  "applied",
+  "processed",
+  "rejected",
+];
 
 /** Gallery sections owned by a member (votes + inherited member_kind). */
 export type MemberOwnedGallerySection = "members" | "portfolio";
 /** Org photos - no member owner, no votes. */
 export type OrgGallerySection = "behind_the_scenes" | "hero";
 export type GallerySection = MemberOwnedGallerySection | OrgGallerySection;
+
+/** Public surfaces a photo may appear on (independent of storage `section`). */
+export type PhotoPlacement = "profile" | "gallery" | "behind_the_scenes" | "hero";
+
+export const PHOTO_PLACEMENTS: PhotoPlacement[] = [
+  "profile",
+  "gallery",
+  "behind_the_scenes",
+  "hero",
+];
+
+export const PHOTO_PLACEMENT_LABELS: Record<PhotoPlacement, string> = {
+  profile: "Profile",
+  gallery: "Gallery",
+  behind_the_scenes: "Behind the Scenes",
+  hero: "Hero",
+};
+
+export const MEMBER_PHOTO_PLACEMENTS: PhotoPlacement[] = ["profile", "gallery", "hero"];
+export const BTS_PHOTO_PLACEMENTS: PhotoPlacement[] = ["behind_the_scenes", "hero"];
+
+export function isPhotoPlacement(value: string): value is PhotoPlacement {
+  return (PHOTO_PLACEMENTS as string[]).includes(value);
+}
+
+export function normalizePlacements(values: unknown): PhotoPlacement[] {
+  if (!Array.isArray(values)) return [];
+  const out: PhotoPlacement[] = [];
+  for (const value of values) {
+    if (typeof value !== "string" || !isPhotoPlacement(value)) continue;
+    if (!out.includes(value)) out.push(value);
+  }
+  return out;
+}
+
+/** Allowed placement options for a gallery storage section. */
+export function placementsForSection(section: GallerySection): PhotoPlacement[] {
+  if (section === "behind_the_scenes") return [...BTS_PHOTO_PLACEMENTS];
+  if (section === "hero") return ["hero"];
+  return [...MEMBER_PHOTO_PLACEMENTS];
+}
+
+/**
+ * Defaults for newly created photos (upload or admin “new” form).
+ * Member portfolio → Profile + Gallery; BTS → nowhere (draft).
+ */
+export function defaultPlacementsForSection(section: GallerySection): PhotoPlacement[] {
+  if (section === "behind_the_scenes") return [];
+  if (section === "hero") return ["hero"];
+  return ["profile", "gallery"];
+}
+
+export function sanitizePlacementsForSection(
+  section: GallerySection,
+  values: unknown,
+): PhotoPlacement[] {
+  const allowed = new Set(placementsForSection(section));
+  return normalizePlacements(values).filter((p) => allowed.has(p));
+}
+
+export function withSyncedPublished<T extends { placements?: PhotoPlacement[]; published?: boolean }>(
+  item: T,
+): T & { placements: PhotoPlacement[]; published: boolean } {
+  const placements = normalizePlacements(item.placements);
+  return { ...item, placements, published: placements.length > 0 };
+}
+
+export function hasPlacement(
+  item: Pick<GalleryItem, "placements">,
+  placement: PhotoPlacement,
+): boolean {
+  return (item.placements ?? []).includes(placement);
+}
 
 export interface Profile {
   id: string;
@@ -85,6 +187,8 @@ export interface MemberTestimonial {
   id: string;
   from_member_id: string;
   quote: string;
+  /** When false, hidden from the public portfolio. Defaults to shown. */
+  visible?: boolean;
 }
 
 export interface CommunityMember {
@@ -238,6 +342,8 @@ export interface DistinctionType {
   description: string;
   /** Application fee / price value (USD). */
   fee_usd: number;
+  /** Subsidised fee after rejection before reapply (USD). */
+  reapply_fee_usd: number;
   /** Basic format / portfolio requirements summary. */
   format: string;
   /** Certificate artwork / template asset. */
@@ -268,7 +374,7 @@ export interface DistinctionApplication extends OfflinePaymentDetails {
   certificate_file_url?: string;
   /** Aggregated from application_images rows. */
   image_urls: string[];
-  /** draft → applied → paid → certified */
+  /** draft → applied → processed → certified | rejected (reapply → draft → processed) */
   status: ApplicationStatus;
   payment_status: PaymentStatus;
   locked_preview: boolean;
@@ -279,16 +385,24 @@ export interface DistinctionApplication extends OfflinePaymentDetails {
 export const APPLICATION_STATUS_LABELS: Record<ApplicationStatus, string> = {
   draft: "Draft",
   applied: "Applied",
-  paid: "Paid",
+  processed: "Processed",
   certified: "Awarded",
+  rejected: "Rejected",
 };
 
 export const APPLICATION_STATUSES: ApplicationStatus[] = [
   "draft",
   "applied",
-  "paid",
+  "processed",
   "certified",
+  "rejected",
 ];
+
+export const REGISTRATION_STATUS_LABELS: Record<RegistrationStatus, string> = {
+  pending: "Pending",
+  confirmed: "Confirmed",
+  cancelled: "Cancelled",
+};
 
 /** Learn: course | session · Events: camp (tours/walks) | event (+ category) */
 export type ProgramKind = "course" | "session" | "event" | "camp";
@@ -341,7 +455,13 @@ export interface GalleryItem {
   author: string;
   image_url: string;
   type: "wide" | "portrait" | "square";
+  /**
+   * Derived from placements (true when placements is non-empty).
+   * Prefer reading/writing `placements` in new code.
+   */
   published: boolean;
+  /** Public surfaces where this photo may appear. Empty = admin-only draft. */
+  placements: PhotoPlacement[];
   sort_order: number;
   caption?: string;
   /** Set for member-owned sections; drives author + derived member_kind */
@@ -508,17 +628,35 @@ export function deriveGalleryItemFromMember(
   };
 }
 
-/** Public member-owned photo: published, linked, and the member is active. */
+/** Public member-owned photo on a specific surface: placement + linked + active member. */
+export function isVisibleOn(
+  item: Pick<GalleryItem, "placements" | "published" | "member_id" | "section">,
+  placement: PhotoPlacement,
+  member?: Pick<CommunityMember, "active"> | null,
+): boolean {
+  if (!hasPlacement(item, placement)) return false;
+
+  if (placement === "behind_the_scenes") {
+    return item.section === "behind_the_scenes";
+  }
+
+  if (placement === "hero") {
+    if (item.section === "behind_the_scenes") return true;
+    if (!isMemberOwnedSection(item.section)) return item.section === "hero";
+    return Boolean(item.member_id && member?.active);
+  }
+
+  // profile / gallery — member-owned only
+  if (!isMemberOwnedSection(item.section) || !item.member_id) return false;
+  return Boolean(member?.active);
+}
+
+/** @deprecated Prefer isVisibleOn(item, "gallery", member) */
 export function isPublicMemberPhoto(
   item: GalleryItem,
   member?: Pick<CommunityMember, "active"> | null,
 ): boolean {
-  return Boolean(
-    item.published &&
-      item.member_id &&
-      isMemberOwnedSection(item.section) &&
-      member?.active,
-  );
+  return isVisibleOn(item, "gallery", member);
 }
 
 export function isPublicMember(member: CommunityMember): boolean {
@@ -543,6 +681,7 @@ export function resolveCanonicalDistinctionId(raw: string): CanonicalDistinction
     value === "dt-hon-ivaf" ||
     value === "hon.ivaf" ||
     value === "hon ivaf" ||
+    value === "hivf" ||
     value === "honorary"
   ) {
     return "dt-hon-ivaf";

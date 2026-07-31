@@ -1,7 +1,7 @@
 import type { CommunityMember, Profile, UserRole } from "@/lib/types";
 import { hasMinimumRole } from "@/lib/types";
 import { createClient } from "@/lib/supabase/server";
-import { createServiceClient, isServiceRoleConfigured } from "@/lib/supabase/admin";
+import { getRequestDb, requireServiceDb } from "@/lib/supabase/db";
 
 export class AuthError extends Error {
   status: number;
@@ -89,17 +89,12 @@ export async function requireLinkedMember(
   };
 }
 
-/** Prefer user session; fall back to service role for public SSR reads. */
+/** Session → anon for normal reads/writes (honors RLS). */
 export async function getDbClient() {
-  const supabase = await createClient();
-  if (supabase) return supabase;
-  if (isServiceRoleConfigured()) return createServiceClient();
-  throw new Error(
-    "Supabase is not configured. Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY.",
-  );
+  return getRequestDb();
 }
 
-/** Always use service role for trusted server mutations (webhooks, payment confirm). */
+/** Explicit service role for privileged server mutations only. */
 export function getServiceDb() {
-  return createServiceClient();
+  return requireServiceDb();
 }

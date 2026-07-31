@@ -4,7 +4,7 @@ import type { NextRequest } from "next/server";
 import type { Database } from "@/lib/supabase/database.types";
 
 function safeNextPath(value: string | null) {
-  if (!value || !value.startsWith("/") || value.startsWith("//")) return "/dashboard";
+  if (!value || !value.startsWith("/") || value.startsWith("//")) return "/";
   return value;
 }
 

@@ -54,7 +54,7 @@ export function canViewRegistration(
 }
 
 /**
- * Members: status-only once past draft (Applied / Paid / Awarded) — no field or status edits.
+ * Members: edit application fields only in draft.
  * Admins: full mutate access at every status.
  */
 export function canMutateApplication(
@@ -63,6 +63,25 @@ export function canMutateApplication(
 ): boolean {
   if (isAdminRole(role)) return true;
   return status === "draft";
+}
+
+/** Members may only change payment slip fields while rejected. */
+export function canUploadReapplySlip(
+  status: ApplicationStatus,
+  role: UserRole | null | undefined,
+): boolean {
+  if (isAdminRole(role)) return true;
+  return status === "rejected";
+}
+
+/** Member presses Reapply from draft after reapply fee was verified. */
+export function canMemberReapply(
+  status: ApplicationStatus,
+  paymentStatus: string,
+  role: UserRole | null | undefined,
+): boolean {
+  if (isAdminRole(role)) return false;
+  return status === "draft" && paymentStatus === "paid";
 }
 
 /**
@@ -86,6 +105,9 @@ export function applicationMutateBlockedReason(
   role: UserRole | null | undefined,
 ): string | null {
   if (canMutateApplication(status, role)) return null;
+  if (status === "rejected") {
+    return "Application rejected — upload a reapply payment slip or start reapply when the fee is zero.";
+  }
   return "Applications cannot be edited after they reach Applied. Contact IVAF if you need a change.";
 }
 

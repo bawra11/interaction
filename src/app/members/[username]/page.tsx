@@ -5,7 +5,6 @@ import {
   getMemberPhotos,
   listContentMembers,
 } from "@/lib/content-store";
-import { createClient } from "@/lib/supabase/server";
 
 export async function generateStaticParams() {
   try {
@@ -25,32 +24,15 @@ export default async function MemberProfilePage({
   const member = await getCommunityMember(username);
   if (!member) notFound();
 
-  const photos = await getMemberPhotos(member.id);
+  const photos = (await getMemberPhotos(member.id)).filter((item) =>
+    (item.placements ?? []).includes("profile"),
+  );
   const allMembers = await listContentMembers();
   const memberNames = Object.fromEntries(allMembers.map((m) => [m.id, m.full_name]));
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = supabase ? await supabase.auth.getUser() : { data: { user: null } };
-  let canEditUsername = false;
-  if (supabase && user) {
-    const { data: ownedMember } = await supabase
-      .from("community_members")
-      .select("id")
-      .eq("user_id", user.id)
-      .maybeSingle();
-    canEditUsername = (ownedMember as { id: string } | null)?.id === member.id;
-  }
-
   return (
     <div className="pt-28 bg-black">
-      <MemberDetail
-        member={member}
-        photos={photos}
-        memberNames={memberNames}
-        canEditUsername={canEditUsername}
-      />
+      <MemberDetail member={member} photos={photos} memberNames={memberNames} />
     </div>
   );
 }

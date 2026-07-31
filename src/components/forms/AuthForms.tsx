@@ -97,7 +97,7 @@ function PasswordField({
 }
 
 export function LoginForm({
-  nextPath = "/dashboard",
+  nextPath = "/",
   initialError,
   onSuccess,
   onSwitchRegister,
@@ -109,11 +109,13 @@ export function LoginForm({
   onSwitchRegister?: () => void;
   navigateOnSuccess?: boolean;
 }) {
-  const { signIn, configured } = useAuth();
+  const { signIn, requestPasswordReset, configured } = useAuth();
   const router = useRouter();
-  const [email, setEmail] = useState("");
+  const [mode, setMode] = useState<"signin" | "forgot">("signin");
+  const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(initialError ?? null);
+  const [info, setInfo] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
   async function onSubmit(e: FormEvent) {
@@ -124,7 +126,22 @@ export function LoginForm({
     }
     setLoading(true);
     setError(null);
-    const res = await signIn(email, password);
+    setInfo(null);
+
+    if (mode === "forgot") {
+      const res = await requestPasswordReset(identifier);
+      setLoading(false);
+      if (res.error) {
+        setError(res.error);
+        return;
+      }
+      setInfo(
+        "If an account exists for that email or username, a reset link is on its way. Check your inbox.",
+      );
+      return;
+    }
+
+    const res = await signIn(identifier, password);
     setLoading(false);
     if (res.error) {
       setError(res.error);
@@ -132,6 +149,55 @@ export function LoginForm({
     }
     onSuccess?.();
     if (navigateOnSuccess) router.push(nextPath);
+  }
+
+  if (mode === "forgot") {
+    return (
+      <div className="space-y-5">
+        <p className="text-sm text-zinc-400">
+          Enter your account email or username and we&apos;ll send a reset link to the linked email.
+        </p>
+        <form onSubmit={onSubmit} className="space-y-4">
+          <div>
+            <label className="block text-xs uppercase tracking-widest text-zinc-500 mb-2">
+              Email or username
+            </label>
+            <input
+              value={identifier}
+              onChange={(e) => setIdentifier(e.target.value)}
+              type="text"
+              required
+              autoComplete="username"
+              className="w-full bg-black border border-zinc-800 rounded-md px-4 py-3 text-sm"
+            />
+          </div>
+          {error ? <p className="text-red-400 text-sm">{error}</p> : null}
+          {info ? <p className="text-sm text-emerald-400/90">{info}</p> : null}
+          <PendingButton
+            type="submit"
+            pending={loading}
+            pendingLabel="Sending…"
+            disabled={!configured}
+            className="w-full py-3 bg-white text-black text-sm font-bold uppercase tracking-widest rounded-md"
+          >
+            Send reset link
+          </PendingButton>
+        </form>
+        <p className="text-sm text-zinc-500 text-center">
+          <button
+            type="button"
+            onClick={() => {
+              setMode("signin");
+              setError(null);
+              setInfo(null);
+            }}
+            className="text-white underline"
+          >
+            Back to sign in
+          </button>
+        </p>
+      </div>
+    );
   }
 
   return (
@@ -144,17 +210,33 @@ export function LoginForm({
       <SocialAuthButtons nextPath={nextPath} />
       <form onSubmit={onSubmit} className="space-y-4">
         <div>
-          <label className="block text-xs uppercase tracking-widest text-zinc-500 mb-2">Email</label>
+          <label className="block text-xs uppercase tracking-widest text-zinc-500 mb-2">
+            Email or username
+          </label>
           <input
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            type="email"
+            value={identifier}
+            onChange={(e) => setIdentifier(e.target.value)}
+            type="text"
             required
-            autoComplete="email"
+            autoComplete="username"
             className="w-full bg-black border border-zinc-800 rounded-md px-4 py-3 text-sm"
           />
         </div>
         <PasswordField value={password} onChange={setPassword} />
+        <div className="flex justify-end -mt-2">
+          <button
+            type="button"
+            onClick={() => {
+              setMode("forgot");
+              setError(null);
+              setInfo(null);
+              setPassword("");
+            }}
+            className="text-xs text-zinc-400 underline hover:text-white"
+          >
+            Forgot password?
+          </button>
+        </div>
         {error && <p className="text-red-400 text-sm">{error}</p>}
         <PendingButton
           type="submit"

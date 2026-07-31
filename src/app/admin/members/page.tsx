@@ -6,14 +6,25 @@ import { Pencil, Plus, Trash2 } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
 import { ContentModalsProvider, useContentModals } from "@/components/ContentModalsProvider";
 import { PendingButton } from "@/components/PendingButton";
+import { DistinctionBadgeIcon, DistinctionTagsInput } from "@/components/DistinctionTags";
 import { Photo } from "@/components/Photo";
 import {
+  PhotoPlacementsControl,
+  persistGalleryItem,
+  placementStatusLabel,
+} from "@/components/PhotoPlacementsControl";
+import { TestimonialVisibilityList } from "@/components/TestimonialVisibilityList";
+import {
   CANONICAL_DISTINCTION_LABELS,
+  externalDistinctionLabels,
   isMemberOwnedSection,
   USER_ROLE_LABELS,
+  withSyncedPublished,
   type CanonicalDistinctionId,
   type CommunityMember,
   type GalleryItem,
+  type MemberTestimonial,
+  type PhotoPlacement,
   type UserRole,
 } from "@/lib/types";
 
@@ -34,6 +45,8 @@ type AdminMember = {
   /** Subset of held awards currently shown on public UI. */
   visible_distinction_type_ids: string[];
   distinctions: string[];
+  /** Free-text forum tags (not linked to Applications). */
+  external_distinctions: string[];
   media_folder: string | null;
 };
 
@@ -57,6 +70,9 @@ function MembersAdminBody({ refreshKey }: { refreshKey: number }) {
   const [editingUsernameId, setEditingUsernameId] = useState<string | null>(null);
   const [usernameDraft, setUsernameDraft] = useState("");
   const [emailDrafts, setEmailDrafts] = useState<Record<string, string>>({});
+  const [placementSavingId, setPlacementSavingId] = useState<string | null>(null);
+  const [coverSavingId, setCoverSavingId] = useState<string | null>(null);
+  const [testimonialSavingId, setTestimonialSavingId] = useState<string | null>(null);
 
   useEffect(() => {
     if (profile && profile.role !== "admin") router.replace("/dashboard");
@@ -119,6 +135,29 @@ function MembersAdminBody({ refreshKey }: { refreshKey: number }) {
     return map;
   }, [gallery]);
 
+  const externalSuggestions = useMemo(
+    () =>
+      Array.from(
+        new Set(
+          Object.values(membersById).flatMap((m) =>
+            externalDistinctionLabels([
+              ...(m.external_distinctions ?? []),
+              ...(m.distinctions ?? []),
+            ]),
+          ),
+        ),
+      ),
+    [membersById],
+  );
+
+  const memberNames = useMemo(
+    () =>
+      Object.fromEntries(
+        Object.values(membersById).map((m) => [m.id, m.full_name]),
+      ),
+    [membersById],
+  );
+
   const visible = roleFilter ? members.filter((m) => m.role === roleFilter) : members;
 
   async function updateMember(member: AdminMember, changes: Record<string, unknown>) {
@@ -150,6 +189,65 @@ function MembersAdminBody({ refreshKey }: { refreshKey: number }) {
   async function saveUsername(member: AdminMember) {
     if (await updateMember(member, { username: usernameDraft })) {
       setEditingUsernameId(null);
+    }
+  }
+
+  async function savePhotoPlacements(photo: GalleryItem, placements: PhotoPlacement[]) {
+    setPlacementSavingId(photo.id);
+    setError(null);
+    const previous = gallery;
+    const synced = withSyncedPublished({ ...photo, placements });
+    setGallery((current) => current.map((item) => (item.id === photo.id ? { ...item, ...synced } : item)));
+    try {
+      const saved = await persistGalleryItem({ ...photo, ...synced });
+      setGallery((current) => current.map((item) => (item.id === photo.id ? { ...item, ...saved } : item)));
+    } catch (err) {
+      setGallery(previous);
+      setError(err instanceof Error ? err.message : "Could not update placements");
+    } finally {
+      setPlacementSavingId(null);
+    }
+  }
+
+  async function setCoverPhoto(member: AdminMember, imageUrl: string) {
+    const current = membersById[member.member_id];
+    if (!current) {
+      setError("Member profile not loaded yet");
+      return;
+    }
+    const nextUrl = imageUrl || undefined;
+    if ((current.avatar_url || undefined) === nextUrl) return;
+
+    setCoverSavingId(member.id);
+    setError(null);
+    const previous = current.avatar_url;
+    setMembersById((map) => ({
+      ...map,
+      [member.member_id]: { ...current, avatar_url: nextUrl },
+    }));
+    try {
+      const res = await fetch("/api/admin/members", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          profile_id: member.profile_id,
+          member_id: member.member_id,
+          avatar_url: imageUrl,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Could not update cover photo");
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new CustomEvent("ivaf:catalog-invalidate"));
+      }
+    } catch (err) {
+      setMembersById((map) => ({
+        ...map,
+        [member.member_id]: { ...current, avatar_url: previous },
+      }));
+      setError(err instanceof Error ? err.message : "Could not update cover photo");
+    } finally {
+      setCoverSavingId(null);
     }
   }
 
@@ -197,6 +295,82 @@ function MembersAdminBody({ refreshKey }: { refreshKey: number }) {
     await updateMember(member, {
       distinction_visibility: { distinction_type_id: awardId, visible },
     });
+  }
+
+  async function toggleTestimonialVisibility(
+    member: AdminMember,
+    testimonial: MemberTestimonial,
+    visible: boolean,
+  ) {
+    const content = membersById[member.member_id];
+    if (!content) {
+      setError("Member profile not loaded yet");
+      return;
+    }
+    setTestimonialSavingId(testimonial.id);
+    setError(null);
+    const previous = content.testimonials ?? [];
+    setMembersById((map) => ({
+      ...map,
+      [member.member_id]: {
+        ...content,
+        testimonials: previous.map((t) =>
+          t.id === testimonial.id ? { ...t, visible } : t,
+        ),
+      },
+    }));
+    try {
+      const res = await fetch("/api/admin/members", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          profile_id: member.profile_id,
+          member_id: member.member_id,
+          testimonial_visibility: { testimonial_id: testimonial.id, visible },
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Could not update testimonial");
+      loadMemberContent();
+    } catch (err) {
+      setMembersById((map) => ({
+        ...map,
+        [member.member_id]: { ...content, testimonials: previous },
+      }));
+      setError(err instanceof Error ? err.message : "Could not update testimonial");
+    } finally {
+      setTestimonialSavingId(null);
+    }
+  }
+
+  async function saveExternalDistinctions(member: AdminMember, tags: string[]) {
+    const previous = member.external_distinctions ?? [];
+    setMembers((rows) =>
+      rows.map((row) =>
+        row.id === member.id ? { ...row, external_distinctions: tags } : row,
+      ),
+    );
+    const content = membersById[member.member_id];
+    if (content) {
+      setMembersById((map) => ({
+        ...map,
+        [member.member_id]: { ...content, external_distinctions: tags },
+      }));
+    }
+    const ok = await updateMember(member, { external_distinctions: tags });
+    if (!ok) {
+      setMembers((rows) =>
+        rows.map((row) =>
+          row.id === member.id ? { ...row, external_distinctions: previous } : row,
+        ),
+      );
+      if (content) {
+        setMembersById((map) => ({
+          ...map,
+          [member.member_id]: { ...content, external_distinctions: previous },
+        }));
+      }
+    }
   }
 
   function editMemberDetails(row: AdminMember) {
@@ -257,7 +431,11 @@ function MembersAdminBody({ refreshKey }: { refreshKey: number }) {
           visible.map((row) => {
             const member = membersById[row.member_id];
             const photos = photosByMember[row.member_id] ?? [];
-            const cardBusy = savingId === row.id;
+            const cardBusy =
+              savingId === row.id ||
+              coverSavingId === row.id ||
+              Boolean(testimonialSavingId);
+            const coverUrl = member?.avatar_url;
             return (
               <div key={row.id} className="border border-zinc-900 rounded-xl p-5 space-y-4">
                 <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
@@ -428,31 +606,62 @@ function MembersAdminBody({ refreshKey }: { refreshKey: number }) {
                             pending={savingId === row.id}
                             disabled={cardBusy}
                             aria-pressed={visible}
+                            aria-label={label}
                             title={
                               visible
                                 ? `Hide ${label} on public UI`
                                 : `Show ${label} on public UI`
                             }
                             onClick={() => void toggleAwardVisibility(row, awardId)}
-                            className={`text-xs uppercase tracking-widest px-3 py-2 rounded-md border transition-colors ${
+                            className={`rounded-md border p-1 transition-colors ${
                               visible
-                                ? "bg-white text-black border-white"
-                                : "border-zinc-800 text-zinc-500 hover:border-zinc-500 hover:text-zinc-300"
+                                ? "bg-zinc-100 border-white"
+                                : "border-zinc-800 opacity-40 hover:opacity-80 hover:border-zinc-500"
                             }`}
                           >
-                            {label}
+                            <DistinctionBadgeIcon tagOrId={awardId} className="h-9 w-9" />
                           </PendingButton>
                         );
                       })}
                     </div>
                   )}
+                  <div className="space-y-2 pt-1">
+                    <p className="text-[10px] uppercase tracking-widest text-zinc-500">
+                      External distinctions
+                    </p>
+                    <DistinctionTagsInput
+                      value={row.external_distinctions ?? []}
+                      suggestions={externalSuggestions}
+                      onChange={(tags) => void saveExternalDistinctions(row, tags)}
+                      disabled={cardBusy}
+                      placeholder="Add AFIAP, EFIAP, or other forum tags…"
+                      hint="Free-text only — not linked to IVAF awards or Applications. Shown at reduced opacity on public badges."
+                    />
+                  </div>
                 </div>
+
+                {member ? (
+                  <div className="space-y-2 border-t border-zinc-900 pt-4">
+                    <p className="text-xs uppercase tracking-widest text-zinc-500">
+                      Testimonials · tap to show or hide on portfolio
+                    </p>
+                    <TestimonialVisibilityList
+                      testimonials={member.testimonials ?? []}
+                      memberNames={memberNames}
+                      savingId={testimonialSavingId}
+                      disabled={cardBusy}
+                      onToggle={(t, visible) =>
+                        void toggleTestimonialVisibility(row, t, visible)
+                      }
+                    />
+                  </div>
+                ) : null}
 
                 {member ? (
                   <div className="space-y-3 border-t border-zinc-900 pt-4">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <p className="text-xs uppercase tracking-widest text-zinc-500">
-                        Photos · {photos.length} · drafts &amp; published
+                        Photos · {photos.length} · placements control public surfaces
                       </p>
                       <button
                         type="button"
@@ -462,31 +671,89 @@ function MembersAdminBody({ refreshKey }: { refreshKey: number }) {
                         <Plus className="w-3.5 h-3.5" /> Add photo
                       </button>
                     </div>
+                    {coverUrl ? (
+                      <div className="flex flex-wrap items-center gap-3">
+                        <div className="h-14 w-14 overflow-hidden rounded-md border border-zinc-700 bg-zinc-950">
+                          <Photo src={coverUrl} alt="" fit="cover" className="h-full w-full" />
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-[10px] uppercase tracking-widest text-zinc-500">
+                            Directory cover
+                          </p>
+                          <PendingButton
+                            type="button"
+                            pending={coverSavingId === row.id}
+                            disabled={cardBusy}
+                            onClick={() => void setCoverPhoto(row, "")}
+                            className="mt-1 text-xs uppercase tracking-widest text-zinc-400 hover:text-white"
+                          >
+                            Clear cover
+                          </PendingButton>
+                        </div>
+                      </div>
+                    ) : null}
                     {photos.length === 0 ? (
-                      <p className="text-sm text-zinc-600">No photos yet for this member.</p>
+                      <p className="text-sm text-zinc-600">
+                        No photos yet for this member. Upload photos to choose a directory cover.
+                      </p>
                     ) : (
                       <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
-                        {photos.map((photo) => (
-                          <button
-                            key={photo.id}
-                            type="button"
-                            onClick={() => openMemberPhoto(member, photo, "edit")}
-                            className="text-left space-y-1 group"
-                          >
-                            <div className="aspect-[4/3] rounded-lg bg-zinc-950 overflow-hidden border border-zinc-900 group-hover:border-zinc-600">
-                              <Photo
-                                src={photo.image_url}
-                                alt={photo.title}
-                                fit="cover"
-                                className="h-full w-full"
+                        {photos.map((photo) => {
+                          const isCover = coverUrl === photo.image_url;
+                          return (
+                            <div key={photo.id} className="space-y-2">
+                              <button
+                                type="button"
+                                onClick={() => openMemberPhoto(member, photo, "edit")}
+                                className="w-full text-left space-y-1 group"
+                              >
+                                <div
+                                  className={`relative aspect-[4/3] rounded-lg bg-zinc-950 overflow-hidden border group-hover:border-zinc-600 ${
+                                    isCover ? "border-zinc-200 ring-1 ring-zinc-200" : "border-zinc-900"
+                                  }`}
+                                >
+                                  <Photo
+                                    src={photo.image_url}
+                                    alt={photo.title}
+                                    fit="cover"
+                                    className="h-full w-full"
+                                  />
+                                  {isCover ? (
+                                    <span className="absolute left-1.5 top-1.5 rounded bg-black/70 px-1.5 py-0.5 text-[9px] uppercase tracking-widest text-white">
+                                      Cover
+                                    </span>
+                                  ) : null}
+                                </div>
+                                <p className="text-xs font-medium truncate">
+                                  {photo.caption || photo.title || "Untitled"}
+                                </p>
+                                <p className="text-[10px] uppercase tracking-widest text-zinc-500">
+                                  {placementStatusLabel(photo)}
+                                </p>
+                              </button>
+                              <PendingButton
+                                type="button"
+                                pending={coverSavingId === row.id}
+                                disabled={cardBusy || isCover}
+                                onClick={() => void setCoverPhoto(row, photo.image_url)}
+                                className={`w-full text-[10px] uppercase tracking-widest border rounded-md px-2 py-1.5 transition-colors ${
+                                  isCover
+                                    ? "border-zinc-600 text-zinc-300"
+                                    : "border-zinc-800 text-zinc-500 hover:border-zinc-500 hover:text-zinc-300"
+                                }`}
+                              >
+                                {isCover ? "Cover photo" : "Set as cover"}
+                              </PendingButton>
+                              <PhotoPlacementsControl
+                                compact
+                                section={photo.section}
+                                placements={photo.placements ?? []}
+                                disabled={placementSavingId === photo.id}
+                                onChange={(placements) => void savePhotoPlacements(photo, placements)}
                               />
                             </div>
-                            <p className="text-xs font-medium truncate">{photo.title || "Untitled"}</p>
-                            <p className="text-[10px] uppercase tracking-widest text-zinc-500">
-                              {photo.published ? "Published" : "Draft"}
-                            </p>
-                          </button>
-                        ))}
+                          );
+                        })}
                       </div>
                     )}
                   </div>

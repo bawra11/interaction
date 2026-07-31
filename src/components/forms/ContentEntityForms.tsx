@@ -12,6 +12,8 @@ import {
   MEMBER_KIND_LABELS,
   MEMBER_KINDS,
   resolveCanonicalDistinctionId,
+  sanitizePlacementsForSection,
+  withSyncedPublished,
   type AboutAccordionItem,
   type CanonicalDistinctionId,
   type CommunityMember,
@@ -26,13 +28,15 @@ import {
 } from "@/lib/types";
 import { useAuth } from "@/components/AuthProvider";
 import { MediaUploader } from "@/components/MediaUploader";
+import { Photo } from "@/components/Photo";
 import {
   EntityFormMode,
   EntityFormShell,
   Field,
   fieldClass,
 } from "@/components/forms/EntityFormShell";
-import { DistinctionTagsInput } from "@/components/DistinctionTags";
+import { DistinctionBadgeIcon, DistinctionTagsInput } from "@/components/DistinctionTags";
+import { PhotoPlacementsControl } from "@/components/PhotoPlacementsControl";
 
 async function saveItem(collection: string, item: Record<string, unknown>, isNew: boolean) {
   const res = await fetch("/api/admin/content", {
@@ -46,6 +50,44 @@ async function saveItem(collection: string, item: Record<string, unknown>, isNew
     window.dispatchEvent(new CustomEvent("ivaf:catalog-invalidate"));
   }
   return data.data;
+}
+
+async function saveOwnerGalleryItem(item: Record<string, unknown>) {
+  const res = await fetch("/api/members/me/photos", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(item),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || "Save failed");
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent("ivaf:catalog-invalidate"));
+  }
+  return data.data;
+}
+
+async function saveOwnerMemberProfile(item: {
+  full_name: string;
+  bio?: string;
+  location?: string;
+  avatar_url?: string;
+}) {
+  const res = await fetch("/api/members/me", {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      full_name: item.full_name,
+      bio: item.bio ?? "",
+      location: item.location ?? "",
+      avatar_url: item.avatar_url ?? "",
+    }),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || "Save failed");
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent("ivaf:catalog-invalidate"));
+  }
+  return data.member;
 }
 
 async function deleteItem(collection: string, id: string) {
@@ -105,6 +147,8 @@ type CommonProps = {
   onSaved?: () => void;
   onDeleted?: () => void;
   onCancelEdit?: () => void;
+  /** Owner Profile surface — uses /api/members/me* instead of admin content APIs. */
+  ownerAudience?: boolean;
 };
 
 function ImageUrlField({
@@ -114,17 +158,23 @@ function ImageUrlField({
   placeholder = "https://…",
   uploadScope,
   memberId,
+  mediaLocked = false,
 }: {
   value: string;
   onChange: (v: string) => void;
   disabled?: boolean;
   placeholder?: string;
+  /** When set, only Storage upload is allowed (no paste URL). */
   uploadScope?: "members" | "bts";
   memberId?: string;
+  /** Existing uploaded file cannot be replaced. */
+  mediaLocked?: boolean;
 }) {
+  const uploadOnly = Boolean(uploadScope) || mediaLocked;
+
   return (
     <div className="space-y-2">
-      {uploadScope && !disabled ? (
+      {uploadScope && !disabled && !mediaLocked ? (
         <MediaUploader
           scope={uploadScope}
           memberId={memberId}
@@ -134,23 +184,248 @@ function ImageUrlField({
           onUploaded={(result) => onChange(result.publicUrl)}
         />
       ) : null}
-      <input
-        type="url"
-        inputMode="url"
-        className={fieldClass}
-        value={value}
-        disabled={disabled}
-        placeholder={placeholder}
-        onChange={(e) => onChange(e.target.value)}
-      />
+      {!uploadOnly ? (
+        <>
+          <input
+            type="url"
+            inputMode="url"
+            className={fieldClass}
+            value={value}
+            disabled={disabled}
+            placeholder={placeholder}
+            onChange={(e) => onChange(e.target.value)}
+          />
+          <p className="text-[10px] text-zinc-600">
+            Paste an HTTPS image URL. Images only · max 2 MB · no video.
+          </p>
+        </>
+      ) : null}
       {value ? (
         <div className="h-20 w-fit max-w-full overflow-hidden rounded-md bg-zinc-950">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={value} alt="" className="h-20 w-auto max-w-full object-contain" />
         </div>
+      ) : uploadOnly && (disabled || mediaLocked) ? (
+        <p className="text-xs text-zinc-600">No image uploaded.</p>
       ) : null}
+      {mediaLocked ? (
+        <p className="text-[10px] text-zinc-600">
+          Media file is locked after upload and cannot be replaced.
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+/** Pick a cover image from existing Behind the Scenes gallery items (no upload). */
+function BtsImagePicker({
+  value,
+  onChange,
+  disabled,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  disabled?: boolean;
+}) {
+  const [items, setItems] = useState<GalleryItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    setLoadError(null);
+    void fetchCollection<GalleryItem>("gallery")
+      .then((all) => {
+        if (cancelled) return;
+        setItems(
+          all
+            .filter((i) => i.section === "behind_the_scenes")
+            .sort((a, b) => a.sort_order - b.sort_order),
+        );
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setLoadError(err instanceof Error ? err.message : "Could not load BTS photos");
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const selected = items.find((i) => i.image_url === value);
+
+  return (
+    <div className="space-y-3">
+      {value ? (
+        <div className="flex items-center gap-3">
+          <div className="h-20 w-28 overflow-hidden rounded-md bg-zinc-950">
+            <Photo src={value} alt="" fit="cover" className="h-full w-full" />
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm text-zinc-300">{selected?.title || "Selected image"}</p>
+            {!disabled ? (
+              <button
+                type="button"
+                className="mt-1 text-xs uppercase tracking-widest text-zinc-500 hover:text-zinc-300"
+                onClick={() => onChange("")}
+              >
+                Clear
+              </button>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
+
+      {loading ? <p className="text-xs text-zinc-500">Loading BTS photos…</p> : null}
+      {loadError ? <p className="text-xs text-red-400">{loadError}</p> : null}
+
+      {!loading && !loadError && items.length === 0 ? (
+        <p className="text-xs text-zinc-500">
+          No Behind the Scenes photos yet. Add some under Admin → BTS, then select one here.
+        </p>
+      ) : null}
+
+      {!loading && items.length > 0 ? (
+        <div className="grid max-h-56 grid-cols-3 gap-2 overflow-y-auto sm:grid-cols-4">
+          {items.map((item) => {
+            const active = item.image_url === value;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                disabled={disabled}
+                aria-pressed={active}
+                title={item.title}
+                onClick={() => onChange(item.image_url)}
+                className={`relative aspect-square overflow-hidden rounded-md border bg-zinc-950 transition-colors disabled:opacity-50 ${
+                  active
+                    ? "border-zinc-200 ring-1 ring-zinc-200"
+                    : "border-zinc-800 hover:border-zinc-600"
+                }`}
+              >
+                <Photo src={item.image_url} alt={item.title} fit="cover" className="h-full w-full" />
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
+
       <p className="text-[10px] text-zinc-600">
-        Prefer upload above. Or paste an HTTPS image URL. Images only · max 2 MB · no video.
+        Programme covers must be selected from Behind the Scenes photos. Upload new ones under Admin
+        → BTS.
+      </p>
+    </div>
+  );
+}
+
+/** Pick directory cover from this member's uploaded photos (admin only; no free URL). */
+function MemberCoverPicker({
+  memberId,
+  value,
+  onChange,
+  disabled,
+}: {
+  memberId: string;
+  value: string;
+  onChange: (v: string) => void;
+  disabled?: boolean;
+}) {
+  const [items, setItems] = useState<GalleryItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    setLoadError(null);
+    void fetchCollection<GalleryItem>("gallery")
+      .then((all) => {
+        if (cancelled) return;
+        setItems(
+          all
+            .filter((i) => i.member_id === memberId && isMemberOwnedSection(i.section))
+            .sort((a, b) => a.sort_order - b.sort_order),
+        );
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setLoadError(err instanceof Error ? err.message : "Could not load member photos");
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [memberId]);
+
+  const selected = items.find((i) => i.image_url === value);
+  const orphanCover = Boolean(value) && !selected;
+
+  return (
+    <div className="space-y-3">
+      {value ? (
+        <div className="flex items-center gap-3">
+          <div className="h-20 w-20 overflow-hidden rounded-md bg-zinc-950">
+            <Photo src={value} alt="" fit="cover" className="h-full w-full" />
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm text-zinc-300">
+              {selected?.title || (orphanCover ? "Current cover (not in uploads)" : "Selected cover")}
+            </p>
+            {!disabled ? (
+              <button
+                type="button"
+                className="mt-1 text-xs uppercase tracking-widest text-zinc-500 hover:text-zinc-300"
+                onClick={() => onChange("")}
+              >
+                Clear
+              </button>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
+
+      {loading ? <p className="text-xs text-zinc-500">Loading member photos…</p> : null}
+      {loadError ? <p className="text-xs text-red-400">{loadError}</p> : null}
+
+      {!loading && !loadError && items.length === 0 ? (
+        <p className="text-xs text-zinc-500">
+          No uploaded photos yet. Add photos on the Members card, then select a cover here.
+        </p>
+      ) : null}
+
+      {!loading && items.length > 0 ? (
+        <div className="grid max-h-56 grid-cols-3 gap-2 overflow-y-auto sm:grid-cols-4">
+          {items.map((item) => {
+            const active = item.image_url === value;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                disabled={disabled}
+                aria-pressed={active}
+                title={item.title}
+                onClick={() => onChange(item.image_url)}
+                className={`relative aspect-square overflow-hidden rounded-md border bg-zinc-950 transition-colors disabled:opacity-50 ${
+                  active
+                    ? "border-zinc-200 ring-1 ring-zinc-200"
+                    : "border-zinc-800 hover:border-zinc-600"
+                }`}
+              >
+                <Photo src={item.image_url} alt={item.title} fit="cover" className="h-full w-full" />
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
+
+      <p className="text-[10px] text-zinc-600">
+        Directory cover is selected from this member&apos;s uploaded photos (admin only).
       </p>
     </div>
   );
@@ -176,6 +451,7 @@ export function MemberEntityForm({
   isNew = false,
   /** When true, canonical awards stay on Admin → Members chips; form keeps profile fields only. */
   awardsLocked = false,
+  ownerAudience = false,
   onSaved,
   onDeleted,
 }: CommonProps & { item: CommunityMember; awardsLocked?: boolean }) {
@@ -281,6 +557,7 @@ export function MemberEntityForm({
       id: `t-${crypto.randomUUID().slice(0, 8)}`,
       from_member_id: first.id,
       quote: "",
+      visible: true,
     };
     state.setDraft({
       ...state.draft,
@@ -331,7 +608,17 @@ export function MemberEntityForm({
         distinction_type_ids: typeIds,
         external_distinctions: external,
       };
-      await saveItem("members", payload as unknown as Record<string, unknown>, isNew);
+      if (ownerAudience) {
+        if (isNew) throw new Error("Claim a username first to create your profile");
+        await saveOwnerMemberProfile({
+          full_name: payload.full_name,
+          bio: payload.bio,
+          location: payload.location,
+          avatar_url: payload.avatar_url ?? "",
+        });
+      } else {
+        await saveItem("members", payload as unknown as Record<string, unknown>, isNew);
+      }
       state.setDraft({
         ...payload,
         distinction_type_ids: typeIds,
@@ -380,8 +667,8 @@ export function MemberEntityForm({
       mode={state.currentMode}
       onModeChange={state.setCurrentMode}
       onSave={onSave}
-      onDelete={isNew ? undefined : onDelete}
-      allowDelete={!isNew}
+      onDelete={isNew || ownerAudience ? undefined : onDelete}
+      allowDelete={!isNew && !ownerAudience}
       saving={state.saving}
       deleting={state.deleting}
       error={state.error}
@@ -395,7 +682,8 @@ export function MemberEntityForm({
       </Field>
       {awardsLocked ? (
         <p className="text-xs text-zinc-500">
-          Kind: {MEMBER_KIND_LABELS[state.draft.kind]} · IVAF awards are managed on this Members row.
+          Kind: {MEMBER_KIND_LABELS[state.draft.kind]} · IVAF awards are managed from Applications
+          {ownerAudience ? "" : " / Admin → Members"}.
         </p>
       ) : (
         <Field label="Kind">
@@ -427,14 +715,17 @@ export function MemberEntityForm({
                     key={awardId}
                     type="button"
                     disabled={state.currentMode !== "edit"}
+                    aria-pressed={selected}
+                    aria-label={CANONICAL_DISTINCTION_LABELS[awardId]}
+                    title={CANONICAL_DISTINCTION_LABELS[awardId]}
                     onClick={() => toggleAward(awardId)}
-                    className={`text-xs uppercase tracking-widest px-3 py-2 rounded-md border disabled:opacity-50 ${
+                    className={`rounded-md border p-1 disabled:opacity-50 ${
                       selected
-                        ? "bg-white text-black border-white"
-                        : "border-zinc-800 text-zinc-400 hover:text-white"
+                        ? "bg-zinc-100 border-white"
+                        : "border-zinc-800 opacity-40 hover:opacity-80"
                     }`}
                   >
-                    {CANONICAL_DISTINCTION_LABELS[awardId]}
+                    <DistinctionBadgeIcon tagOrId={awardId} className="h-9 w-9" />
                   </button>
                 );
               })}
@@ -471,18 +762,18 @@ export function MemberEntityForm({
           onChange={(e) => state.setDraft({ ...state.draft, bio: e.target.value })}
         />
       </Field>
-      <Field label="Avatar URL" asDiv>
-        <ImageUrlField
+      <Field label="Directory cover" asDiv>
+        <MemberCoverPicker
+          memberId={state.draft.id}
           value={state.draft.avatar_url ?? ""}
-          disabled={!isAdmin || state.currentMode !== "edit"}
+          disabled={(!isAdmin && !ownerAudience) || state.currentMode !== "edit"}
           onChange={(avatar_url) => {
-            if (!isAdmin) return;
-            state.setDraft({ ...state.draft, avatar_url });
+            if (!isAdmin && !ownerAudience) return;
+            state.setDraft({ ...state.draft, avatar_url: avatar_url || undefined });
           }}
         />
-        <p className="text-[10px] text-zinc-600">Admin only - upload or paste an HTTPS image URL.</p>
       </Field>
-      {state.currentMode === "edit" ? (
+      {state.currentMode === "edit" && !ownerAudience ? (
         <label className="flex items-center gap-2 text-sm text-zinc-300">
           <input
             type="checkbox"
@@ -497,6 +788,7 @@ export function MemberEntityForm({
           <span className={state.draft.active ? "text-emerald-400" : "text-amber-400"}>
             {state.draft.active ? "Active (public)" : "Inactive (hidden on /members)"}
           </span>
+          {ownerAudience ? " · managed by IVAF admin" : null}
         </p>
       )}
 
@@ -506,7 +798,7 @@ export function MemberEntityForm({
           <button
             type="button"
             onClick={addTestimonial}
-            disabled={otherMembers.length === 0}
+            disabled={otherMembers.length === 0 || ownerAudience}
             className="text-xs uppercase tracking-widest text-zinc-300 hover:text-white disabled:opacity-40"
           >
             Add
@@ -560,6 +852,7 @@ export function GalleryItemEntityForm({
   isNew = false,
   /** member = locked to linked member photo; bts = Behind the Scenes only. */
   scope = "full",
+  ownerAudience = false,
   onSaved,
   onDeleted,
 }: CommonProps & { item: GalleryItem; scope?: GalleryFormScope }) {
@@ -666,6 +959,8 @@ export function GalleryItemEntityForm({
         throw new Error("Select a member for portfolio / members images");
       }
       const linked = members.find((m) => m.id === state.draft.member_id);
+      const placements = sanitizePlacementsForSection(section, state.draft.placements);
+      const synced = withSyncedPublished({ placements });
       const payload: GalleryItem = isMemberOwnedSection(section)
         ? (() => {
             const votes = state.draft.votes ?? [];
@@ -673,14 +968,18 @@ export function GalleryItemEntityForm({
               upvotes: votes.filter((v) => v.value === "up").length,
               downvotes: votes.filter((v) => v.value === "down").length,
             };
+            const caption = (state.draft.caption ?? "").trim();
             return {
               ...state.draft,
               section,
               author: linked?.full_name ?? state.draft.author,
               member_kind: linked?.kind,
-              caption: state.draft.caption ?? state.draft.title,
+              caption: caption || undefined,
+              // Keep required title in sync with caption (single editable field in UI).
+              title: caption || state.draft.title || "Untitled",
               votes,
               ...counts,
+              ...synced,
             };
           })()
         : {
@@ -691,8 +990,13 @@ export function GalleryItemEntityForm({
             votes: undefined,
             upvotes: undefined,
             downvotes: undefined,
+            ...synced,
           };
-      await saveItem("gallery", payload as unknown as Record<string, unknown>, isNew);
+      if (ownerAudience) {
+        await saveOwnerGalleryItem(payload as unknown as Record<string, unknown>);
+      } else {
+        await saveItem("gallery", payload as unknown as Record<string, unknown>, isNew);
+      }
       state.setDraft(payload);
       state.setCurrentMode("view");
       onSaved?.();
@@ -704,6 +1008,10 @@ export function GalleryItemEntityForm({
   }
 
   async function onDelete() {
+    if (ownerAudience) {
+      state.setError("Photos cannot be deleted after upload. Contact an IVAF admin if needed.");
+      return;
+    }
     if (!confirm("Delete this gallery item?")) return;
     state.setDeleting(true);
     try {
@@ -721,19 +1029,21 @@ export function GalleryItemEntityForm({
       mode={state.currentMode}
       onModeChange={state.setCurrentMode}
       onSave={onSave}
-      onDelete={isNew ? undefined : onDelete}
-      allowDelete={!isNew}
+      onDelete={isNew || ownerAudience ? undefined : onDelete}
+      allowDelete={!isNew && !ownerAudience}
       saving={state.saving}
       deleting={state.deleting}
       error={state.error}
     >
-      <Field label="Title">
-        <input
-          className={fieldClass}
-          value={state.draft.title}
-          onChange={(e) => state.setDraft({ ...state.draft, title: e.target.value })}
-        />
-      </Field>
+      {memberOwned ? null : (
+        <Field label="Title">
+          <input
+            className={fieldClass}
+            value={state.draft.title}
+            onChange={(e) => state.setDraft({ ...state.draft, title: e.target.value })}
+          />
+        </Field>
+      )}
       {sectionLocked ? (
         <p className="text-xs text-zinc-500">
           Section:{" "}
@@ -821,7 +1131,7 @@ export function GalleryItemEntityForm({
               className={fieldClass}
               value={state.draft.caption ?? ""}
               onChange={(e) => state.setDraft({ ...state.draft, caption: e.target.value })}
-              placeholder={state.draft.title}
+              placeholder="Optional caption"
             />
           </Field>
           <div className="grid grid-cols-2 gap-3">
@@ -877,8 +1187,16 @@ export function GalleryItemEntityForm({
         <ImageUrlField
           value={state.draft.image_url}
           onChange={(image_url) => state.setDraft({ ...state.draft, image_url })}
-          uploadScope={scope === "bts" ? "bts" : memberOwned ? "members" : undefined}
+          uploadScope={
+            scope === "bts" ||
+            state.draft.section === "behind_the_scenes" ||
+            state.draft.section === "hero"
+              ? "bts"
+              : "members"
+          }
           memberId={state.draft.member_id}
+          disabled={state.currentMode !== "edit"}
+          mediaLocked={ownerAudience && !isNew && Boolean(state.draft.image_url)}
         />
       </Field>
       <Field label="Sort order">
@@ -889,14 +1207,23 @@ export function GalleryItemEntityForm({
           onChange={(e) => state.setDraft({ ...state.draft, sort_order: Number(e.target.value) })}
         />
       </Field>
-      <label className="flex items-center gap-2 text-sm text-zinc-300">
-        <input
-          type="checkbox"
-          checked={state.draft.published}
-          onChange={(e) => state.setDraft({ ...state.draft, published: e.target.checked })}
+      <Field label="Show on website">
+        <PhotoPlacementsControl
+          section={lockedSection ?? state.draft.section}
+          placements={state.draft.placements ?? []}
+          disabled={state.currentMode !== "edit"}
+          onChange={(placements) =>
+            state.setDraft({
+              ...state.draft,
+              ...withSyncedPublished({ placements }),
+            })
+          }
         />
-        Published
-      </label>
+        <p className="text-xs text-zinc-600 mt-2">
+          Leave all unchecked to keep this photo admin-only (draft). Member uploads default to
+          Profile + Gallery; BTS uploads default to draft.
+        </p>
+      </Field>
     </EntityFormShell>
   );
 }
@@ -1036,10 +1363,11 @@ export function ProgramEntityForm({
           onChange={(e) => state.setDraft({ ...state.draft, price_inr: Number(e.target.value) })}
         />
       </Field>
-      <Field label="Image URL">
-        <ImageUrlField
+      <Field label="Cover image (from BTS)">
+        <BtsImagePicker
           value={state.draft.image_url}
           onChange={(image_url) => state.setDraft({ ...state.draft, image_url })}
+          disabled={state.currentMode === "view"}
         />
       </Field>
       <Field label="Features (one per line)">
@@ -1168,6 +1496,18 @@ export function DistinctionTypeEntityForm({
           className={fieldClass}
           value={state.draft.fee_usd}
           onChange={(e) => state.setDraft({ ...state.draft, fee_usd: Number(e.target.value) })}
+        />
+      </Field>
+      <Field label="Reapply fee (USD)">
+        <input
+          type="number"
+          min={0}
+          step="0.01"
+          className={fieldClass}
+          value={state.draft.reapply_fee_usd ?? 0}
+          onChange={(e) =>
+            state.setDraft({ ...state.draft, reapply_fee_usd: Number(e.target.value) })
+          }
         />
       </Field>
       <Field label="Certificate URL">

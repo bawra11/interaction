@@ -23,7 +23,7 @@ export function PortfolioUploadSection({ memberId, username, initialUrls = [] }:
       <p className="text-xs uppercase tracking-widest text-zinc-500 mb-2">Upload portfolio</p>
       <p className="text-sm text-zinc-300 mb-3">
         Images go to <span className="font-medium text-white">members/{username}/</span> (max 2 MB,
-        images only, no video). Drafts stay private until an admin publishes them.
+        images only, no video). Defaults to Profile + Gallery; admins can change placements.
       </p>
       {user ? (
         <MediaUploader

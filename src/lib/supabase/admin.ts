@@ -1,7 +1,11 @@
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
 
-/** Service-role client for webhooks and trusted server writes. Bypasses RLS. */
+/**
+ * Service-role client — bypasses RLS.
+ * Call only from privileged server paths (provisioning, certify, invite, seed).
+ * Prefer session/anon clients via `resolveDb` / `getRequestDb` for normal work.
+ */
 export function createServiceClient() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;

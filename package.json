@@ -14,9 +14,11 @@
     "start": "next start",
     "lint": "next lint",
     "seed:supabase": "node scripts/seed-supabase.mjs",
+    "migrate:images": "node scripts/migrate-images-to-storage.mjs",
     "test:selenium:users": "node scripts/ensure-selenium-users.mjs",
     "test:selenium:media": "node scripts/selenium-media-flow.mjs",
-    "test:selenium:registration": "node scripts/selenium-registration-flow.mjs"
+    "test:selenium:registration": "node scripts/selenium-registration-flow.mjs",
+    "test:selenium:distinction": "node scripts/selenium-distinction-flow.mjs"
   },
   "engines": {
     "node": ">=20"

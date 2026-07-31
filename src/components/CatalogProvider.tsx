@@ -120,3 +120,8 @@ export function useCatalog() {
   if (!ctx) throw new Error("useCatalog must be used within CatalogProvider");
   return ctx;
 }
+
+/** Safe when CatalogProvider is absent (e.g. isolated forms). */
+export function useOptionalCatalog() {
+  return useContext(CatalogContext);
+}

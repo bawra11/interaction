@@ -75,7 +75,7 @@ cascade;
 create type public.user_role as enum ('member', 'distinguished', 'admin');
 create type public.member_kind as enum ('distinguished', 'member');
 create type public.payment_status as enum ('pending', 'paid', 'failed', 'skipped', 'refunded');
-create type public.application_status as enum ('draft', 'applied', 'paid', 'certified');
+create type public.application_status as enum ('draft', 'applied', 'processed', 'certified', 'rejected');
 create type public.registration_status as enum ('pending', 'confirmed', 'cancelled');
 create type public.program_kind as enum ('event', 'course', 'camp', 'session');
 create type public.event_category as enum ('exhibition', 'other');
@@ -129,6 +129,7 @@ create table public.distinction_types (
   slug text not null unique,
   description text not null default '',
   fee_usd numeric(10,2) not null default 0,
+  reapply_fee_usd numeric(10,2) not null default 0,
   format text not null default '',
   certificate_url text not null default '',
   badge_url text not null default '',

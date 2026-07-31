@@ -5,10 +5,17 @@ import { useRouter } from "next/navigation";
 import { isValidMemberUsername, normalizeMemberUsername } from "@/lib/types";
 import { PendingButton } from "@/components/PendingButton";
 
-export function UsernameEditor({ username }: { username: string }) {
+export function UsernameEditor({
+  username,
+  onSaved,
+}: {
+  username: string | null;
+  /** When set, called after a successful save instead of navigating away. */
+  onSaved?: (username: string) => void;
+}) {
   const router = useRouter();
-  const [editing, setEditing] = useState(false);
-  const [value, setValue] = useState(username);
+  const [editing, setEditing] = useState(!username);
+  const [value, setValue] = useState(username ?? "");
   const [status, setStatus] = useState<"idle" | "checking" | "available" | "taken" | "invalid">(
     "idle",
   );
@@ -16,8 +23,13 @@ export function UsernameEditor({ username }: { username: string }) {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    setValue(username ?? "");
+    setEditing(!username);
+  }, [username]);
+
+  useEffect(() => {
     if (!editing) return;
-    if (value === username) {
+    if (username && value === username) {
       setStatus("available");
       return;
     }
@@ -61,11 +73,16 @@ export function UsernameEditor({ username }: { username: string }) {
       setError(data.error || "Could not update username");
       return;
     }
+    if (onSaved) {
+      onSaved(data.username);
+      setEditing(false);
+      return;
+    }
     router.push(data.profileUrl);
     router.refresh();
   }
 
-  if (!editing) {
+  if (!editing && username) {
     return (
       <div className="mt-2 flex items-center gap-3">
         <p className="text-sm text-zinc-500">@{username}</p>
@@ -92,6 +109,7 @@ export function UsernameEditor({ username }: { username: string }) {
           value={value}
           onChange={(e) => setValue(normalizeMemberUsername(e.target.value))}
           className="min-w-0 flex-1 bg-transparent px-1 py-2 text-sm outline-none"
+          placeholder="your_username"
         />
       </div>
       <p className="text-xs text-zinc-500">
@@ -112,20 +130,22 @@ export function UsernameEditor({ username }: { username: string }) {
           disabled={status !== "available"}
           className="rounded-md bg-white px-3 py-2 text-xs font-bold uppercase tracking-widest text-black"
         >
-          Save
+          {username ? "Save" : "Claim username"}
         </PendingButton>
-        <PendingButton
-          type="button"
-          disabled={saving}
-          onClick={() => {
-            setValue(username);
-            setEditing(false);
-            setError(null);
-          }}
-          className="rounded-md border border-zinc-700 px-3 py-2 text-xs uppercase tracking-widest"
-        >
-          Cancel
-        </PendingButton>
+        {username ? (
+          <PendingButton
+            type="button"
+            disabled={saving}
+            onClick={() => {
+              setValue(username);
+              setEditing(false);
+              setError(null);
+            }}
+            className="rounded-md border border-zinc-700 px-3 py-2 text-xs uppercase tracking-widest"
+          >
+            Cancel
+          </PendingButton>
+        ) : null}
       </div>
     </form>
   );

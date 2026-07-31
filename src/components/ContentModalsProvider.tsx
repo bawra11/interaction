@@ -10,7 +10,7 @@ import type {
   Program,
   SiteInfo,
 } from "@/lib/types";
-import { DEFAULT_MEMBER_GALLERY_SECTION } from "@/lib/types";
+import { DEFAULT_MEMBER_GALLERY_SECTION, defaultPlacementsForSection, withSyncedPublished } from "@/lib/types";
 import { Modal } from "@/components/Modal";
 import {
   AboutEntityForm,
@@ -32,6 +32,7 @@ type ContentModalState =
       mode: EntityFormMode;
       isNew: boolean;
       awardsLocked: boolean;
+      ownerAudience: boolean;
     }
   | {
       type: "gallery";
@@ -39,6 +40,7 @@ type ContentModalState =
       mode: EntityFormMode;
       isNew: boolean;
       scope: GalleryFormScope;
+      ownerAudience: boolean;
     }
   | { type: "program"; item: Program; mode: EntityFormMode; isNew: boolean }
   | { type: "distinctionType"; item: DistinctionType; mode: EntityFormMode; isNew: boolean }
@@ -50,17 +52,18 @@ interface ContentModalsApi {
   openMember: (
     item?: CommunityMember,
     mode?: EntityFormMode,
-    opts?: { awardsLocked?: boolean },
+    opts?: { awardsLocked?: boolean; ownerAudience?: boolean },
   ) => void;
   openGalleryItem: (
     item?: GalleryItem,
     mode?: EntityFormMode,
-    opts?: { scope?: GalleryFormScope },
+    opts?: { scope?: GalleryFormScope; ownerAudience?: boolean },
   ) => void;
   openMemberPhoto: (
     member: Pick<CommunityMember, "id" | "full_name" | "kind">,
     item?: GalleryItem,
     mode?: EntityFormMode,
+    opts?: { ownerAudience?: boolean },
   ) => void;
   openBtsGalleryItem: (item?: GalleryItem, mode?: EntityFormMode) => void;
   openProgram: (item?: Program, mode?: EntityFormMode) => void;
@@ -90,20 +93,26 @@ function blankMember(): CommunityMember {
 }
 
 function blankGallery(partial?: Partial<GalleryItem>): GalleryItem {
+  const section = partial?.section ?? "portfolio";
+  const synced = withSyncedPublished({
+    placements: partial?.placements ?? defaultPlacementsForSection(section),
+  });
   return {
     id: `g-${crypto.randomUUID().slice(0, 8)}`,
-    section: "portfolio",
+    section,
     title: "",
     author: "",
     image_url: "",
     type: "wide",
-    published: true,
+    placements: synced.placements,
+    published: synced.published,
     sort_order: 1,
     caption: "",
     votes: [],
     upvotes: 0,
     downvotes: 0,
     ...partial,
+    ...synced,
   };
 }
 
@@ -130,6 +139,7 @@ function blankDistinction(): DistinctionType {
     slug: "",
     description: "",
     fee_usd: 0,
+    reapply_fee_usd: 0,
     format: "",
     certificate_url: "",
     badge_url: "",
@@ -176,6 +186,7 @@ export function ContentModalsProvider({
           mode: item ? mode : "edit",
           isNew: !item,
           awardsLocked: opts?.awardsLocked ?? false,
+          ownerAudience: opts?.ownerAudience ?? false,
         }),
       openGalleryItem: (item, mode = "view", opts) =>
         setState({
@@ -184,8 +195,9 @@ export function ContentModalsProvider({
           mode: item ? mode : "edit",
           isNew: !item,
           scope: opts?.scope ?? "full",
+          ownerAudience: opts?.ownerAudience ?? false,
         }),
-      openMemberPhoto: (member, item, mode = "view") =>
+      openMemberPhoto: (member, item, mode = "view", opts) =>
         setState({
           type: "gallery",
           item:
@@ -199,6 +211,7 @@ export function ContentModalsProvider({
           mode: item ? mode : "edit",
           isNew: !item,
           scope: "member",
+          ownerAudience: opts?.ownerAudience ?? false,
         }),
       openBtsGalleryItem: (item, mode = "view") =>
         setState({
@@ -217,6 +230,7 @@ export function ContentModalsProvider({
           mode: item ? mode : "edit",
           isNew: !item,
           scope: "bts",
+          ownerAudience: false,
         }),
       openProgram: (item, mode = "view") =>
         setState({
@@ -306,6 +320,7 @@ export function ContentModalsProvider({
             mode={state.mode}
             isNew={state.isNew}
             awardsLocked={state.awardsLocked}
+            ownerAudience={state.ownerAudience}
             onSaved={handleSaved}
             onDeleted={handleDeleted}
           />
@@ -317,6 +332,7 @@ export function ContentModalsProvider({
             mode={state.mode}
             isNew={state.isNew}
             scope={state.scope}
+            ownerAudience={state.ownerAudience}
             onSaved={handleSaved}
             onDeleted={handleDeleted}
           />

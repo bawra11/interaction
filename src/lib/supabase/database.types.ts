@@ -96,6 +96,7 @@ export type Database = {
           from_member_id: string;
           quote: string;
           sort_order: number;
+          visible: boolean;
           created_at: string;
         };
         Insert: {
@@ -104,6 +105,7 @@ export type Database = {
           from_member_id: string;
           quote: string;
           sort_order?: number;
+          visible?: boolean;
           created_at?: string;
         };
         Update: Partial<Database["public"]["Tables"]["member_testimonials"]["Insert"]>;
@@ -116,6 +118,7 @@ export type Database = {
           slug: string;
           description: string;
           fee_usd: number;
+          reapply_fee_usd: number;
           format: string;
           certificate_url: string;
           badge_url: string;
@@ -131,6 +134,7 @@ export type Database = {
           slug: string;
           description?: string;
           fee_usd?: number;
+          reapply_fee_usd?: number;
           format?: string;
           certificate_url?: string;
           badge_url?: string;
@@ -158,7 +162,7 @@ export type Database = {
           certificate_issuer: string | null;
           certificate_year: string | null;
           certificate_file_url: string | null;
-          status: "draft" | "applied" | "paid" | "certified";
+          status: "draft" | "applied" | "processed" | "certified" | "rejected";
           payment_status: "pending" | "paid" | "failed" | "skipped" | "refunded";
           payment_slip_url: string | null;
           payment_archive_url: string | null;
@@ -182,7 +186,7 @@ export type Database = {
           certificate_issuer?: string | null;
           certificate_year?: string | null;
           certificate_file_url?: string | null;
-          status?: "draft" | "applied" | "paid" | "certified";
+          status?: "draft" | "applied" | "processed" | "certified" | "rejected";
           payment_status?: "pending" | "paid" | "failed" | "skipped" | "refunded";
           payment_slip_url?: string | null;
           payment_archive_url?: string | null;
@@ -302,6 +306,7 @@ export type Database = {
           image_url: string;
           type: "wide" | "portrait" | "square";
           published: boolean;
+          placements: string[];
           sort_order: number;
           caption: string | null;
           member_id: string | null;
@@ -315,6 +320,7 @@ export type Database = {
           image_url: string;
           type?: "wide" | "portrait" | "square";
           published?: boolean;
+          placements?: string[];
           sort_order?: number;
           caption?: string | null;
           member_id?: string | null;
@@ -424,7 +430,7 @@ export type Database = {
     Enums: {
       user_role: "admin" | "member" | "distinguished";
       payment_status: "pending" | "paid" | "failed" | "skipped" | "refunded";
-      application_status: "draft" | "applied" | "paid" | "certified";
+      application_status: "draft" | "applied" | "processed" | "certified" | "rejected";
       registration_status: "pending" | "confirmed" | "cancelled";
       program_kind: "event" | "course" | "camp" | "session";
       event_category: "exhibition" | "other";

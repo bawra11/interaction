@@ -264,7 +264,9 @@ function ContentAdminBody({
             >
               <p className="font-bold">{d.name}</p>
               <p className="text-xs uppercase tracking-widest text-zinc-500 mt-1">
-                ${d.fee_usd} USD · {d.active ? "Active" : "Inactive"}
+                ${d.fee_usd} USD
+                {d.reapply_fee_usd > 0 ? ` · reapply $${d.reapply_fee_usd}` : ""} ·{" "}
+                {d.active ? "Active" : "Inactive"}
               </p>
             </button>
           )}

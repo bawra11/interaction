@@ -5,12 +5,13 @@ import type {
   DistinctionType,
   FaqItem,
   GalleryItem,
+  PhotoPlacement,
   Program,
   Profile,
   SiteInfo,
 } from "../types";
 import type { CommunityMemberKind } from "../types";
-import { derivePhotoVoteCounts, getVotesCastByMember } from "../types";
+import { derivePhotoVoteCounts, getVotesCastByMember, withSyncedPublished } from "../types";
 
 import { IMAGES } from "@/lib/content/images";
 
@@ -56,7 +57,7 @@ export const FAQS: FaqItem[] = [
     id: "faq-3",
     question: "HOW CAN I BOOK A SESSION WITH YOU?",
     answer:
-      "You can book a session by visiting our Contact section or emailing us directly. We require a 50% deposit to secure your date.",
+      "You can book a session by visiting our 'Contact' section below or emailing us directly. We require a 50% deposit to secure your date.",
     sort_order: 3,
   },
   {
@@ -124,7 +125,7 @@ export const COMMUNITY_MEMBERS: CommunityMember[] = [
     bio: "Honorary recognition for lifelong contribution to IVAF and Indian visual arts.",
     avatar_url: IMAGES.award,
     location: "Kolkata",
-    active: true,
+    active: false,
     sort_order: 1,
     distinctions: ["Hon.IVAF"],
     distinction_type_ids: ["dt-hon-ivaf"],
@@ -140,8 +141,8 @@ export const COMMUNITY_MEMBERS: CommunityMember[] = [
     location: "Kolkata",
     active: true,
     sort_order: 2,
-    distinctions: ["AIVF"],
-    distinction_type_ids: ["dt-aivf"],
+    distinctions: ["AIVF", "FIVF"],
+    distinction_type_ids: ["dt-aivf", "dt-fivf"],
     testimonials: [
       {
         id: "t-ab-1",
@@ -254,9 +255,9 @@ export const COMMUNITY_MEMBERS: CommunityMember[] = [
     username: "avijeetsheel",
     kind: "member",
     full_name: "Avijeet Sheel",
-    bio: "Photographer contributing landscape work from the hills.",
+    bio: "Visiting photographer contributing landscape work from the hills.",
     avatar_url: IMAGES.asMountainLight,
-    location: "Hills",
+    location: "Visiting",
     active: true,
     sort_order: 10,
     distinctions: [],
@@ -267,9 +268,9 @@ export const COMMUNITY_MEMBERS: CommunityMember[] = [
     username: "somnathde",
     kind: "member",
     full_name: "Somnath De",
-    bio: "Contributor sharing festival and cultural series.",
+    bio: "Visiting contributor sharing festival and cultural series.",
     avatar_url: IMAGES.somnathDeepavali,
-    location: "Kolkata",
+    location: "Visiting",
     active: true,
     sort_order: 11,
     distinctions: [],
@@ -280,9 +281,9 @@ export const COMMUNITY_MEMBERS: CommunityMember[] = [
     username: "biswarupghosh",
     kind: "member",
     full_name: "Biswarup Ghosh",
-    bio: "Street photographer contributing to IVAF exhibitions.",
+    bio: "Visiting street photographer guesting with IVAF exhibitions.",
     avatar_url: IMAGES.bgUrbanTales,
-    location: "Kolkata",
+    location: "Visiting",
     active: true,
     sort_order: 12,
     distinctions: [],
@@ -293,9 +294,9 @@ export const COMMUNITY_MEMBERS: CommunityMember[] = [
     username: "ritankardas",
     kind: "member",
     full_name: "Ritankar Das",
-    bio: "Artist exploring ethereal light and atmosphere.",
+    bio: "Visiting artist exploring ethereal light and atmosphere.",
     avatar_url: IMAGES.rdEtherealLight,
-    location: "Kolkata",
+    location: "Visiting",
     active: true,
     sort_order: 13,
     distinctions: [],
@@ -306,9 +307,9 @@ export const COMMUNITY_MEMBERS: CommunityMember[] = [
     username: "debasreedas",
     kind: "member",
     full_name: "Debasree Das",
-    bio: "Photographer contributing street-life studies.",
+    bio: "Visiting photographer contributing street-life studies.",
     avatar_url: IMAGES.ddStreetLife,
-    location: "Kolkata",
+    location: "Visiting",
     active: true,
     sort_order: 14,
     distinctions: [],
@@ -319,9 +320,9 @@ export const COMMUNITY_MEMBERS: CommunityMember[] = [
     username: "sumitbasu",
     kind: "member",
     full_name: "Sumit Basu",
-    bio: "Photographer sharing timeless documentary frames.",
+    bio: "Visiting photographer sharing timeless documentary frames.",
     avatar_url: IMAGES.sumitTimeless,
-    location: "Kolkata",
+    location: "Visiting",
     active: true,
     sort_order: 15,
     distinctions: [],
@@ -333,17 +334,32 @@ const MEMBER_BY_NAME = Object.fromEntries(
   COMMUNITY_MEMBERS.map((m) => [m.full_name, m]),
 ) as Record<string, CommunityMember>;
 
+function defaultPlacements(
+  section: GalleryItem["section"],
+  published: boolean,
+): PhotoPlacement[] {
+  if (!published) return [];
+  if (section === "behind_the_scenes") return ["behind_the_scenes", "hero"];
+  if (section === "hero") return ["hero"];
+  return ["profile", "gallery", "hero"];
+}
+
 function withMember(
-  item: Omit<GalleryItem, "member_id" | "member_kind" | "upvotes" | "downvotes" | "votes"> & {
+  item: Omit<GalleryItem, "member_id" | "member_kind" | "upvotes" | "downvotes" | "votes" | "placements"> & {
     author: string;
     votes?: GalleryItem["votes"];
+    placements?: PhotoPlacement[];
   },
 ): GalleryItem {
   const member = MEMBER_BY_NAME[item.author];
   const votes = item.votes ?? [];
   const counts = derivePhotoVoteCounts(votes);
+  const synced = withSyncedPublished({
+    placements: item.placements ?? defaultPlacements(item.section, item.published),
+  });
   return {
     ...item,
+    ...synced,
     caption: item.caption ?? item.title,
     member_id: member?.id,
     member_kind: member?.kind,
@@ -471,7 +487,9 @@ export function getPublicMembers() {
 }
 
 export function getMemberPhotos(memberId: string) {
-  return UNIFIED_GALLERY.filter((i) => i.member_id === memberId && i.published);
+  return UNIFIED_GALLERY.filter(
+    (i) => i.member_id === memberId && (i.placements ?? []).includes("profile"),
+  );
 }
 
 export function getPhotosByKind(kind: CommunityMemberKind) {
@@ -482,16 +500,26 @@ export function getPhotosByKind(kind: CommunityMemberKind) {
 export function getMemberPhotoVotes(memberId: string) {
   return getVotesCastByMember(memberId, UNIFIED_GALLERY);
 }
+
+function withBts(
+  item: Omit<GalleryItem, "placements"> & { placements?: PhotoPlacement[] },
+): GalleryItem {
+  return withSyncedPublished({
+    ...item,
+    placements: item.placements ?? defaultPlacements(item.section, item.published),
+  });
+}
+
 export const BTS_GALLERY: GalleryItem[] = [
-  { id: "b1", section: "behind_the_scenes", title: "Field Workshop", author: "IVAF Team", image_url: IMAGES.tdFieldWork, type: "wide", published: true, sort_order: 1 },
-  { id: "b2", section: "behind_the_scenes", title: "Critique Session", author: "IVAF Team", image_url: IMAGES.smCritique, type: "square", published: true, sort_order: 2 },
-  { id: "b3", section: "behind_the_scenes", title: "Exhibition Setup", author: "IVAF Team", image_url: IMAGES.cmExhibition, type: "wide", published: true, sort_order: 3 },
-  { id: "b4", section: "behind_the_scenes", title: "Mentor Walk", author: "IVAF Team", image_url: IMAGES.drTraditionModernity, type: "portrait", published: true, sort_order: 4 },
-  { id: "b5", section: "behind_the_scenes", title: "Print Review", author: "IVAF Team", image_url: IMAGES.award, type: "wide", published: true, sort_order: 5 },
-  { id: "b6", section: "behind_the_scenes", title: "Camp Morning", author: "IVAF Team", image_url: IMAGES.abLadakh, type: "wide", published: true, sort_order: 6 },
-  { id: "b7", section: "behind_the_scenes", title: "Courtyard Mentoring", author: "IVAF Team", image_url: IMAGES.tdGossip, type: "square", published: true, sort_order: 7 },
-  { id: "b8", section: "behind_the_scenes", title: "Temple Walk", author: "IVAF Team", image_url: IMAGES.mrcTemple, type: "wide", published: true, sort_order: 8 },
-  { id: "b9", section: "behind_the_scenes", title: "Street Session", author: "IVAF Team", image_url: IMAGES.bgStreet, type: "portrait", published: true, sort_order: 9 },
+  withBts({ id: "b1", section: "behind_the_scenes", title: "Field Workshop", author: "IVAF Team", image_url: IMAGES.tdFieldWork, type: "wide", published: true, sort_order: 1 }),
+  withBts({ id: "b2", section: "behind_the_scenes", title: "Critique Session", author: "IVAF Team", image_url: IMAGES.smCritique, type: "square", published: true, sort_order: 2 }),
+  withBts({ id: "b3", section: "behind_the_scenes", title: "Exhibition Setup", author: "IVAF Team", image_url: IMAGES.cmExhibition, type: "wide", published: true, sort_order: 3 }),
+  withBts({ id: "b4", section: "behind_the_scenes", title: "Mentor Walk", author: "IVAF Team", image_url: IMAGES.drTraditionModernity, type: "portrait", published: true, sort_order: 4 }),
+  withBts({ id: "b5", section: "behind_the_scenes", title: "Print Review", author: "IVAF Team", image_url: IMAGES.award, type: "wide", published: true, sort_order: 5 }),
+  withBts({ id: "b6", section: "behind_the_scenes", title: "Camp Morning", author: "IVAF Team", image_url: IMAGES.abLadakh, type: "wide", published: true, sort_order: 6 }),
+  withBts({ id: "b7", section: "behind_the_scenes", title: "Courtyard Mentoring", author: "IVAF Team", image_url: IMAGES.tdGossip, type: "square", published: true, sort_order: 7 }),
+  withBts({ id: "b8", section: "behind_the_scenes", title: "Temple Walk", author: "IVAF Team", image_url: IMAGES.mrcTemple, type: "wide", published: true, sort_order: 8 }),
+  withBts({ id: "b9", section: "behind_the_scenes", title: "Street Session", author: "IVAF Team", image_url: IMAGES.bgStreet, type: "portrait", published: true, sort_order: 9 }),
 ];
 
 /** Deduped hero collage pool: HERO_IMAGES + gallery/seed photos (excludes logos/awards). */
@@ -532,9 +560,10 @@ export const DISTINCTION_TYPES: DistinctionType[] = [
     slug: "aivf",
     description: "Associate of the Indian Visual Arts Foundation.",
     fee_usd: 45,
+    reapply_fee_usd: 22.5,
     format: "Portfolio review and application through IVAF.",
     certificate_url: IMAGES.award,
-    badge_url: IMAGES.logo,
+    badge_url: IMAGES.badgeAivf,
     criteria: ["Portfolio demonstrating artistic consistency", "Evidence of exhibition or publication"],
     rewards: ["AIVF certificate", "Distinguished member badge", "Listing on IVAF Distinguished Members"],
     active: true,
@@ -546,9 +575,10 @@ export const DISTINCTION_TYPES: DistinctionType[] = [
     slug: "fivf",
     description: "Fellow of the Indian Visual Arts Foundation.",
     fee_usd: 85,
+    reapply_fee_usd: 42.5,
     format: "Advanced portfolio and sustained contribution.",
     certificate_url: IMAGES.award,
-    badge_url: IMAGES.logo,
+    badge_url: IMAGES.badgeFivf,
     criteria: ["Advanced portfolio", "Sustained exhibition record"],
     rewards: ["FIVF certificate", "Distinguished member badge", "Priority exhibition access"],
     active: true,
@@ -560,9 +590,10 @@ export const DISTINCTION_TYPES: DistinctionType[] = [
     slug: "mivf",
     description: "Master of the Indian Visual Arts Foundation.",
     fee_usd: 120,
+    reapply_fee_usd: 60,
     format: "Master-level body of work and mentoring contribution.",
     certificate_url: IMAGES.award,
-    badge_url: IMAGES.logo,
+    badge_url: IMAGES.badgeMivf,
     criteria: ["Master-level body of work", "Demonstrated excellence over multiple years"],
     rewards: ["MIVF certificate", "Featured placement", "Invitation to mentor"],
     active: true,
@@ -574,9 +605,10 @@ export const DISTINCTION_TYPES: DistinctionType[] = [
     slug: "hon-ivaf",
     description: "Honorary distinction of the Indian Visual Arts Foundation.",
     fee_usd: 0,
+    reapply_fee_usd: 0,
     format: "By invitation / recognition of lifelong contribution.",
     certificate_url: IMAGES.award,
-    badge_url: IMAGES.logo,
+    badge_url: IMAGES.badgeHonIvaf,
     criteria: ["Exceptional contribution to IVAF or Indian visual arts"],
     rewards: ["Hon.IVAF recognition", "Distinguished member badge"],
     active: true,
@@ -618,7 +650,7 @@ export const PROGRAMS: Program[] = [
     kind: "session",
     title: "Mentorship",
     slug: "mentorship",
-    description: "One-to-one mentoring with IVAF faculty - goals, project direction, and sustained craft development.",
+    description: "One-to-one mentoring with IVAF faculty — goals, project direction, and sustained craft development.",
     image_url: IMAGES.mrcCourtyard,
     location: "Kolkata / online",
     price_inr: 3500,
@@ -640,6 +672,32 @@ export const PROGRAMS: Program[] = [
     sort_order: 4,
   },
   {
+    id: "session-exhibition-curation",
+    kind: "session",
+    title: "Exhibition Curation",
+    slug: "exhibition-curation",
+    description: "Curatorial guidance for selecting, sequencing, and presenting a cohesive exhibition body of work.",
+    image_url: IMAGES.cmExhibition,
+    location: "IVAF Studio, Kolkata",
+    price_inr: 5000,
+    features: ["Edit & sequencing", "Wall plan guidance", "Artist statement review"],
+    active: true,
+    sort_order: 5,
+  },
+  {
+    id: "session-archival-printing",
+    kind: "session",
+    title: "Archival Printing",
+    slug: "archival-printing",
+    description: "Museum-quality fine art prints on archival papers with color-managed output for exhibition or collection.",
+    image_url: IMAGES.award,
+    location: "IVAF Studio, Kolkata",
+    price_inr: 2500,
+    features: ["Archival papers", "Color management", "Edition prints"],
+    active: true,
+    sort_order: 6,
+  },
+  {
     id: "event-faces",
     kind: "event",
     event_category: "exhibition",
@@ -652,7 +710,7 @@ export const PROGRAMS: Program[] = [
     price_inr: 0,
     features: ["Gallery walk", "Artist meet", "Print viewing"],
     active: true,
-    sort_order: 5,
+    sort_order: 7,
   },
   {
     id: "camp-ladakh",
@@ -667,7 +725,7 @@ export const PROGRAMS: Program[] = [
     price_inr: 45000,
     features: ["Guided shoots", "Daily reviews", "Stay & logistics support", "Final edit workshop"],
     active: true,
-    sort_order: 6,
+    sort_order: 8,
   },
   {
     id: "camp-sunderban",
@@ -682,7 +740,7 @@ export const PROGRAMS: Program[] = [
     price_inr: 18000,
     features: ["Boat expeditions", "Nature mentoring", "Group critiques"],
     active: true,
-    sort_order: 7,
+    sort_order: 9,
   },
 ];
 

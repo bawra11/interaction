@@ -11,7 +11,13 @@ import {
   type ContentViewMode,
 } from "@/components/SortableContentBoard";
 import { Photo } from "@/components/Photo";
-import type { GalleryItem } from "@/lib/types";
+import {
+  PhotoPlacementsControl,
+  persistGalleryItem,
+  placementStatusLabel,
+} from "@/components/PhotoPlacementsControl";
+import type { GalleryItem, PhotoPlacement } from "@/lib/types";
+import { withSyncedPublished } from "@/lib/types";
 
 function GalleriesAdminBody({ refreshKey }: { refreshKey: number }) {
   const { profile } = useAuth();
@@ -22,6 +28,7 @@ function GalleriesAdminBody({ refreshKey }: { refreshKey: number }) {
   const [error, setError] = useState<string | null>(null);
   const [view, setView] = useState<ContentViewMode>("grid");
   const [items, setItems] = useState<GalleryItem[]>([]);
+  const [placementSavingId, setPlacementSavingId] = useState<string | null>(null);
 
   useEffect(() => {
     if (profile && profile.role !== "admin") router.replace("/dashboard");
@@ -81,6 +88,23 @@ function GalleriesAdminBody({ refreshKey }: { refreshKey: number }) {
     }
   }
 
+  async function savePhotoPlacements(photo: GalleryItem, placements: PhotoPlacement[]) {
+    setPlacementSavingId(photo.id);
+    setError(null);
+    const previous = items;
+    const synced = withSyncedPublished({ ...photo, placements });
+    setItems((current) => current.map((item) => (item.id === photo.id ? { ...item, ...synced } : item)));
+    try {
+      const saved = await persistGalleryItem({ ...photo, ...synced });
+      setItems((current) => current.map((item) => (item.id === photo.id ? { ...item, ...saved } : item)));
+    } catch (err) {
+      setItems(previous);
+      setError(err instanceof Error ? err.message : "Could not update placements");
+    } finally {
+      setPlacementSavingId(null);
+    }
+  }
+
   if (profile?.role !== "admin") return null;
 
   return (
@@ -89,8 +113,8 @@ function GalleriesAdminBody({ refreshKey }: { refreshKey: number }) {
         <div>
           <h2 className="text-3xl font-bold uppercase">Behind The Scenes</h2>
           <p className="text-zinc-500 mt-2 max-w-2xl">
-            Behind the Scenes only. Member-owned photos are edited under Members and publish to{" "}
-            <span className="text-zinc-300">/gallery</span> automatically.
+            Behind the Scenes photos. Use placement chips on each frame to show them on the public
+            BTS page and/or home hero. Member-owned photos are managed under Members.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -121,31 +145,49 @@ function GalleriesAdminBody({ refreshKey }: { refreshKey: number }) {
             onEdit={(item) => openBtsGalleryItem(item, "edit")}
             onReorder={persistReorder}
             renderList={(item) => (
-              <button
-                type="button"
-                onClick={() => openBtsGalleryItem(item, "view")}
-                className="w-full text-left"
-              >
-                <p className="font-bold">{item.title || "Untitled"}</p>
-                <p className="text-xs uppercase tracking-widest text-zinc-500 mt-1">
-                  {item.author || "IVAF Team"} · {item.published ? "Published" : "Draft"}
-                </p>
-              </button>
+              <div className="space-y-2">
+                <button
+                  type="button"
+                  onClick={() => openBtsGalleryItem(item, "view")}
+                  className="w-full text-left"
+                >
+                  <p className="font-bold">{item.title || "Untitled"}</p>
+                  <p className="text-xs uppercase tracking-widest text-zinc-500 mt-1">
+                    {item.author || "IVAF Team"} · {placementStatusLabel(item)}
+                  </p>
+                </button>
+                <PhotoPlacementsControl
+                  compact
+                  section={item.section}
+                  placements={item.placements ?? []}
+                  disabled={placementSavingId === item.id || reordering}
+                  onChange={(placements) => void savePhotoPlacements(item, placements)}
+                />
+              </div>
             )}
             renderGrid={(item) => (
-              <button
-                type="button"
-                onClick={() => openBtsGalleryItem(item, "view")}
-                className="w-full text-left space-y-2"
-              >
-                <div className="aspect-[4/3] rounded-lg bg-zinc-950 overflow-hidden">
-                  <Photo src={item.image_url} alt="" fit="cover" className="h-full w-full" />
-                </div>
-                <p className="font-bold text-sm">{item.title || "Untitled"}</p>
-                <p className="text-[10px] uppercase tracking-widest text-zinc-500">
-                  {item.published ? "Published" : "Draft"}
-                </p>
-              </button>
+              <div className="space-y-2">
+                <button
+                  type="button"
+                  onClick={() => openBtsGalleryItem(item, "view")}
+                  className="w-full text-left space-y-2"
+                >
+                  <div className="aspect-[4/3] rounded-lg bg-zinc-950 overflow-hidden">
+                    <Photo src={item.image_url} alt="" fit="cover" className="h-full w-full" />
+                  </div>
+                  <p className="font-bold text-sm">{item.title || "Untitled"}</p>
+                  <p className="text-[10px] uppercase tracking-widest text-zinc-500">
+                    {placementStatusLabel(item)}
+                  </p>
+                </button>
+                <PhotoPlacementsControl
+                  compact
+                  section={item.section}
+                  placements={item.placements ?? []}
+                  disabled={placementSavingId === item.id || reordering}
+                  onChange={(placements) => void savePhotoPlacements(item, placements)}
+                />
+              </div>
             )}
           />
         )

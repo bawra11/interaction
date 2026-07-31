@@ -1,36 +1,12 @@
 import type { DistinctionApplication, Registration } from "@/lib/types";
-import { createClient as createServerSupabase } from "@/lib/supabase/server";
-import { createAnonClient, createServiceClient, isServiceRoleConfigured } from "@/lib/supabase/admin";
+import { OPEN_APPLICATION_STATUSES } from "@/lib/types";
+import { resolveDb, type DbOpts, type Sb } from "@/lib/supabase/db";
 import type { Database } from "@/lib/supabase/database.types";
 
-type Sb = ReturnType<typeof createServiceClient>;
+export type StoreDbOpts = DbOpts;
 
-async function db(opts?: { service?: boolean }): Promise<Sb> {
-  if (opts?.service) {
-    if (isServiceRoleConfigured()) return createServiceClient();
-    const session = await trySessionClient();
-    if (session) return session;
-    const anon = createAnonClient();
-    if (anon) return anon;
-    throw new Error("Supabase is not configured.");
-  }
-  if (isServiceRoleConfigured()) return createServiceClient();
-  const session = await trySessionClient();
-  if (session) return session;
-  const anon = createAnonClient();
-  if (anon) return anon;
-  throw new Error(
-    "Supabase is not configured. Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY.",
-  );
-}
-
-async function trySessionClient(): Promise<Sb | null> {
-  try {
-    const session = await createServerSupabase();
-    return session ? (session as unknown as Sb) : null;
-  } catch {
-    return null;
-  }
+async function db(opts?: StoreDbOpts): Promise<Sb> {
+  return resolveDb(opts);
 }
 
 async function loadApplicationImages(client: Sb, applicationIds: string[]) {
@@ -123,8 +99,8 @@ function mapRegistration(
   };
 }
 
-export async function listApplications() {
-  const client = await db({ service: true });
+export async function listApplications(opts?: StoreDbOpts) {
+  const client = await db(opts);
   const { data, error } = await client
     .from("distinction_applications")
     .select("*")
@@ -138,12 +114,56 @@ export async function listApplications() {
   return rows.map((row) => mapApplication(row, images.get(row.id) ?? []));
 }
 
-export async function getApplication(id: string) {
-  const client = await db({ service: true });
+export async function getApplication(id: string, opts?: StoreDbOpts) {
+  const client = await db(opts);
   const { data, error } = await client
     .from("distinction_applications")
     .select("*")
     .eq("id", id)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!data) return null;
+  const images = await loadApplicationImages(client, [data.id]);
+  return mapApplication(data, images.get(data.id) ?? []);
+}
+
+/** Open application for the same pathway by user id and/or email (blocks duplicate apply). */
+export async function findOpenApplicationForDistinction(
+  input: {
+    distinctionTypeId: string;
+    userId?: string | null;
+    email: string;
+  },
+  opts?: StoreDbOpts,
+) {
+  const client = await db(opts ?? { service: true });
+  const email = input.email.trim().toLowerCase();
+
+  if (input.userId) {
+    const { data, error } = await client
+      .from("distinction_applications")
+      .select("*")
+      .eq("distinction_type_id", input.distinctionTypeId)
+      .eq("user_id", input.userId)
+      .in("status", [...OPEN_APPLICATION_STATUSES])
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    if (data) {
+      const images = await loadApplicationImages(client, [data.id]);
+      return mapApplication(data, images.get(data.id) ?? []);
+    }
+  }
+
+  const { data, error } = await client
+    .from("distinction_applications")
+    .select("*")
+    .eq("distinction_type_id", input.distinctionTypeId)
+    .ilike("email", email)
+    .in("status", [...OPEN_APPLICATION_STATUSES])
+    .order("created_at", { ascending: false })
+    .limit(1)
     .maybeSingle();
   if (error) throw new Error(error.message);
   if (!data) return null;
@@ -170,8 +190,9 @@ export async function saveApplication(
         | "payment_verified_by"
       >
     >,
+  opts?: StoreDbOpts,
 ) {
-  const client = await db({ service: true });
+  const client = await db(opts ?? { service: true });
   const row = {
     user_id: input.user_id ?? null,
     member_id: input.member_id ?? null,
@@ -199,8 +220,12 @@ export async function saveApplication(
   return mapApplication(data, input.image_urls ?? []);
 }
 
-export async function updateApplication(id: string, patch: Partial<DistinctionApplication>) {
-  const client = await db({ service: true });
+export async function updateApplication(
+  id: string,
+  patch: Partial<DistinctionApplication>,
+  opts?: StoreDbOpts,
+) {
+  const client = await db(opts);
   const update: Database["public"]["Tables"]["distinction_applications"]["Update"] = {};
   if (patch.user_id !== undefined) update.user_id = patch.user_id ?? null;
   if (patch.member_id !== undefined) update.member_id = patch.member_id ?? null;
@@ -218,15 +243,23 @@ export async function updateApplication(id: string, patch: Partial<DistinctionAp
   }
   if (patch.status !== undefined) update.status = patch.status;
   if (patch.payment_status !== undefined) update.payment_status = patch.payment_status;
-  if (patch.payment_slip_url !== undefined) update.payment_slip_url = patch.payment_slip_url ?? null;
+  if (patch.payment_slip_url !== undefined) {
+    update.payment_slip_url = patch.payment_slip_url?.trim() ? patch.payment_slip_url : null;
+  }
   if (patch.payment_archive_url !== undefined) {
-    update.payment_archive_url = patch.payment_archive_url ?? null;
+    update.payment_archive_url = patch.payment_archive_url?.trim()
+      ? patch.payment_archive_url
+      : null;
   }
   if (patch.payment_verified_at !== undefined) {
-    update.payment_verified_at = patch.payment_verified_at ?? null;
+    update.payment_verified_at = patch.payment_verified_at?.trim()
+      ? patch.payment_verified_at
+      : null;
   }
   if (patch.payment_verified_by !== undefined) {
-    update.payment_verified_by = patch.payment_verified_by ?? null;
+    update.payment_verified_by = patch.payment_verified_by?.trim()
+      ? patch.payment_verified_by
+      : null;
   }
   if (patch.locked_preview !== undefined) update.locked_preview = patch.locked_preview;
   if (patch.certified_at !== undefined) update.certified_at = patch.certified_at ?? null;
@@ -246,8 +279,8 @@ export async function updateApplication(id: string, patch: Partial<DistinctionAp
   return mapApplication(data, images.get(id) ?? []);
 }
 
-export async function listRegistrations() {
-  const client = await db({ service: true });
+export async function listRegistrations(opts?: StoreDbOpts) {
+  const client = await db(opts);
   const { data, error } = await client
     .from("registrations")
     .select("*")
@@ -271,8 +304,9 @@ export async function saveRegistration(
         | "payment_verified_by"
       >
     >,
+  opts?: StoreDbOpts,
 ) {
-  const client = await db({ service: true });
+  const client = await db(opts ?? { service: true });
   const row = {
     user_id: input.user_id ?? null,
     member_id: input.member_id ?? null,
@@ -294,8 +328,12 @@ export async function saveRegistration(
   return mapRegistration(data);
 }
 
-export async function updateRegistration(id: string, patch: Partial<Registration>) {
-  const client = await db({ service: true });
+export async function updateRegistration(
+  id: string,
+  patch: Partial<Registration>,
+  opts?: StoreDbOpts,
+) {
+  const client = await db(opts);
   const update: Database["public"]["Tables"]["registrations"]["Update"] = {};
   if (patch.user_id !== undefined) update.user_id = patch.user_id ?? null;
   if (patch.member_id !== undefined) update.member_id = patch.member_id ?? null;
@@ -328,8 +366,8 @@ export async function updateRegistration(id: string, patch: Partial<Registration
   return data ? mapRegistration(data) : null;
 }
 
-export async function getRegistration(id: string) {
-  const client = await db({ service: true });
+export async function getRegistration(id: string, opts?: StoreDbOpts) {
+  const client = await db(opts);
   const { data, error } = await client.from("registrations").select("*").eq("id", id).maybeSingle();
   if (error) throw new Error(error.message);
   return data ? mapRegistration(data) : null;

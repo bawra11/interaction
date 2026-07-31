@@ -182,6 +182,7 @@ async function main() {
       slug: d.slug,
       description: d.description ?? "",
       fee_usd: d.fee_usd ?? 0,
+      reapply_fee_usd: d.reapply_fee_usd ?? 0,
       format: d.format ?? "",
       certificate_url: d.certificate_url ?? "",
       badge_url: d.badge_url ?? "",
@@ -272,18 +273,30 @@ async function main() {
 
   await upsert(
     "gallery_items",
-    gallery.map((g) => ({
-      id: g.id,
-      section: g.section,
-      title: g.title,
-      author: g.author ?? "",
-      image_url: g.image_url,
-      type: g.type ?? "wide",
-      published: g.published ?? true,
-      sort_order: g.sort_order ?? 0,
-      caption: g.caption ?? null,
-      member_id: g.member_id ?? null,
-    })),
+    gallery.map((g) => {
+      const section = g.section;
+      let placements = Array.isArray(g.placements) ? g.placements : null;
+      if (!placements) {
+        const published = g.published ?? true;
+        if (!published) placements = [];
+        else if (section === "behind_the_scenes") placements = ["behind_the_scenes", "hero"];
+        else if (section === "hero") placements = ["hero"];
+        else placements = ["profile", "gallery", "hero"];
+      }
+      return {
+        id: g.id,
+        section,
+        title: g.title,
+        author: g.author ?? "",
+        image_url: g.image_url,
+        type: g.type ?? "wide",
+        placements,
+        published: placements.length > 0,
+        sort_order: g.sort_order ?? 0,
+        caption: g.caption ?? null,
+        member_id: g.member_id ?? null,
+      };
+    }),
   );
 
   const votes = [];
@@ -359,7 +372,10 @@ async function main() {
       }
       if (image_urls.length >= 3) break;
     }
-    if (!image_urls.length) image_urls.push("/images/Flat.jpg");
+    if (!image_urls.length) {
+      const base = (process.env.NEXT_PUBLIC_SUPABASE_URL || "").replace(/\/$/, "");
+      image_urls.push(`${base}/storage/v1/object/public/gallery/legacy/award.png`);
+    }
     for (const [index, image_url] of image_urls.entries()) {
       applicationImages.push({
         application_id: a.id,

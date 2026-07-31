@@ -4,6 +4,8 @@ import { ArrowRight, Check } from "lucide-react";
 import type { DistinctionType } from "@/lib/types";
 import { PAGE_COPY } from "@/lib/content";
 import { useFormModals } from "@/components/FormModalsProvider";
+import { DistinctionBadgeIcon } from "@/components/DistinctionTags";
+import { Photo } from "@/components/Photo";
 
 export function DistinctionsCatalog({ types }: { types: DistinctionType[] }) {
   const { openDistinctionApply } = useFormModals();
@@ -30,10 +32,19 @@ export function DistinctionsCatalog({ types }: { types: DistinctionType[] }) {
               className="group relative grid lg:grid-cols-2 gap-10 border border-zinc-900 rounded-2xl p-8 bg-zinc-950/50 hover:border-zinc-700 transition-colors"
             >
               <div>
-                <p className="text-xs uppercase tracking-[0.2em] text-zinc-500 mb-2">
-                  Fee · ${dtype.fee_usd} USD
-                </p>
-                <h2 className="text-3xl md:text-4xl font-bold uppercase mb-4">{dtype.name}</h2>
+                <div className="flex items-center gap-3 mb-4">
+                  {dtype.badge_url ? (
+                    <Photo src={dtype.badge_url} alt="" className="h-12 w-12" />
+                  ) : (
+                    <DistinctionBadgeIcon tagOrId={dtype.id} className="h-12 w-12" />
+                  )}
+                  <div>
+                    <p className="text-xs uppercase tracking-[0.2em] text-zinc-500">
+                      Fee · ${dtype.fee_usd} USD
+                    </p>
+                    <h2 className="text-3xl md:text-4xl font-bold uppercase">{dtype.name}</h2>
+                  </div>
+                </div>
                 <p className="text-zinc-400 leading-relaxed mb-8">{dtype.description}</p>
                 <button
                   type="button"

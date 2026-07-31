@@ -5,7 +5,7 @@ import { Photo } from "@/components/Photo";
 import { GalleryLightbox } from "@/components/GalleryLightbox";
 const DRAG_THRESHOLD_PX = 6;
 /** Seconds per half-loop; higher is slower. */
-const LOOP_DURATION_S = 300;
+const LOOP_DURATION_S = 200;
 
 type PhotoCredit = { title: string; author: string };
 

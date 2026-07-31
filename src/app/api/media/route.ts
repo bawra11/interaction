@@ -4,7 +4,8 @@ import { AuthError, requireAdmin, requireLinkedMember, requireUser } from "@/lib
 import { MEDIA_ALLOWED_MIME, MEDIA_MAX_BYTES } from "@/lib/media/constants";
 import { mediaPathForScope } from "@/lib/media/paths";
 import { registerUploadedMedia } from "@/lib/media/register";
-import { createServiceClient, isServiceRoleConfigured } from "@/lib/supabase/admin";
+import { isServiceRoleConfigured } from "@/lib/supabase/admin";
+import { type Sb } from "@/lib/supabase/db";
 import { randomUUID } from "crypto";
 
 const prepareSchema = z.object({
@@ -43,16 +44,12 @@ function errorResponse(err: unknown) {
  */
 export async function POST(req: NextRequest) {
   try {
-    if (!isServiceRoleConfigured()) {
-      return NextResponse.json({ error: "Service role is not configured" }, { status: 503 });
-    }
-
     const body = await req.json();
     const action = typeof body.action === "string" ? body.action : "prepare";
 
     if (action === "prepare") {
       const input = prepareSchema.parse(body);
-      const { user, profile } = await requireUser();
+      const { user, profile, supabase } = await requireUser();
       const isAdmin = profile.role === "admin";
 
       if (input.scope === "bts") {
@@ -65,8 +62,8 @@ export async function POST(req: NextRequest) {
       let username: string;
 
       if (memberId && isAdmin) {
-        const service = createServiceClient();
-        const { data: member, error } = await service
+        const adminDb = supabase as unknown as Sb;
+        const { data: member, error } = await adminDb
           .from("community_members")
           .select("id, username")
           .eq("id", memberId)
@@ -96,38 +93,58 @@ export async function POST(req: NextRequest) {
 
     if (action === "complete") {
       const input = completeSchema.parse(body);
-      const { user, profile } = await requireUser();
+      const { user, profile, supabase } = await requireUser();
       const isAdmin = profile.role === "admin";
+      const sessionClient = supabase as unknown as Sb;
 
       if (input.scope === "bts") {
         await requireAdmin();
         if (!input.storagePath.startsWith("bts/")) {
           return NextResponse.json({ error: "Invalid BTS storage path" }, { status: 400 });
         }
-        const result = await registerUploadedMedia({
-          scope: "bts",
-          storagePath: input.storagePath,
-          mimeType: input.mimeType,
-          byteSize: input.byteSize,
-          originalName: input.originalName,
-          uploadedBy: user.id,
-          title: input.title,
-          caption: input.caption,
-          published: input.published,
-          imageType: input.imageType,
-        });
+        const result = await registerUploadedMedia(
+          {
+            scope: "bts",
+            storagePath: input.storagePath,
+            mimeType: input.mimeType,
+            byteSize: input.byteSize,
+            originalName: input.originalName,
+            uploadedBy: user.id,
+            title: input.title,
+            caption: input.caption,
+            published: input.published,
+            imageType: input.imageType,
+          },
+          { client: sessionClient },
+        );
         return NextResponse.json(result, { status: 201 });
       }
 
       let memberId = input.memberId;
+      let useService = false;
       if (memberId && isAdmin) {
-        // admin uploading on behalf of member
+        // Admin uploading for another member — may need service if not own folder.
+        const adminDb = supabase as unknown as Sb;
+        const linked = await adminDb
+          .from("community_members")
+          .select("id, user_id, username")
+          .eq("id", memberId)
+          .maybeSingle();
+        if (linked.error) throw new Error(linked.error.message);
+        if (!linked.data) return NextResponse.json({ error: "Member not found" }, { status: 404 });
+        useService = linked.data.user_id !== user.id;
+        if (useService && !isServiceRoleConfigured()) {
+          return NextResponse.json({ error: "Service role is not configured" }, { status: 503 });
+        }
       } else {
         const linked = await requireLinkedMember();
         memberId = linked.member.id;
         const expectedPrefix = `members/${linked.member.username}/`;
         if (!input.storagePath.startsWith(expectedPrefix) && !isAdmin) {
-          return NextResponse.json({ error: "Storage path does not match member folder" }, { status: 403 });
+          return NextResponse.json(
+            { error: "Storage path does not match member folder" },
+            { status: 403 },
+          );
         }
       }
 
@@ -138,19 +155,22 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: "Invalid member storage path" }, { status: 400 });
       }
 
-      const result = await registerUploadedMedia({
-        scope: "members",
-        memberId,
-        storagePath: input.storagePath,
-        mimeType: input.mimeType,
-        byteSize: input.byteSize,
-        originalName: input.originalName,
-        uploadedBy: user.id,
-        title: input.title,
-        caption: input.caption,
-        published: input.published ?? false,
-        imageType: input.imageType,
-      });
+      const result = await registerUploadedMedia(
+        {
+          scope: "members",
+          memberId,
+          storagePath: input.storagePath,
+          mimeType: input.mimeType,
+          byteSize: input.byteSize,
+          originalName: input.originalName,
+          uploadedBy: user.id,
+          title: input.title,
+          caption: input.caption,
+          published: input.published,
+          imageType: input.imageType,
+        },
+        useService ? { service: true } : { client: sessionClient },
+      );
       return NextResponse.json(result, { status: 201 });
     }
 

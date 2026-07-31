@@ -13,13 +13,17 @@ import { IMAGES, PAGE_COPY } from "@/lib/content";
 export function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
-  const { user, profile, signOut } = useAuth();
+  const { user, profile, hasLinkedMember, signOut } = useAuth();
   const { openLogin } = useFormModals();
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
   const isAppShell = pathname.startsWith("/admin") || pathname.startsWith("/dashboard");
   const isAdminRole = profile?.role === "admin";
-  const dashboardHref = isAdminRole ? "/admin/applications" : "/dashboard";
+  // Maintenance admins without a linked community_members row only get Admin.
+  // Members/distinguished always get Profile (to claim username if needed).
+  const showProfile =
+    hasMinimumRole(profile?.role, "member") &&
+    (profile?.role !== "admin" || hasLinkedMember);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
@@ -72,14 +76,22 @@ export function Navbar() {
         <div className="hidden md:flex items-center gap-3">
           {user ? (
             <>
-              {(hasMinimumRole(profile?.role, "member")) && (
+              {showProfile ? (
                 <Link
-                  href={dashboardHref}
+                  href="/dashboard"
                   className="bg-zinc-800 text-white px-4 py-2 rounded-lg text-xs font-bold hover:bg-zinc-700 border border-zinc-700"
                 >
-                  {isAdminRole ? "Admin" : "My Profile"}
+                  Profile
                 </Link>
-              )}
+              ) : null}
+              {isAdminRole ? (
+                <Link
+                  href="/admin/applications"
+                  className="bg-zinc-800 text-white px-4 py-2 rounded-lg text-xs font-bold hover:bg-zinc-700 border border-zinc-700"
+                >
+                  Admin
+                </Link>
+              ) : null}
               <button
                 onClick={() => signOut()}
                 className="text-xs text-zinc-400 hover:text-white uppercase tracking-wider"
@@ -125,15 +137,24 @@ export function Navbar() {
           <div className="md:hidden flex flex-col space-y-4 pt-2 border-t border-zinc-800">
             {user ? (
               <>
-                {(hasMinimumRole(profile?.role, "member")) && (
+                {showProfile ? (
                   <Link
-                    href={dashboardHref}
+                    href="/dashboard"
                     onClick={() => setOpen(false)}
                     className="text-sm font-bold uppercase tracking-widest text-white"
                   >
-                    {isAdminRole ? "Admin" : "My Profile"}
+                    Profile
                   </Link>
-                )}
+                ) : null}
+                {isAdminRole ? (
+                  <Link
+                    href="/admin/applications"
+                    onClick={() => setOpen(false)}
+                    className="text-sm font-bold uppercase tracking-widest text-white"
+                  >
+                    Admin
+                  </Link>
+                ) : null}
                 <button
                   type="button"
                   onClick={() => {

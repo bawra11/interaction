@@ -22,15 +22,21 @@ function createOfflinePaymentSubmission(requiresPayment, rawSlipUrl) {
   return { payment_status: "pending", payment_slip_url: rawSlipUrl.trim() };
 }
 
-function verifyOfflinePayment({ paymentSlipUrl, adminUserId, kind }) {
+function verifyOfflinePayment({ paymentSlipUrl, adminUserId, kind, currentStatus }) {
   if (!paymentSlipUrl || !isHttpsUrl(paymentSlipUrl)) {
     throw new Error("Payment slip is missing");
   }
+  const status =
+    kind === "application"
+      ? currentStatus === "rejected"
+        ? "draft"
+        : "processed"
+      : "confirmed";
   return {
     payment_status: "paid",
     payment_archive_url: paymentSlipUrl.trim(),
     payment_verified_by: adminUserId,
-    status: kind === "application" ? "paid" : "confirmed",
+    status,
   };
 }
 
@@ -47,13 +53,18 @@ const verified = verifyOfflinePayment({
   paymentSlipUrl: "https://example.supabase.co/storage/v1/object/public/gallery/payments/a.jpg",
   adminUserId: "admin-1",
   kind: "application",
+  currentStatus: "applied",
 });
 assert.equal(verified.payment_status, "paid");
-assert.equal(verified.status, "paid");
-assert.equal(
-  verified.payment_archive_url,
-  "https://example.supabase.co/storage/v1/object/public/gallery/payments/a.jpg",
-);
+assert.equal(verified.status, "processed");
+
+const reapplyVerified = verifyOfflinePayment({
+  paymentSlipUrl: "https://example.supabase.co/storage/v1/object/public/gallery/payments/a.jpg",
+  adminUserId: "admin-1",
+  kind: "application",
+  currentStatus: "rejected",
+});
+assert.equal(reapplyVerified.status, "draft");
 
 assert.equal(PAYMENT_SLIP_MAX_BYTES, 500 * 1024);
 

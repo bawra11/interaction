@@ -129,9 +129,10 @@ export function DistinctionApplyForm({
     let cancelled = false;
     void fetch("/api/distinctions/types")
       .then((res) => res.json())
-      .then((data: { types?: DistinctionType[] }) => {
+      .then((data: { data?: DistinctionType[]; types?: DistinctionType[] }) => {
         if (cancelled) return;
-        const active = (data.types ?? []).filter((d) => d.active !== false);
+        const list = data.data ?? data.types ?? [];
+        const active = list.filter((d) => d.active !== false);
         setTypes(active);
         setTypeSlug((prev) => prev || initialTypeSlug || active[0]?.slug || "");
         if (!active.length) setError("No distinction types are open right now.");

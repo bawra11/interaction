@@ -6,8 +6,13 @@ import {
   deleteCommunityMember,
   inviteApplicantAccount,
   normalizeEmail,
+  replaceMemberExternalDistinctions,
 } from "@/lib/member-provisioning";
-import { isValidMemberUsername, normalizeMemberUsername } from "@/lib/types";
+import {
+  externalDistinctionLabels,
+  isValidMemberUsername,
+  normalizeMemberUsername,
+} from "@/lib/types";
 
 function errorResponse(err: unknown) {
   if (err instanceof AuthError) {
@@ -42,16 +47,21 @@ export async function GET() {
       string,
       { ids: string[]; labels: string[]; visibleIds: string[] }
     >();
+    const externalByMember = new Map<string, string[]>();
     if (memberIds.length) {
       const { data: awards, error: awardsError } = await service
         .from("member_distinctions")
         .select("member_id, distinction_type_id, label, visible")
         .in("member_id", memberIds)
-        .not("distinction_type_id", "is", null)
         .order("sort_order");
       if (awardsError) throw new Error(awardsError.message);
       for (const award of awards ?? []) {
-        if (!award.distinction_type_id) continue;
+        if (!award.distinction_type_id) {
+          const labels = externalByMember.get(award.member_id) ?? [];
+          labels.push(award.label);
+          externalByMember.set(award.member_id, labels);
+          continue;
+        }
         const current = awardsByMember.get(award.member_id) ?? {
           ids: [],
           labels: [],
@@ -83,6 +93,7 @@ export async function GET() {
         distinction_type_ids: awards?.ids ?? [],
         visible_distinction_type_ids: awards?.visibleIds ?? [],
         distinctions: awards?.labels ?? [],
+        external_distinctions: externalByMember.get(member.id) ?? [],
         media_folder: `members/${member.username}/`,
       };
     });
@@ -102,6 +113,20 @@ const patchSchema = z
     username: z.string().optional(),
     active: z.boolean().optional(),
     email: z.string().email().optional(),
+    /**
+     * Directory cover (`avatar_url`). Empty string clears.
+     * Non-empty must match one of this member's uploaded gallery photo URLs.
+     */
+    avatar_url: z.union([z.string().url(), z.literal("")]).optional(),
+    /** Free-text forum tags (not linked to Applications / IVAF awards). */
+    external_distinctions: z.array(z.string()).optional(),
+    /** Show/hide a peer testimonial on the public portfolio. */
+    testimonial_visibility: z
+      .object({
+        testimonial_id: z.string().min(1),
+        visible: z.boolean(),
+      })
+      .optional(),
     /** Show/hide an Application-awarded distinction badge (does not change mapping). */
     distinction_visibility: z
       .object({
@@ -116,6 +141,9 @@ const patchSchema = z
       body.username !== undefined ||
       body.active !== undefined ||
       body.email !== undefined ||
+      body.avatar_url !== undefined ||
+      body.external_distinctions !== undefined ||
+      body.testimonial_visibility !== undefined ||
       body.distinction_visibility !== undefined,
     { message: "No changes supplied" },
   );
@@ -241,6 +269,59 @@ export async function PATCH(req: NextRequest) {
           { status: 404 },
         );
       }
+    }
+
+    if (body.external_distinctions !== undefined) {
+      const { data: member, error: memberError } = await service
+        .from("community_members")
+        .select("id")
+        .eq("id", body.member_id)
+        .maybeSingle();
+      if (memberError) throw new Error(memberError.message);
+      if (!member) return NextResponse.json({ error: "Member not found" }, { status: 404 });
+      await replaceMemberExternalDistinctions(
+        body.member_id,
+        externalDistinctionLabels(body.external_distinctions),
+      );
+    }
+
+    if (body.testimonial_visibility !== undefined) {
+      const { testimonial_id, visible } = body.testimonial_visibility;
+      const { data, error } = await service
+        .from("member_testimonials")
+        .update({ visible })
+        .eq("id", testimonial_id)
+        .eq("member_id", body.member_id)
+        .select("id")
+        .maybeSingle();
+      if (error) throw new Error(error.message);
+      if (!data) return NextResponse.json({ error: "Testimonial not found" }, { status: 404 });
+    }
+
+    if (body.avatar_url !== undefined) {
+      const nextAvatar = body.avatar_url === "" ? null : body.avatar_url;
+      if (nextAvatar) {
+        const { data: photos, error: photosError } = await service
+          .from("gallery_items")
+          .select("image_url")
+          .eq("member_id", body.member_id);
+        if (photosError) throw new Error(photosError.message);
+        const owned = (photos ?? []).some((photo) => photo.image_url === nextAvatar);
+        if (!owned) {
+          return NextResponse.json(
+            { error: "Cover photo must be one of this member's uploaded photos" },
+            { status: 400 },
+          );
+        }
+      }
+      const { data, error } = await service
+        .from("community_members")
+        .update({ avatar_url: nextAvatar, updated_at: new Date().toISOString() })
+        .eq("id", body.member_id)
+        .select("id")
+        .maybeSingle();
+      if (error) throw new Error(error.message);
+      if (!data) return NextResponse.json({ error: "Member not found" }, { status: 404 });
     }
 
     return NextResponse.json({ ok: true });

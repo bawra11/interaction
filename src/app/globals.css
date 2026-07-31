@@ -88,13 +88,14 @@ img {
   100% { transform: translateX(0); }
 }
 
+/* Requires two equal-width copies in the animated track (translate -50% loops seamlessly). */
 @keyframes marquee {
-  0% { transform: translateX(0%); }
-  100% { transform: translateX(-100%); }
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
 }
 
 .animate-marquee {
-  animation: marquee 100s linear infinite;
+  animation: marquee 60s linear infinite;
 }
 
 /* Single-CTA cards: expands the CTA hit area to fill its positioned container.

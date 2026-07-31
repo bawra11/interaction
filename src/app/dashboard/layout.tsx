@@ -6,7 +6,7 @@ import { useEffect } from "react";
 import { useAuth } from "@/components/AuthProvider";
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
-  const { user, profile, loading, configured } = useAuth();
+  const { user, profile, hasLinkedMember, loading, configured } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
 
@@ -19,12 +19,13 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       router.replace(`/login?next=${encodeURIComponent(pathname)}`);
       return;
     }
-    if (!loading && profile?.role === "admin") {
+    // Maintenance admins without a community member profile stay in Admin CMS.
+    if (!loading && profile?.role === "admin" && !hasLinkedMember) {
       router.replace("/admin/applications");
     }
-  }, [loading, user, profile, configured, router, pathname]);
+  }, [loading, user, profile, hasLinkedMember, configured, router, pathname]);
 
-  if (loading || !user || !profile || profile.role === "admin") {
+  if (loading || !user || !profile || (profile.role === "admin" && !hasLinkedMember)) {
     return (
       <div className="min-h-screen bg-black flex items-center justify-center text-zinc-500">
         Checking access…

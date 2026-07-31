@@ -1,14 +1,21 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { getApplication, listApplications, saveApplication, updateApplication } from "@/lib/store";
-import { getMemberPhotos, listContentDistinctionTypes } from "@/lib/content-store";
+import { getDistinctionTypeById, getMemberPhotos, listContentDistinctionTypes } from "@/lib/content-store";
 import { certifyDistinctionApplication } from "@/lib/member-provisioning";
 import { AuthError, requireAdmin, requireUser } from "@/lib/supabase/auth";
 import {
+  canMemberReapply,
   canMutateApplication,
+  canUploadReapplySlip,
   canViewApplication,
   isAdminRole,
+  ownsApplication,
 } from "@/lib/submission-acl";
+import {
+  createOfflinePaymentSubmission,
+  paymentSlipUrlSchema,
+} from "@/lib/offline-payment-service";
 
 function authErrorResponse(err: unknown) {
   if (err instanceof AuthError) {
@@ -39,12 +46,16 @@ export async function GET() {
             })
           : [];
         const portfolioUrls = photos.map((p) => p.image_url).filter(Boolean);
+        const dtype = await getDistinctionTypeById(app.distinction_type_id);
 
         return {
           ...app,
           portfolio_urls: portfolioUrls,
+          reapply_fee_usd: dtype?.reapply_fee_usd ?? 0,
           /** FE hint: members are status-only from Applied onward; admins always true. */
           can_mutate: canMutateApplication(app.status, profile.role),
+          can_reapply: canMemberReapply(app.status, app.payment_status, profile.role),
+          can_upload_reapply_slip: canUploadReapplySlip(app.status, profile.role),
         };
       }),
     );
@@ -75,16 +86,19 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "No distinction types available" }, { status: 400 });
     }
 
-    const app = await saveApplication({
-      distinction_type_id: dtype.id,
-      full_name: body.full_name?.trim() || "Draft applicant",
-      email: body.email?.trim() || "draft@example.com",
-      phone: body.phone?.trim() || "",
-      image_urls: [],
-      status: "draft",
-      payment_status: "pending",
-      locked_preview: false,
-    });
+    const app = await saveApplication(
+      {
+        distinction_type_id: dtype.id,
+        full_name: body.full_name?.trim() || "Draft applicant",
+        email: body.email?.trim() || "draft@example.com",
+        phone: body.phone?.trim() || "",
+        image_urls: [],
+        status: "draft",
+        payment_status: "pending",
+        locked_preview: false,
+      },
+      { service: true },
+    );
 
     return NextResponse.json({ application: app }, { status: 201 });
   } catch (err) {
@@ -104,8 +118,10 @@ const emptyableHttpsUrl = z.union([
 
 const patchSchema = z.object({
   id: z.string(),
-  status: z.enum(["draft", "applied", "certified"]).optional(),
-  payment_status: z.enum(["pending", "failed", "skipped", "refunded"]).optional(),
+  /** Member: reapply from draft → processed; start_reapply when fee is 0. */
+  action: z.enum(["reapply", "start_reapply", "upload_reapply_slip"]).optional(),
+  status: z.enum(["draft", "applied", "processed", "certified", "rejected"]).optional(),
+  payment_status: z.enum(["pending", "failed", "skipped", "refunded", "paid"]).optional(),
   locked_preview: z.boolean().optional(),
   distinction_type_id: z.string().min(1).optional(),
   full_name: z.string().trim().min(1).optional(),
@@ -122,10 +138,125 @@ const patchSchema = z.object({
 
 export async function PATCH(req: NextRequest) {
   try {
-    const { profile } = await requireAdmin();
+    const { user, profile } = await requireUser();
     const body = patchSchema.parse(await req.json());
+    const existing = await getApplication(body.id);
+    if (!existing) {
+      return NextResponse.json({ error: "Not found" }, { status: 404 });
+    }
 
+    const actor = { id: user.id, email: user.email, role: profile.role };
+    const admin = isAdminRole(profile.role);
+    if (!admin && !ownsApplication(existing, actor)) {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
+
+    // --- Member actions ---
+    if (!admin) {
+      if (body.action === "reapply") {
+        if (!canMemberReapply(existing.status, existing.payment_status, profile.role)) {
+          return NextResponse.json(
+            {
+              error:
+                "Reapply is only available from Draft after the reapply fee is verified.",
+            },
+            { status: 400 },
+          );
+        }
+        const updated = await updateApplication(body.id, { status: "processed" });
+        return NextResponse.json({ application: updated });
+      }
+
+      if (body.action === "start_reapply") {
+        if (existing.status !== "rejected") {
+          return NextResponse.json(
+            { error: "Start reapply is only available when Rejected" },
+            { status: 400 },
+          );
+        }
+        const dtype = await getDistinctionTypeById(existing.distinction_type_id);
+        const fee = dtype?.reapply_fee_usd ?? 0;
+        if (fee > 0) {
+          return NextResponse.json(
+            { error: "Upload a reapply payment slip for admin verification first" },
+            { status: 400 },
+          );
+        }
+        const updated = await updateApplication(body.id, {
+          status: "draft",
+          payment_status: "paid",
+        });
+        return NextResponse.json({ application: updated });
+      }
+
+      if (body.action === "upload_reapply_slip" || body.payment_slip_url) {
+        if (!canUploadReapplySlip(existing.status, profile.role)) {
+          return NextResponse.json(
+            { error: "Payment slip can only be updated when Rejected" },
+            { status: 403 },
+          );
+        }
+        const dtype = await getDistinctionTypeById(existing.distinction_type_id);
+        const fee = dtype?.reapply_fee_usd ?? 0;
+        if (fee <= 0) {
+          return NextResponse.json(
+            { error: "No reapply fee for this distinction — use Start reapply" },
+            { status: 400 },
+          );
+        }
+        const slip = paymentSlipUrlSchema.parse(
+          body.payment_slip_url === "" || body.payment_slip_url === null
+            ? undefined
+            : body.payment_slip_url,
+        );
+        const payment = createOfflinePaymentSubmission(true, slip);
+        const updated = await updateApplication(body.id, {
+          payment_slip_url: payment.payment_slip_url,
+          payment_status: "pending",
+          payment_archive_url: undefined,
+          payment_verified_at: undefined,
+          payment_verified_by: undefined,
+        });
+        return NextResponse.json({ application: updated });
+      }
+
+      // Field edits only in draft
+      if (existing.status !== "draft") {
+        return NextResponse.json(
+          {
+            error:
+              "Applications cannot be edited after they leave Draft. Contact IVAF if you need a change.",
+          },
+          { status: 403 },
+        );
+      }
+
+      const memberPatch: Record<string, unknown> = {};
+      for (const key of [
+        "full_name",
+        "phone",
+        "address",
+        "bio",
+        "certificate_name",
+        "certificate_issuer",
+        "certificate_year",
+        "certificate_file_url",
+      ] as const) {
+        if (body[key] !== undefined) memberPatch[key] = body[key];
+      }
+      if (memberPatch.certificate_file_url === "") memberPatch.certificate_file_url = null;
+      const updated = await updateApplication(body.id, memberPatch);
+      return NextResponse.json({ application: updated });
+    }
+
+    // --- Admin ---
     if (body.status === "certified") {
+      if (existing.status !== "processed") {
+        return NextResponse.json(
+          { error: "Award is only available from Processed" },
+          { status: 400 },
+        );
+      }
       const result = await certifyDistinctionApplication(body.id);
       return NextResponse.json({
         application: result.application,
@@ -137,9 +268,25 @@ export async function PATCH(req: NextRequest) {
       });
     }
 
-    const existing = await getApplication(body.id);
-    if (!existing) {
-      return NextResponse.json({ error: "Not found" }, { status: 404 });
+    if (body.status === "rejected") {
+      if (existing.status !== "processed") {
+        return NextResponse.json(
+          { error: "Reject is only available from Processed" },
+          { status: 400 },
+        );
+      }
+      const dtype = await getDistinctionTypeById(existing.distinction_type_id);
+      const fee = dtype?.reapply_fee_usd ?? 0;
+      const updated = await updateApplication(body.id, {
+        status: "rejected",
+        // Require a fresh reapply payment (or start_reapply when fee is 0).
+        payment_status: fee > 0 ? "pending" : "paid",
+        payment_slip_url: fee > 0 ? "" : existing.payment_slip_url,
+        payment_archive_url: "",
+        payment_verified_at: "",
+        payment_verified_by: "",
+      });
+      return NextResponse.json({ application: updated });
     }
 
     if (!canMutateApplication(existing.status, profile.role)) {
@@ -162,8 +309,16 @@ export async function PATCH(req: NextRequest) {
       );
     }
 
+    if (body.status === "processed" && existing.status !== "applied" && existing.status !== "draft") {
+      return NextResponse.json(
+        { error: "Processed can only be set from Applied or Draft" },
+        { status: 400 },
+      );
+    }
+
     const patch: Record<string, unknown> = { ...body };
     delete patch.id;
+    delete patch.action;
     for (const key of ["certificate_file_url", "payment_slip_url"] as const) {
       if (patch[key] === "") patch[key] = null;
     }

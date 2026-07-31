@@ -6,7 +6,7 @@ import {
   findOrCreateApplicantMember,
   inviteApplicantAccount,
 } from "@/lib/member-provisioning";
-import { saveApplication } from "@/lib/store";
+import { findOpenApplicationForDistinction, saveApplication } from "@/lib/store";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient, isServiceRoleConfigured } from "@/lib/supabase/admin";
 import { normalizeMemberUsername } from "@/lib/types";
@@ -91,6 +91,26 @@ export async function POST(req: NextRequest) {
       );
     }
 
+  const existingOpen = await findOpenApplicationForDistinction(
+    {
+      distinctionTypeId: body.distinction_type_id,
+      userId: user?.id,
+      email: body.email,
+    },
+    { service: true },
+  );
+    if (existingOpen) {
+      return NextResponse.json(
+        {
+          error:
+            "You already have an open application for this distinction. Track it under My Profile or continue from Rejected to reapply.",
+          code: "APPLICATION_EXISTS",
+          applicationId: existingOpen.id,
+        },
+        { status: 409 },
+      );
+    }
+
     const member = await findOrCreateApplicantMember({
       full_name: body.full_name,
       email: body.email,
@@ -114,15 +134,18 @@ export async function POST(req: NextRequest) {
     }
 
     const payment = createOfflinePaymentSubmission(dtype.fee_usd > 0, body.payment_slip_url);
-    const app = await saveApplication({
-      ...body,
-      image_urls: body.image_urls ?? [],
-      user_id: applicantUserId,
-      member_id: member.id,
-      status: "applied",
-      ...payment,
-      locked_preview: false,
-    });
+    const app = await saveApplication(
+      {
+        ...body,
+        image_urls: body.image_urls ?? [],
+        user_id: applicantUserId,
+        member_id: member.id,
+        status: "applied",
+        ...payment,
+        locked_preview: false,
+      },
+      { service: true },
+    );
 
     if (supabase && user) {
       await syncMemberDetails(user.id, body);
