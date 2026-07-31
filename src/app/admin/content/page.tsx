@@ -10,48 +10,24 @@ import {
   ViewModeToggle,
   type ContentViewMode,
 } from "@/components/SortableContentBoard";
-import { MEMBER_KIND_LABELS } from "@/lib/types";
 import type {
   AboutAccordionItem,
-  CommunityMember,
-  ContentCollection,
   DistinctionType,
   FaqItem,
-  GalleryItem,
   Program,
   SiteInfo,
 } from "@/lib/types";
 import { Photo } from "@/components/Photo";
 
-type Tab = ContentCollection;
+type Tab = "programs" | "distinctionTypes" | "faqs" | "about" | "site";
 
 const TABS: { id: Tab; label: string }[] = [
-  { id: "members", label: "Members" },
-  { id: "gallery", label: "Gallery" },
   { id: "programs", label: "Programs" },
   { id: "distinctionTypes", label: "Distinctions" },
   { id: "faqs", label: "FAQs" },
   { id: "about", label: "About" },
   { id: "site", label: "Site" },
 ];
-
-function FieldChip({
-  label,
-  onClick,
-}: {
-  label: string;
-  onClick: (e: React.MouseEvent) => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="text-[10px] uppercase tracking-widest text-zinc-500 hover:text-white border border-zinc-800 hover:border-zinc-600 px-2 py-1 rounded"
-    >
-      {label}
-    </button>
-  );
-}
 
 function ContentAdminBody({
   tab,
@@ -62,21 +38,11 @@ function ContentAdminBody({
   setTab: (tab: Tab) => void;
   refreshKey: number;
 }) {
-  const {
-    openMember,
-    openGalleryItem,
-    openProgram,
-    openDistinctionType,
-    openFaq,
-    openAbout,
-    openSite,
-  } = useContentModals();
+  const { openProgram, openDistinctionType, openFaq, openAbout, openSite } = useContentModals();
   const [loading, setLoading] = useState(true);
   const [reordering, setReordering] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [view, setView] = useState<ContentViewMode>("list");
-  const [members, setMembers] = useState<CommunityMember[]>([]);
-  const [gallery, setGallery] = useState<GalleryItem[]>([]);
   const [programs, setPrograms] = useState<Program[]>([]);
   const [distinctionTypes, setDistinctionTypes] = useState<DistinctionType[]>([]);
   const [faqs, setFaqs] = useState<FaqItem[]>([]);
@@ -91,12 +57,6 @@ function ContentAdminBody({
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || "Failed to load");
       switch (collection) {
-        case "members":
-          setMembers(json.data);
-          break;
-        case "gallery":
-          setGallery(json.data);
-          break;
         case "programs":
           setPrograms(json.data);
           break;
@@ -124,18 +84,6 @@ function ContentAdminBody({
     void load(tab);
   }, [tab, load, refreshKey]);
 
-  // Prefetch related catalogs for field-level form opens on members
-  useEffect(() => {
-    if (tab !== "members") return;
-    void Promise.all([
-      fetch("/api/admin/content?collection=distinctionTypes").then((r) => r.json()),
-      fetch("/api/admin/content?collection=gallery").then((r) => r.json()),
-    ]).then(([d, g]) => {
-      if (d.data) setDistinctionTypes(d.data);
-      if (g.data) setGallery(g.data);
-    });
-  }, [tab, refreshKey]);
-
   async function persistReorder(
     collection: Exclude<Tab, "site">,
     orderedIds: string[],
@@ -153,12 +101,6 @@ function ContentAdminBody({
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || "Reorder failed");
       switch (collection) {
-        case "members":
-          setMembers(json.data);
-          break;
-        case "gallery":
-          setGallery(json.data);
-          break;
         case "programs":
           setPrograms(json.data);
           break;
@@ -182,12 +124,6 @@ function ContentAdminBody({
 
   function onAdd() {
     switch (tab) {
-      case "members":
-        openMember(undefined, "edit");
-        break;
-      case "gallery":
-        openGalleryItem(undefined, "edit");
-        break;
       case "programs":
         openProgram(undefined, "edit");
         break;
@@ -206,27 +142,14 @@ function ContentAdminBody({
     }
   }
 
-  function openMemberDistinction(m: CommunityMember, e: React.MouseEvent) {
-    e.stopPropagation();
-    // Distinctions are edited on the member (multi-select)
-    openMember(m, "edit");
-  }
-
-  function openMemberPhotos(m: CommunityMember, e: React.MouseEvent) {
-    e.stopPropagation();
-    const photo = gallery.find((g) => g.member_id === m.id);
-    if (photo) openGalleryItem(photo, "edit");
-    else openGalleryItem(undefined, "edit");
-  }
-
   return (
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
         <div>
-          <h2 className="text-3xl font-bold uppercase">Content models</h2>
+          <h2 className="text-3xl font-bold uppercase">Content</h2>
           <p className="text-zinc-500 mt-2 max-w-2xl">
-            List or grid with drag-sort. Edit opens the linked form; field chips jump to the related
-            editor.
+            Programs, distinction types, FAQs, About, and site settings. Community members and their
+            photos are managed under Members; Behind the Scenes under Galleries.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -270,125 +193,6 @@ function ContentAdminBody({
 
       {error ? <p className="text-sm text-red-400">{error}</p> : null}
       {loading ? <p className="text-zinc-500 text-sm">Loading…</p> : null}
-
-      {!loading && tab === "members" ? (
-        <SortableContentBoard
-          items={members}
-          view={view}
-          reordering={reordering}
-          onEdit={(m) => openMember(m, "edit")}
-          onReorder={(ids) =>
-            persistReorder("members", ids, (orderedIds) => {
-              const map = new Map(members.map((m) => [m.id, m]));
-              setMembers(
-                orderedIds
-                  .map((id, i) => {
-                    const m = map.get(id);
-                    return m ? { ...m, sort_order: i + 1 } : null;
-                  })
-                  .filter(Boolean) as CommunityMember[],
-              );
-            })
-          }
-          renderList={(m) => (
-            <button
-              type="button"
-              onClick={() => openMember(m, "view")}
-              className="w-full text-left"
-            >
-              <p className="font-bold">{m.full_name}</p>
-              <p className="text-xs uppercase tracking-widest text-zinc-500 mt-1">
-                {MEMBER_KIND_LABELS[m.kind]} · {m.active ? "Active" : "Inactive"}
-                {m.distinctions?.length
-                  ? ` · ${m.distinctions.join(", ")}`
-                  : ""}
-              </p>
-              <div className="flex flex-wrap gap-2 mt-3" onClick={(e) => e.stopPropagation()}>
-                <FieldChip label="Profile" onClick={() => openMember(m, "edit")} />
-                <FieldChip label="Kind / distinction" onClick={(e) => openMemberDistinction(m, e)} />
-                <FieldChip label="Photos" onClick={(e) => openMemberPhotos(m, e)} />
-                <FieldChip
-                  label={`Testimonials (${m.testimonials?.length ?? 0})`}
-                  onClick={() => openMember(m, "edit")}
-                />
-              </div>
-            </button>
-          )}
-          renderGrid={(m) => (
-            <button
-              type="button"
-              onClick={() => openMember(m, "view")}
-              className="w-full text-left space-y-3"
-            >
-              <div className="aspect-[4/3] rounded-lg bg-zinc-950 overflow-hidden">
-                {m.avatar_url ? (
-                  <Photo src={m.avatar_url} alt="" fit="cover" className="h-full w-full" />
-                ) : null}
-              </div>
-              <div>
-                <p className="text-[10px] uppercase tracking-widest text-zinc-500">
-                  {MEMBER_KIND_LABELS[m.kind]}
-                </p>
-                <p className="font-bold mt-1">{m.full_name}</p>
-                {m.bio ? <p className="text-sm text-zinc-500 mt-1 line-clamp-2">{m.bio}</p> : null}
-              </div>
-              <div className="flex flex-wrap gap-2" onClick={(e) => e.stopPropagation()}>
-                <FieldChip label="Edit details" onClick={() => openMember(m, "edit")} />
-                <FieldChip label="Distinction" onClick={(e) => openMemberDistinction(m, e)} />
-                <FieldChip label="Photos" onClick={(e) => openMemberPhotos(m, e)} />
-              </div>
-            </button>
-          )}
-        />
-      ) : null}
-
-      {!loading && tab === "gallery" ? (
-        <SortableContentBoard
-          items={gallery}
-          view={view}
-          reordering={reordering}
-          onEdit={(g) => openGalleryItem(g, "edit")}
-          onReorder={(ids) =>
-            persistReorder("gallery", ids, (orderedIds) => {
-              const map = new Map(gallery.map((g) => [g.id, g]));
-              setGallery(
-                orderedIds
-                  .map((id, i) => {
-                    const g = map.get(id);
-                    return g ? { ...g, sort_order: i + 1 } : null;
-                  })
-                  .filter(Boolean) as GalleryItem[],
-              );
-            })
-          }
-          renderList={(g) => (
-            <button
-              type="button"
-              onClick={() => openGalleryItem(g, "view")}
-              className="w-full text-left"
-            >
-              <p className="font-bold">{g.title}</p>
-              <p className="text-xs uppercase tracking-widest text-zinc-500 mt-1">
-                {g.section} · {g.author}
-                {g.member_kind ? ` · ${g.member_kind}` : ""} · {g.published ? "Published" : "Draft"}
-              </p>
-            </button>
-          )}
-          renderGrid={(g) => (
-            <button
-              type="button"
-              onClick={() => openGalleryItem(g, "view")}
-              className="w-full text-left space-y-2"
-            >
-              <div className="aspect-[4/3] rounded-lg bg-zinc-950 overflow-hidden">
-                <Photo src={g.image_url} alt="" fit="cover" className="h-full w-full" />
-              </div>
-              <p className="font-bold text-sm">{g.title}</p>
-              <p className="text-[10px] uppercase tracking-widest text-zinc-500">{g.section}</p>
-            </button>
-          )}
-        />
-      ) : null}
 
       {!loading && tab === "programs" ? (
         <SortableContentBoard
@@ -574,11 +378,11 @@ function ContentAdminBody({
 export default function AdminContentPage() {
   const { profile } = useAuth();
   const router = useRouter();
-  const [tab, setTab] = useState<Tab>("members");
+  const [tab, setTab] = useState<Tab>("programs");
   const [refreshKey, setRefreshKey] = useState(0);
 
   useEffect(() => {
-    if (profile && profile.role !== "admin") router.replace("/admin");
+    if (profile && profile.role !== "admin") router.replace("/dashboard");
   }, [profile, router]);
 
   if (profile?.role !== "admin") return null;

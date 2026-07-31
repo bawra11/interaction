@@ -1,14 +1,14 @@
-# IVAF — Indian Visual Arts Foundation
+# IVAF - Indian Visual Arts Foundation
 
-Next.js platform for [ivaf.in](https://ivaf.in): landing page, distinction applications (Stripe), course/event/camp registrations (Razorpay), role-based auth, admin CMS, and galleries.
+Next.js platform for [ivaf.in](https://ivaf.in): landing page, distinction applications, course/event/camp registrations (offline payment), role-based auth, admin CMS, and galleries.
 
-**Product IA & flows:** see [`PRODUCT.md`](./PRODUCT.md) first — that file is the product source of truth for this repo.
+**Product IA & flows:** see [`PRODUCT.md`](./PRODUCT.md) first - that file is the product source of truth for this repo.
 
 > **Wrong folder tip:** Do **not** run this from `360-photo-viewer` (Flutter). Use this `interaction` repo on branch `bawra_/ivaf-platform-95fc`.
 
 ## Local setup (Mac / explorex)
 
-Run these **on your Mac** (this cloud agent cannot write to `/Users/explorex`). Repo is private, so use git clone — not a raw curl one-liner.
+Run these **on your Mac** (this cloud agent cannot write to `/Users/explorex`). Repo is private, so use git clone - not a raw curl one-liner.
 
 ```bash
 mkdir -p ~/Documents/dev/explorex
@@ -34,15 +34,37 @@ Layout:
 | `explorex/interaction` | other branches |
 | `explorex/ivaf-web` | IVAF Next.js |
 
-Open **`ivaf-web` in Cursor locally** (File → Open Folder). Use a local agent there for fast UI feedback — not this cloud VM.
+Open **`ivaf-web` in Cursor locally** (File → Open Folder). Use a local agent there for fast UI feedback - not this cloud VM.
 
 Then open [http://127.0.0.1:3000](http://127.0.0.1:3000).
 
-### Demo auth (no keys needed)
+### Supabase setup (required)
 
-1. Click **Sign in**
-2. Use `admin@ivaf.in`, `member@ivaf.in`, or `certified@ivaf.in` (any password)
-3. Admin: [/admin](http://localhost:3000/admin)
+1. Copy `.env.example` → `.env.local`
+2. Fill `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROLE_KEY` from the **landing** project (`caanhgftfasnxlsmsmyy`)
+3. Apply the schema with the CLI (`supabase db push`) or run `supabase/migrations/20260730182714_baseline.sql`. It is a full replace - it drops and rebuilds every app-owned object in `public` while leaving `auth.users` and storage objects intact.
+4. Seed CMS content from local `.data/*.json`:
+
+```bash
+npm run seed:supabase
+```
+
+5. Start the app, **register** `admin@ivaf.in`, then promote that profile to `admin` in Supabase → Table Editor → `profiles`
+
+Admin: [/admin](http://localhost:3000/admin)
+
+### Social sign-in
+
+The app supports Google, Facebook, and email/password. In Supabase Dashboard:
+
+1. Open **Authentication → Providers** and enable Google and Facebook with each provider's client credentials.
+2. Register Supabase's callback with each provider:
+   `https://caanhgftfasnxlsmsmyy.supabase.co/auth/v1/callback`.
+3. Under **Authentication → URL Configuration**, allow the app callbacks:
+   `http://127.0.0.1:3000/auth/callback` and `https://ivaf.in/auth/callback`.
+
+Supabase automatically links compatible verified identities with the same email; the database
+migration also links an unambiguous existing IVAF member/application record.
 
 ### Troubleshoot `ERR_CONNECTION_REFUSED`
 
@@ -80,13 +102,15 @@ Hard-refresh the browser (Cmd+Shift+R). You should see a black background and a 
 
 ### Production env
 
-Copy `.env.example` → `.env.local` and fill Supabase / Stripe / Razorpay. Apply `supabase/migrations/001_schema.sql`.
+Copy `.env.example` → `.env.local` and fill Supabase. Link with `supabase link --project-ref caanhgftfasnxlsmsmyy`, then `supabase db push` and `npm run seed:supabase`.
 
 ## Stack
 
 - Next.js (App Router) + TypeScript + Tailwind
-- Supabase (optional — demo mode without it)
-- Stripe (distinctions) · Razorpay (courses/events/camps)
+- Supabase (auth, CMS, Storage media, applications, registrations)
+- Direct browser → Storage image uploads (max 2 MB, images only) under `members/{username}/` and `bts/`
+- Browser IndexedDB catalog cache for public members/gallery/programs content
+- Offline payment slips for distinctions and programs; admin verifies with an archive HTTPS/Drive URL
 
 ## Key routes
 
@@ -99,4 +123,5 @@ Copy `.env.example` → `.env.local` and fill Supabase / Stripe / Razorpay. Appl
 | `/events` | Tours/walks, exhibitions, other |
 | `/gallery` `/behind-the-scenes` | Galleries |
 | `/members` | Community directory |
-| `/admin` | Auth-guarded CMS |
+| `/admin` | Admin-only CMS |
+| `/dashboard` | My Profile |

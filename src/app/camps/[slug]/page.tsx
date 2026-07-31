@@ -3,8 +3,12 @@ import { ProgramDetail } from "@/components/ProgramDetail";
 import { getActivePrograms, getProgramBySlug } from "@/lib/content-store";
 
 export async function generateStaticParams() {
-  const programs = await getActivePrograms("camp");
-  return programs.map((p) => ({ slug: p.slug }));
+  try {
+    const programs = await getActivePrograms("camp");
+    return programs.map((p) => ({ slug: p.slug }));
+  } catch {
+    return [];
+  }
 }
 
 export default async function CampDetailPage({

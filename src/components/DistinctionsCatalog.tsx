@@ -27,7 +27,7 @@ export function DistinctionsCatalog({ types }: { types: DistinctionType[] }) {
           {types.map((dtype) => (
             <article
               key={dtype.id}
-              className="grid lg:grid-cols-2 gap-10 border border-zinc-900 rounded-2xl p-8 bg-zinc-950/50"
+              className="group relative grid lg:grid-cols-2 gap-10 border border-zinc-900 rounded-2xl p-8 bg-zinc-950/50 hover:border-zinc-700 transition-colors"
             >
               <div>
                 <p className="text-xs uppercase tracking-[0.2em] text-zinc-500 mb-2">
@@ -38,7 +38,7 @@ export function DistinctionsCatalog({ types }: { types: DistinctionType[] }) {
                 <button
                   type="button"
                   onClick={() => openDistinctionApply(dtype.slug)}
-                  className="inline-flex items-center px-6 py-3 bg-white text-black text-sm font-bold uppercase tracking-widest rounded-md hover:bg-zinc-200"
+                  className="tap-area inline-flex items-center px-6 py-3 bg-white text-black text-sm font-bold uppercase tracking-widest rounded-md group-hover:bg-zinc-200"
                 >
                   {distinction.applyPrefix} <ArrowRight className="ml-2 w-4 h-4" />
                 </button>

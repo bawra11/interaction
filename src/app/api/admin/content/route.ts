@@ -10,6 +10,7 @@ import {
   saveContentSite,
   upsertContentItem,
 } from "@/lib/content-store";
+import { AuthError, requireAdmin } from "@/lib/supabase/auth";
 
 const COLLECTIONS = [
   "members",
@@ -35,13 +36,26 @@ function parseCollection(value: string | null): ContentCollection | null {
   return (COLLECTIONS as readonly string[]).includes(value) ? (value as ContentCollection) : null;
 }
 
-export async function GET(req: NextRequest) {
-  const collection = parseCollection(req.nextUrl.searchParams.get("collection"));
-  if (!collection) {
-    return NextResponse.json({ error: "Invalid or missing collection" }, { status: 400 });
+function authErrorResponse(err: unknown) {
+  if (err instanceof AuthError) {
+    return NextResponse.json({ error: err.message }, { status: err.status });
   }
-  const data = await listContent(collection);
-  return NextResponse.json({ collection, data });
+  const message = err instanceof Error ? err.message : "Request failed";
+  return NextResponse.json({ error: message }, { status: 400 });
+}
+
+export async function GET(req: NextRequest) {
+  try {
+    await requireAdmin();
+    const collection = parseCollection(req.nextUrl.searchParams.get("collection"));
+    if (!collection) {
+      return NextResponse.json({ error: "Invalid or missing collection" }, { status: 400 });
+    }
+    const data = await listContent(collection);
+    return NextResponse.json({ collection, data });
+  } catch (err) {
+    return authErrorResponse(err);
+  }
 }
 
 const upsertSchema = z.object({
@@ -57,6 +71,7 @@ const reorderSchema = z.object({
 
 export async function PUT(req: NextRequest) {
   try {
+    await requireAdmin();
     const raw = await req.json();
     if (raw?.action === "reorder") {
       const body = reorderSchema.parse(raw);
@@ -77,13 +92,13 @@ export async function PUT(req: NextRequest) {
     );
     return NextResponse.json({ collection: body.collection, data: saved });
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Invalid request";
-    return NextResponse.json({ error: message }, { status: 400 });
+    return authErrorResponse(err);
   }
 }
 
 export async function POST(req: NextRequest) {
   try {
+    await requireAdmin();
     const body = upsertSchema.parse(await req.json());
     if (body.collection === "site") {
       return NextResponse.json({ error: "Use PUT for site" }, { status: 400 });
@@ -94,8 +109,7 @@ export async function POST(req: NextRequest) {
     );
     return NextResponse.json({ collection: body.collection, data: created }, { status: 201 });
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Invalid request";
-    return NextResponse.json({ error: message }, { status: 400 });
+    return authErrorResponse(err);
   }
 }
 
@@ -113,13 +127,13 @@ const deleteSchema = z.object({
 
 export async function DELETE(req: NextRequest) {
   try {
+    await requireAdmin();
     const body = deleteSchema.parse(await req.json());
     const ok = await deleteContentItem(body.collection, body.id);
     if (!ok) return NextResponse.json({ error: "Not found" }, { status: 404 });
     return NextResponse.json({ ok: true });
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Invalid request";
-    return NextResponse.json({ error: message }, { status: 400 });
+    return authErrorResponse(err);
   }
 }
 

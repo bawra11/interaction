@@ -4,15 +4,18 @@ import type { CommunityMember, GalleryItem } from "@/lib/types";
 import { MEMBER_KIND_LABELS } from "@/lib/types";
 import { GalleryGrid } from "@/components/GalleryGrid";
 import { DistinctionTags } from "@/components/DistinctionTags";
+import { UsernameEditor } from "@/components/UsernameEditor";
 
 export function MemberDetail({
   member,
   photos,
   memberNames = {},
+  canEditUsername = false,
 }: {
   member: CommunityMember;
   photos: GalleryItem[];
   memberNames?: Record<string, string>;
+  canEditUsername?: boolean;
 }) {
   const testimonials = member.testimonials ?? [];
   const tags = member.distinctions ?? [];
@@ -35,6 +38,11 @@ export function MemberDetail({
           <h1 className="text-4xl md:text-6xl font-bold uppercase tracking-wide text-white leading-tight">
             {member.full_name}
           </h1>
+          {canEditUsername ? (
+            <UsernameEditor username={member.username} />
+          ) : (
+            <p className="mt-2 text-sm text-zinc-500">@{member.username}</p>
+          )}
           <DistinctionTags tags={tags} className="mt-5" />
           {member.bio && (
             <p className="text-zinc-400 mt-6 leading-relaxed">{member.bio}</p>

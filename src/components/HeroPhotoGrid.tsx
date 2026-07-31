@@ -4,8 +4,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Photo } from "@/components/Photo";
 import { GalleryLightbox } from "@/components/GalleryLightbox";
 const DRAG_THRESHOLD_PX = 6;
-/** Match previous CSS duration (~90s per half-loop). */
-const LOOP_DURATION_S = 90;
+/** Seconds per half-loop; higher is slower. */
+const LOOP_DURATION_S = 300;
 
 type PhotoCredit = { title: string; author: string };
 
@@ -41,6 +41,8 @@ export function HeroPhotoGrid({
   const pendingDragRef = useRef(false);
   const dragStartXRef = useRef(0);
   const scrollStartRef = useRef(0);
+  const autoPosRef = useRef<number | null>(null);
+  const autoAppliedRef = useRef(0);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const reducedMotion = usePrefersReducedMotion();
 
@@ -129,11 +131,17 @@ export function HeroPhotoGrid({
       if (!pausedRef.current && !draggingRef.current) {
         const half = el.scrollWidth / 2;
         if (half > 0) {
-          const speed = half / LOOP_DURATION_S;
-          // Rightward motion (same as portfolioScrollReverse)
-          let next = el.scrollLeft - speed * dt;
-          if (next <= 0) next += half;
+          // Track position as a float: per-frame movement is sub-pixel, and
+          // scrollLeft snaps to whole pixels, so re-reading it loses the remainder.
+          if (autoPosRef.current === null || Math.abs(el.scrollLeft - autoAppliedRef.current) > 1.5) {
+            autoPosRef.current = el.scrollLeft;
+          }
+
+          let next = autoPosRef.current + (half / LOOP_DURATION_S) * dt;
+          if (next >= half) next %= half;
+          autoPosRef.current = next;
           el.scrollLeft = next;
+          autoAppliedRef.current = el.scrollLeft;
         }
       }
 
@@ -143,22 +151,6 @@ export function HeroPhotoGrid({
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
   }, [reducedMotion, images.length]);
-
-  // Map vertical wheel to horizontal when over the strip
-  useEffect(() => {
-    const el = scrollerRef.current;
-    if (!el) return;
-
-    const onWheel = (e: WheelEvent) => {
-      if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
-      e.preventDefault();
-      el.scrollLeft += e.deltaY;
-      wrapScroll(el);
-    };
-
-    el.addEventListener("wheel", onWheel, { passive: false });
-    return () => el.removeEventListener("wheel", onWheel);
-  }, []);
 
   const onPointerEnter = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.pointerType !== "mouse") return;
@@ -250,7 +242,7 @@ export function HeroPhotoGrid({
     <>
       <div
         ref={scrollerRef}
-        className="hero-photo-marquee no-scrollbar w-full cursor-grab touch-pan-x select-none overflow-x-auto overflow-y-hidden active:cursor-grabbing"
+        className="hero-photo-marquee no-scrollbar w-full cursor-grab touch-pan-x touch-pan-y select-none overflow-x-auto overflow-y-hidden active:cursor-grabbing"
         style={{ overscrollBehaviorX: "contain", WebkitOverflowScrolling: "touch" }}
         onPointerEnter={onPointerEnter}
         onPointerLeave={onPointerLeave}

@@ -3,13 +3,13 @@ export type NavLink = {
   label: string;
 };
 
-/** Primary glass-nav tabs — order drives slide direction */
+/** Primary glass-nav tabs - order drives slide direction */
 export const NAV_LINKS: NavLink[] = [
   { href: "/", label: "Home" },
   { href: "/distinctions", label: "Distinction" },
-  { href: "/gallery", label: "Gallery" },
   { href: "/programs", label: "Programs" },
   { href: "/members", label: "Members" },
+  { href: "/gallery", label: "Gallery" },
 ];
 
 function isServicesPath(pathname: string) {

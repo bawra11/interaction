@@ -59,7 +59,7 @@ export function OpenProgramRegisterButton({
   );
 }
 
-/** Instant modal — avoids slow page navigations in local dev */
+/** Instant modal - avoids slow page navigations in local dev */
 export function EnrollNowButton({ slug }: { slug: string }) {
   return (
     <OpenProgramRegisterButton

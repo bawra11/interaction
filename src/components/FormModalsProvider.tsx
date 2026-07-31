@@ -13,14 +13,15 @@ type ModalState =
   | { type: "distinction"; typeSlug?: string }
   | { type: "register"; program: Program }
   | { type: "programDetail"; program: Program }
-  | { type: "login"; nextPath?: string }
+  | { type: "login"; nextPath?: string; error?: string }
   | { type: "signup" };
 
 interface FormModalsApi {
   openDistinctionApply: (typeSlug?: string) => void;
   openProgramRegister: (program: Program) => void;
   openProgramDetail: (program: Program) => void;
-  openLogin: (nextPath?: string) => void;
+  openLogin: (nextPath?: string, error?: string) => void;
+  openUsernameLogin: (username: string) => void;
   openRegister: () => void;
   close: () => void;
 }
@@ -29,8 +30,12 @@ const FormModalsContext = createContext<FormModalsApi | null>(null);
 
 export function FormModalsProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<ModalState>({ type: "closed" });
+  const [usernameLogin, setUsernameLogin] = useState<string | null>(null);
 
-  const close = useCallback(() => setState({ type: "closed" }), []);
+  const close = useCallback(() => {
+    setUsernameLogin(null);
+    setState({ type: "closed" });
+  }, []);
   const openDistinctionApply = useCallback((typeSlug?: string) => {
     setState({ type: "distinction", typeSlug });
   }, []);
@@ -40,8 +45,11 @@ export function FormModalsProvider({ children }: { children: React.ReactNode }) 
   const openProgramDetail = useCallback((program: Program) => {
     setState({ type: "programDetail", program });
   }, []);
-  const openLogin = useCallback((nextPath?: string) => {
-    setState({ type: "login", nextPath });
+  const openLogin = useCallback((nextPath?: string, error?: string) => {
+    setState({ type: "login", nextPath, error });
+  }, []);
+  const openUsernameLogin = useCallback((username: string) => {
+    setUsernameLogin(username);
   }, []);
   const openRegister = useCallback(() => {
     setState({ type: "signup" });
@@ -66,10 +74,19 @@ export function FormModalsProvider({ children }: { children: React.ReactNode }) 
       openProgramRegister,
       openProgramDetail,
       openLogin,
+      openUsernameLogin,
       openRegister,
       close,
     }),
-    [openDistinctionApply, openProgramRegister, openProgramDetail, openLogin, openRegister, close]
+    [
+      openDistinctionApply,
+      openProgramRegister,
+      openProgramDetail,
+      openLogin,
+      openUsernameLogin,
+      openRegister,
+      close,
+    ]
   );
 
   const registerTitle =
@@ -89,14 +106,16 @@ export function FormModalsProvider({ children }: { children: React.ReactNode }) 
       <Modal
         open={state.type === "distinction"}
         onClose={close}
+        closeOnEscape={!usernameLogin}
         title="Distinction application"
-        subtitle="Submit your details and portfolio, then continue to Stripe."
+        subtitle="Submit your details, then upload portfolio photos to your member Storage folder."
         wide
       >
         {state.type === "distinction" ? (
           <DistinctionApplyForm
             key={state.typeSlug ?? "default"}
             initialTypeSlug={state.typeSlug}
+            onUsernameTaken={openUsernameLogin}
             onSuccess={close}
           />
         ) : null}
@@ -105,17 +124,23 @@ export function FormModalsProvider({ children }: { children: React.ReactNode }) 
       <Modal
         open={state.type === "register"}
         onClose={close}
+        closeOnEscape={!usernameLogin}
         title={registerTitle}
         subtitle={registerSubtitle}
       >
         {state.type === "register" ? (
-          <ProgramRegisterForm program={state.program} onSuccess={close} />
+          <ProgramRegisterForm
+            program={state.program}
+            onSuccess={close}
+            onUsernameTaken={openUsernameLogin}
+          />
         ) : null}
       </Modal>
 
       <Modal
         open={state.type === "programDetail"}
         onClose={close}
+        closeOnEscape={!usernameLogin}
         title={detailTitle}
         subtitle={detailSubtitle}
         size="xl"
@@ -125,6 +150,7 @@ export function FormModalsProvider({ children }: { children: React.ReactNode }) 
             key={state.program.id}
             program={state.program}
             onRegistered={close}
+            onUsernameTaken={openUsernameLogin}
           />
         ) : null}
       </Modal>
@@ -138,6 +164,7 @@ export function FormModalsProvider({ children }: { children: React.ReactNode }) 
         {state.type === "login" ? (
           <LoginForm
             nextPath={state.nextPath}
+            initialError={state.error}
             onSuccess={close}
             onSwitchRegister={() => setState({ type: "signup" })}
           />
@@ -153,7 +180,25 @@ export function FormModalsProvider({ children }: { children: React.ReactNode }) 
         {state.type === "signup" ? (
           <RegisterForm
             onSuccess={close}
-            onSwitchLogin={() => setState({ type: "login", nextPath: "/admin" })}
+            onSwitchLogin={() => setState({ type: "login", nextPath: "/dashboard" })}
+          />
+        ) : null}
+      </Modal>
+
+      <Modal
+        open={Boolean(usernameLogin)}
+        onClose={() => setUsernameLogin(null)}
+        title="Sign in to continue"
+        subtitle={
+          usernameLogin
+            ? `Sign in to continue as @${usernameLogin}.`
+            : undefined
+        }
+      >
+        {usernameLogin ? (
+          <LoginForm
+            navigateOnSuccess={false}
+            onSuccess={() => setUsernameLogin(null)}
           />
         ) : null}
       </Modal>

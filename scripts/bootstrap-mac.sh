@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# IVAF local bootstrap — run this on your Mac in Terminal:
+# IVAF local bootstrap - run this on your Mac in Terminal:
 #   bash <(curl -fsSL https://raw.githubusercontent.com/bawra11/interaction/bawra_/ivaf-platform-95fc/scripts/bootstrap-mac.sh)
 # Or from a cloned repo:
 #   bash scripts/bootstrap-mac.sh
@@ -13,7 +13,7 @@ BRANCH="${IVAF_BRANCH:-bawra_/ivaf-platform-95fc}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 if [[ -d "$HOME/Documents/dev/explorex/360-photo-viewer" ]] || [[ -d "$HOME/Documents/dev/explorex" ]]; then
   if [[ -f "$SCRIPT_DIR/setup-explorex-local.sh" ]]; then
-    echo "==> Detected explorex layout — handing off to setup-explorex-local.sh"
+    echo "==> Detected explorex layout - handing off to setup-explorex-local.sh"
     exec bash "$SCRIPT_DIR/setup-explorex-local.sh"
   fi
   echo "error: run from a clone of bawra_/ivaf-platform-95fc (private repo; no raw curl)."

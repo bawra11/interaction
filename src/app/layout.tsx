@@ -4,6 +4,7 @@ import "./globals.css";
 import { Shell } from "@/components/Shell";
 import { AuthProvider } from "@/components/AuthProvider";
 import { FormModalsProvider } from "@/components/FormModalsProvider";
+import { CatalogProvider } from "@/components/CatalogProvider";
 import { PAGE_COPY } from "@/lib/content";
 import { getContentSite } from "@/lib/content-store";
 
@@ -30,9 +31,11 @@ export default async function RootLayout({
     <html lang="en" className={`scroll-smooth ${inter.variable}`}>
       <body className={`${inter.className} bg-black min-h-screen text-white font-sans selection:bg-white selection:text-black overflow-x-hidden antialiased`}>
         <AuthProvider>
-          <FormModalsProvider>
-            <Shell site={site}>{children}</Shell>
-          </FormModalsProvider>
+          <CatalogProvider>
+            <FormModalsProvider>
+              <Shell site={site}>{children}</Shell>
+            </FormModalsProvider>
+          </CatalogProvider>
         </AuthProvider>
       </body>
     </html>

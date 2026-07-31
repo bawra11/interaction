@@ -24,7 +24,11 @@ const nextConfig: NextConfig = {
     pagesBufferLength: 3,
   },
   async redirects() {
-    return [{ source: "/about", destination: "/", permanent: true }];
+    return [
+      { source: "/about", destination: "/", permanent: true },
+      { source: "/admin/users", destination: "/admin/members", permanent: true },
+      { source: "/api/admin/users", destination: "/api/admin/members", permanent: false },
+    ];
   },
 };
 

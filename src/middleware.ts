@@ -3,9 +3,16 @@ import { NextResponse, type NextRequest } from "next/server";
 export async function middleware(request: NextRequest) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  const path = request.nextUrl.pathname;
+  const needsAuth = path.startsWith("/admin") || path.startsWith("/dashboard");
 
-  // Demo mode (no Supabase) — skip edge auth work entirely for snappy local nav
   if (!url || !key) {
+    if (needsAuth) {
+      const redirect = request.nextUrl.clone();
+      redirect.pathname = "/login";
+      redirect.searchParams.set("error", "supabase_not_configured");
+      return NextResponse.redirect(redirect);
+    }
     return NextResponse.next();
   }
 
@@ -14,6 +21,5 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  // Only run on routes that need auth gating / session refresh
-  matcher: ["/admin/:path*", "/login", "/register"],
+  matcher: ["/admin/:path*", "/dashboard/:path*", "/login", "/register", "/auth/:path*"],
 };

@@ -10,14 +10,15 @@ export function EventCard({ program }: { program: Program }) {
   const { openProgramDetail } = useFormModals();
 
   return (
-    <article className="group border border-zinc-900 rounded-2xl overflow-hidden bg-zinc-950/40">
-      <button
-        type="button"
-        onClick={() => openProgramDetail(program)}
-        className="w-full bg-zinc-900 flex items-center justify-center min-h-48 text-left grayscale group-hover:grayscale-0 transition-all duration-500"
-      >
-        <Photo src={program.image_url} alt={program.title} natural className="w-full max-h-72" />
-      </button>
+    <article className="group relative border border-zinc-900 rounded-2xl overflow-hidden bg-zinc-950/40 hover:border-zinc-700 transition-colors">
+      <div className="relative w-full h-72 md:h-96 overflow-hidden bg-zinc-900 grayscale group-hover:grayscale-0 transition-all duration-500">
+        <Photo
+          src={program.image_url}
+          alt={program.title}
+          fit="cover"
+          className="absolute inset-0 h-full w-full"
+        />
+      </div>
       <div className="p-6">
         <p className="text-xs uppercase tracking-widest text-zinc-500 mb-2">
           {[program.location, program.price_inr === 0 ? "Free" : `₹${program.price_inr.toLocaleString("en-IN")}`]
@@ -26,23 +27,14 @@ export function EventCard({ program }: { program: Program }) {
         </p>
         <h3 className="text-2xl font-bold mb-3">{program.title}</h3>
         <p className="text-zinc-400 text-sm mb-6">{program.description}</p>
-        <div className="flex flex-wrap gap-4 items-center">
-          <button
-            type="button"
-            onClick={() => openProgramDetail(program)}
-            className="inline-flex items-center text-sm font-bold uppercase tracking-widest text-white hover:underline"
-          >
-            {program.price_inr === 0 ? "Register free" : "Register"}{" "}
-            <ArrowRight className="ml-2 w-4 h-4" />
-          </button>
-          <button
-            type="button"
-            onClick={() => openProgramDetail(program)}
-            className="text-xs uppercase tracking-widest text-zinc-500 hover:text-white"
-          >
-            Details
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={() => openProgramDetail(program)}
+          className="tap-area inline-flex items-center text-sm font-bold uppercase tracking-widest text-white group-hover:underline"
+        >
+          {program.price_inr === 0 ? "Register free" : "Register"}{" "}
+          <ArrowRight className="ml-2 w-4 h-4" />
+        </button>
       </div>
     </article>
   );

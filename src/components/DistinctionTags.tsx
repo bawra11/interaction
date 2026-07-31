@@ -2,7 +2,7 @@
 
 import { useMemo, useRef, useState } from "react";
 import { X } from "lucide-react";
-import { normalizeDistinctionTag } from "@/lib/types";
+import { isCanonicalDistinctionTag, normalizeDistinctionTag } from "@/lib/types";
 
 export function DistinctionTags({
   tags,
@@ -14,14 +14,19 @@ export function DistinctionTags({
   if (!tags.length) return null;
   return (
     <ul className={`flex flex-wrap gap-1.5 ${className}`}>
-      {tags.map((tag, index) => (
-        <li
-          key={`${tag}-${index}`}
-          className="text-[10px] uppercase tracking-widest px-2 py-1 rounded-md border border-zinc-700 text-zinc-300 bg-zinc-950/60"
-        >
-          {tag}
-        </li>
-      ))}
+      {tags.map((tag, index) => {
+        const canonical = isCanonicalDistinctionTag(tag);
+        return (
+          <li
+            key={`${tag}-${index}`}
+            className={`text-[10px] uppercase tracking-widest px-2 py-1 rounded-md border border-zinc-700 text-zinc-300 bg-zinc-950/60 ${
+              canonical ? "" : "opacity-80"
+            }`}
+          >
+            {tag}
+          </li>
+        );
+      })}
     </ul>
   );
 }
@@ -35,12 +40,16 @@ export function DistinctionTagsInput({
   suggestions,
   onChange,
   disabled,
+  placeholder,
+  hint,
 }: {
   value: string[];
   /** Pool of tags from other members / IVAF catalog for autocomplete. */
   suggestions: string[];
   onChange: (tags: string[]) => void;
   disabled?: boolean;
+  placeholder?: string;
+  hint?: string;
 }) {
   const [query, setQuery] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
@@ -103,14 +112,15 @@ export function DistinctionTagsInput({
         {value.map((tag, index) => (
           <span
             key={`${tag}-${index}`}
-            className="inline-flex items-center gap-1 text-[10px] uppercase tracking-widest px-2 py-1 rounded-md border border-zinc-700 text-zinc-200"
+            className={`inline-flex items-center gap-1 text-[10px] uppercase tracking-widest px-2 py-1 rounded-md border border-zinc-700 text-zinc-200 ${
+              isCanonicalDistinctionTag(tag) ? "" : "opacity-80"
+            }`}
           >
             {tag}
             <button
               type="button"
               aria-label={`Remove ${tag}`}
               onMouseDown={(e) => {
-                // Prevent label / input focus steal before remove runs
                 e.preventDefault();
                 e.stopPropagation();
               }}
@@ -130,7 +140,9 @@ export function DistinctionTagsInput({
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={onKeyDown}
-          placeholder={value.length ? "Add another…" : "Add distinction tag…"}
+          placeholder={
+            placeholder ?? (value.length ? "Add another…" : "Add distinction tag…")
+          }
           className="flex-1 min-w-[10rem] bg-transparent text-sm text-white placeholder:text-zinc-600 focus:outline-none px-1 py-1"
           autoComplete="off"
         />
@@ -145,7 +157,6 @@ export function DistinctionTagsInput({
               <button
                 type="button"
                 onMouseDown={(e) => {
-                  // Prevent input blur from swallowing the click before add runs
                   e.preventDefault();
                   e.stopPropagation();
                   addTag(s);
@@ -159,8 +170,8 @@ export function DistinctionTagsInput({
         </ul>
       ) : null}
       <p className="text-[10px] text-zinc-600">
-        Free text — IVAF or any photographic forum. Enter to add. Suggestions match other members’
-        tags (case-insensitive).
+        {hint ??
+          "Free text - IVAF or any photographic forum. Enter to add. Suggestions match other members’ tags (case-insensitive)."}
       </p>
     </div>
   );

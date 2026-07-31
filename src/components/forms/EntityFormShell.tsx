@@ -1,6 +1,7 @@
 "use client";
 
 import { Pencil, Trash2, X } from "lucide-react";
+import { PendingButton } from "@/components/PendingButton";
 
 export type EntityFormMode = "view" | "edit";
 
@@ -26,6 +27,7 @@ export function EntityFormShell({
   children: React.ReactNode;
 }) {
   const editable = mode === "edit";
+  const busy = Boolean(saving || deleting);
 
   return (
     <div className="space-y-6">
@@ -35,48 +37,53 @@ export function EntityFormShell({
         </p>
         <div className="flex flex-wrap gap-2">
           {!editable ? (
-            <button
+            <PendingButton
               type="button"
+              disabled={busy}
               onClick={() => onModeChange("edit")}
-              className="inline-flex items-center gap-2 text-xs uppercase tracking-widest border border-zinc-700 px-3 py-2 rounded-md hover:bg-white hover:text-black"
+              className="text-xs uppercase tracking-widest border border-zinc-700 px-3 py-2 rounded-md hover:bg-white hover:text-black"
             >
               <Pencil className="w-3.5 h-3.5" /> Edit
-            </button>
+            </PendingButton>
           ) : (
             <>
-              <button
+              <PendingButton
                 type="button"
+                disabled={busy}
                 onClick={() => onModeChange("view")}
-                className="inline-flex items-center gap-2 text-xs uppercase tracking-widest border border-zinc-800 px-3 py-2 rounded-md text-zinc-400 hover:text-white"
+                className="text-xs uppercase tracking-widest border border-zinc-800 px-3 py-2 rounded-md text-zinc-400 hover:text-white"
               >
                 <X className="w-3.5 h-3.5" /> Cancel
-              </button>
-              <button
+              </PendingButton>
+              <PendingButton
                 type="button"
+                pending={saving}
+                pendingLabel="Saving…"
                 onClick={onSave}
-                disabled={saving}
-                className="inline-flex items-center gap-2 text-xs uppercase tracking-widest bg-white text-black px-3 py-2 rounded-md hover:bg-zinc-200 disabled:opacity-50"
+                className="text-xs uppercase tracking-widest bg-white text-black px-3 py-2 rounded-md hover:bg-zinc-200"
               >
-                {saving ? "Saving…" : "Save"}
-              </button>
+                Save
+              </PendingButton>
             </>
           )}
           {allowDelete && onDelete ? (
-            <button
+            <PendingButton
               type="button"
+              pending={deleting}
+              pendingLabel="Deleting…"
+              disabled={busy && !deleting}
               onClick={onDelete}
-              disabled={deleting}
-              className="inline-flex items-center gap-2 text-xs uppercase tracking-widest border border-red-900/60 text-red-400 px-3 py-2 rounded-md hover:bg-red-500/10 disabled:opacity-50"
+              className="text-xs uppercase tracking-widest border border-red-900/60 text-red-400 px-3 py-2 rounded-md hover:bg-red-500/10"
             >
-              <Trash2 className="w-3.5 h-3.5" /> {deleting ? "Deleting…" : "Delete"}
-            </button>
+              <Trash2 className="w-3.5 h-3.5" /> Delete
+            </PendingButton>
           ) : null}
         </div>
       </div>
 
       {error ? <p className="text-sm text-red-400">{error}</p> : null}
 
-      <fieldset disabled={!editable} className="space-y-4 disabled:opacity-90">
+      <fieldset disabled={!editable || busy} className="space-y-4 disabled:opacity-90">
         {children}
       </fieldset>
     </div>

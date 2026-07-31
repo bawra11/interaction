@@ -128,7 +128,7 @@ export function GalleryLightbox({
                       <p className="mt-1 text-xs text-zinc-500">{active.subcaption}</p>
                     )}
                   </div>
-                  {/* Desktop: right of photo frame, bottom-aligned — does not shift center */}
+                  {/* Desktop: right of photo frame, bottom-aligned - does not shift center */}
                   <div className="pointer-events-none absolute bottom-0 left-full ml-6 hidden w-44 text-left lg:w-52 md:block">
                     {active.caption && (
                       <p className="text-sm font-medium md:text-base">{active.caption}</p>

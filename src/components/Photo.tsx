@@ -1,5 +1,7 @@
 "use client";
 
+import type { HTMLAttributeReferrerPolicy } from "react";
+
 type PhotoProps = {
   src: string;
   alt?: string;
@@ -11,6 +13,7 @@ type PhotoProps = {
   draggable?: boolean;
   /** Eager-load above-the-fold heroes; default lazy for local perf */
   priority?: boolean;
+  referrerPolicy?: HTMLAttributeReferrerPolicy;
 };
 
 /**
@@ -25,6 +28,7 @@ export function Photo({
   natural = false,
   draggable = false,
   priority = false,
+  referrerPolicy,
 }: PhotoProps) {
   const fitClass = fit === "cover" ? "object-cover" : "object-contain";
 
@@ -37,6 +41,7 @@ export function Photo({
       loading={priority ? "eager" : "lazy"}
       decoding="async"
       fetchPriority={priority ? "high" : "auto"}
+      referrerPolicy={referrerPolicy}
       className={`${fitClass} object-center ${natural ? "max-w-full" : "max-w-full max-h-full"} ${className}`}
     />
   );

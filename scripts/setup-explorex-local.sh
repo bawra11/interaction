@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Sets up IVAF beside 360-photo-viewer using a git worktree.
-# Repo is private — run from a clone on your Mac:
+# Repo is private - run from a clone on your Mac:
 #   cd ~/Documents/dev/explorex/interaction
 #   git fetch origin bawra_/ivaf-platform-95fc
 #   git worktree add ../ivaf-web bawra_/ivaf-platform-95fc

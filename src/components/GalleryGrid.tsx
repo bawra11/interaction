@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Photo } from "@/components/Photo";
 import { GalleryLightbox } from "@/components/GalleryLightbox";
 
-/** Minimal item shape — works with GalleryItem and ad-hoc photo lists */
+/** Minimal item shape - works with GalleryItem and ad-hoc photo lists */
 export type GalleryGridItem = {
   id: string;
   image_url: string;

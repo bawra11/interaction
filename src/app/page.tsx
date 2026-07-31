@@ -25,7 +25,7 @@ export default async function HomePage() {
 
   return (
     <>
-      {/* Hero — Home */}
+      {/* Hero - Home */}
       <section id="home" className="relative bg-black pt-28 pb-6 md:pb-8 flex flex-col overflow-hidden">
         <div className="absolute top-0 right-0 w-[600px] h-[600px] pointer-events-none opacity-20 hidden md:block">
           <div className="absolute top-0 right-0 w-full h-full border-[40px] border-zinc-800 rounded-full translate-x-1/3 -translate-y-1/3" />
@@ -36,7 +36,7 @@ export default async function HomePage() {
         <div className="container mx-auto px-6 relative z-10 mb-4 md:mb-5">
           <div className="max-w-4xl mt-2 md:mt-4">
             <p className="text-zinc-500 text-xs font-bold tracking-[0.2em] uppercase mb-3">{home.hero.eyebrow}</p>
-            <h1 className="text-5xl md:text-7xl lg:text-8xl font-medium text-white leading-[0.9] tracking-tight">
+            <h1 className="text-5xl md:text-7xl lg:text-8xl font-bold text-white leading-[0.9] tracking-tight">
               {home.hero.titleLines[0]} <br /> {home.hero.titleLines[1]}
             </h1>
           </div>

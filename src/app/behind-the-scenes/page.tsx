@@ -11,6 +11,7 @@ export default async function BehindTheScenesPage() {
     <>
       <PageHero
         eyebrow={behindTheScenes.eyebrow}
+        eyebrowHref="/gallery"
         title={behindTheScenes.title}
         description={behindTheScenes.description}
       />

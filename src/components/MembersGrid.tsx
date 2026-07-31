@@ -1,6 +1,5 @@
 import Link from "next/link";
 import type { CommunityMember, GalleryItem } from "@/lib/types";
-import { MEMBER_KIND_LABELS } from "@/lib/types";
 import { Photo } from "@/components/Photo";
 import { DistinctionTags } from "@/components/DistinctionTags";
 
@@ -22,10 +21,10 @@ export function MembersGrid({
         const cover = member.avatar_url || photos[0]?.image_url;
         const tags = member.distinctions ?? [];
         return (
-          <article key={member.id} className="min-w-0">
+          <article key={member.id} className="min-w-0 h-full">
             <Link
-              href={`/members/${member.slug}`}
-              className="relative w-full rounded-2xl overflow-hidden group text-left bg-zinc-900 flex flex-col"
+              href={`/members/${member.username}`}
+              className="relative h-full w-full rounded-2xl overflow-hidden group text-left bg-zinc-900 flex flex-col"
             >
               <div className="relative w-full aspect-[4/3] bg-zinc-950 overflow-hidden">
                 {cover ? (
@@ -37,16 +36,13 @@ export function MembersGrid({
                   />
                 ) : null}
               </div>
-              <div className="px-6 pb-6 pt-5 border-t border-zinc-800/80">
-                <p className="text-xs uppercase tracking-[0.2em] text-zinc-400 mb-2">
-                  {MEMBER_KIND_LABELS[member.kind]}
-                </p>
+              <div className="flex flex-1 flex-col px-6 pb-6 pt-5 border-t border-zinc-800/80">
                 <h3 className="text-2xl md:text-3xl font-bold text-white">{member.full_name}</h3>
-                <DistinctionTags tags={tags} className="mt-3" />
+                <DistinctionTags tags={tags.length ? tags : ["Member"]} className="mt-3" />
                 {member.bio && (
                   <p className="text-zinc-400 text-sm mt-2 line-clamp-2">{member.bio}</p>
                 )}
-                <p className="text-zinc-500 text-xs mt-3">
+                <p className="text-zinc-500 text-xs mt-auto pt-3">
                   {photos.length} photograph{photos.length === 1 ? "" : "s"} · tap to view profile
                 </p>
               </div>

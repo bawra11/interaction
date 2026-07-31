@@ -8,15 +8,15 @@ import type { SiteInfo } from "@/lib/types";
 
 export function Shell({ children, site }: { children: React.ReactNode; site: SiteInfo }) {
   const pathname = usePathname();
-  const isAdmin = pathname.startsWith("/admin");
+  const isAppShell = pathname.startsWith("/admin") || pathname.startsWith("/dashboard");
 
   return (
     <>
-      {!isAdmin && <Navbar />}
+      {!isAppShell && <Navbar />}
       <main className="relative z-0 min-h-screen overflow-x-hidden">
         <PageTransition>{children}</PageTransition>
       </main>
-      {!isAdmin && <Footer site={site} />}
+      {!isAppShell && <Footer site={site} />}
     </>
   );
 }

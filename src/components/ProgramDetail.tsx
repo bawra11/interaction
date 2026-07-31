@@ -27,9 +27,11 @@ function programListLabel(program: Program) {
 export function ProgramDetailBody({
   program,
   onRegistered,
+  onUsernameTaken,
 }: {
   program: Program;
   onRegistered?: () => void;
+  onUsernameTaken?: (username: string) => void;
 }) {
   const priceLabel =
     program.price_inr === 0 ? "Free" : `₹${program.price_inr.toLocaleString("en-IN")}`;
@@ -57,8 +59,13 @@ export function ProgramDetailBody({
             </li>
           ))}
         </ul>
-        <div className="rounded-xl overflow-hidden bg-zinc-900 mt-4">
-          <Photo src={program.image_url} alt={program.title} natural className="w-full max-h-72" />
+        <div className="relative h-64 md:h-72 rounded-xl overflow-hidden bg-zinc-900 mt-4">
+          <Photo
+            src={program.image_url}
+            alt={program.title}
+            fit="cover"
+            className="absolute inset-0 h-full w-full"
+          />
         </div>
       </div>
 
@@ -70,9 +77,13 @@ export function ProgramDetailBody({
           <p className="text-zinc-500 text-sm mb-6">
             {program.price_inr === 0
               ? "Confirm your free spot below."
-              : "Fill the form, then pay securely with Razorpay (demo mode without keys)."}
+              : "Fill the form and paste your offline payment-slip URL. Admin verifies before confirmation."}
           </p>
-          <ProgramRegisterForm program={program} onSuccess={onRegistered} />
+          <ProgramRegisterForm
+            program={program}
+            onSuccess={onRegistered}
+            onUsernameTaken={onUsernameTaken}
+          />
         </div>
       </div>
     </div>

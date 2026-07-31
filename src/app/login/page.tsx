@@ -13,7 +13,7 @@ function OpenLoginModal() {
   useEffect(() => {
     if (opened.current) return;
     opened.current = true;
-    openLogin(params.get("next") || "/admin");
+    openLogin(params.get("next") || "/dashboard", params.get("error") || undefined);
     router.replace("/");
   }, [openLogin, params, router]);
 

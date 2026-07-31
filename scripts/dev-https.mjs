@@ -46,7 +46,7 @@ function freePort(port) {
 }
 
 if (!existsSync(key) || !existsSync(cert)) {
-  console.error("Missing certificates/localhost.pem — run from repo root after generating certs.");
+  console.error("Missing certificates/localhost.pem - run from repo root after generating certs.");
   process.exit(1);
 }
 

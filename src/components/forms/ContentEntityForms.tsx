@@ -1,15 +1,19 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import {
+  CANONICAL_DISTINCTION_IDS,
+  CANONICAL_DISTINCTION_LABELS,
   coerceDistinctionTags,
-  collectDistinctionTagSuggestions,
   deriveMemberKindFromDistinctions,
-  distinctionTypeToTag,
+  externalDistinctionLabels,
+  DEFAULT_MEMBER_GALLERY_SECTION,
   isMemberOwnedSection,
   MEMBER_KIND_LABELS,
   MEMBER_KINDS,
+  resolveCanonicalDistinctionId,
   type AboutAccordionItem,
+  type CanonicalDistinctionId,
   type CommunityMember,
   type CommunityMemberKind,
   type DistinctionType,
@@ -20,7 +24,8 @@ import {
   type Program,
   type SiteInfo,
 } from "@/lib/types";
-import { IMAGES } from "@/lib/content";
+import { useAuth } from "@/components/AuthProvider";
+import { MediaUploader } from "@/components/MediaUploader";
 import {
   EntityFormMode,
   EntityFormShell,
@@ -28,8 +33,6 @@ import {
   fieldClass,
 } from "@/components/forms/EntityFormShell";
 import { DistinctionTagsInput } from "@/components/DistinctionTags";
-
-const IMAGE_OPTIONS = Object.entries(IMAGES).map(([key, value]) => ({ key, value }));
 
 async function saveItem(collection: string, item: Record<string, unknown>, isNew: boolean) {
   const res = await fetch("/api/admin/content", {
@@ -39,6 +42,9 @@ async function saveItem(collection: string, item: Record<string, unknown>, isNew
   });
   const data = await res.json();
   if (!res.ok) throw new Error(data.error || "Save failed");
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent("ivaf:catalog-invalidate"));
+  }
   return data.data;
 }
 
@@ -50,6 +56,9 @@ async function deleteItem(collection: string, id: string) {
   });
   const data = await res.json();
   if (!res.ok) throw new Error(data.error || "Delete failed");
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent("ivaf:catalog-invalidate"));
+  }
 }
 
 function entityResetKey(initial: unknown) {
@@ -59,7 +68,7 @@ function entityResetKey(initial: unknown) {
   return "singleton";
 }
 
-/** Sync draft/mode only when entity id or requested mode changes — not when
+/** Sync draft/mode only when entity id or requested mode changes - not when
  *  callers pass a fresh object literal each render (that wiped edits). */
 function useEntityFormState<T>(initial: T, mode: EntityFormMode) {
   const [draft, setDraft] = useState(initial);
@@ -98,24 +107,52 @@ type CommonProps = {
   onCancelEdit?: () => void;
 };
 
-function ImageSelect({
+function ImageUrlField({
   value,
   onChange,
+  disabled,
+  placeholder = "https://…",
+  uploadScope,
+  memberId,
 }: {
   value: string;
   onChange: (v: string) => void;
+  disabled?: boolean;
+  placeholder?: string;
+  uploadScope?: "members" | "bts";
+  memberId?: string;
 }) {
   return (
-    <select className={fieldClass} value={value} onChange={(e) => onChange(e.target.value)}>
-      {IMAGE_OPTIONS.map((opt) => (
-        <option key={opt.key} value={opt.value}>
-          {opt.key} — {opt.value.replace("/images/", "")}
-        </option>
-      ))}
-      {!IMAGE_OPTIONS.some((o) => o.value === value) && value ? (
-        <option value={value}>{value}</option>
+    <div className="space-y-2">
+      {uploadScope && !disabled ? (
+        <MediaUploader
+          scope={uploadScope}
+          memberId={memberId}
+          multiple={false}
+          registerMetadata={false}
+          label="Upload image (2 MB max)"
+          onUploaded={(result) => onChange(result.publicUrl)}
+        />
       ) : null}
-    </select>
+      <input
+        type="url"
+        inputMode="url"
+        className={fieldClass}
+        value={value}
+        disabled={disabled}
+        placeholder={placeholder}
+        onChange={(e) => onChange(e.target.value)}
+      />
+      {value ? (
+        <div className="h-20 w-fit max-w-full overflow-hidden rounded-md bg-zinc-950">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={value} alt="" className="h-20 w-auto max-w-full object-contain" />
+        </div>
+      ) : null}
+      <p className="text-[10px] text-zinc-600">
+        Prefer upload above. Or paste an HTTPS image URL. Images only · max 2 MB · no video.
+      </p>
+    </div>
   );
 }
 
@@ -137,53 +174,90 @@ export function MemberEntityForm({
   item,
   mode = "view",
   isNew = false,
+  /** When true, canonical awards stay on Admin → Members chips; form keeps profile fields only. */
+  awardsLocked = false,
   onSaved,
   onDeleted,
-}: CommonProps & { item: CommunityMember }) {
+}: CommonProps & { item: CommunityMember; awardsLocked?: boolean }) {
   const initialTags = coerceDistinctionTags(item);
+  const initialTypeIds =
+    item.distinction_type_ids?.length
+      ? item.distinction_type_ids
+      : initialTags
+          .map((tag) => resolveCanonicalDistinctionId(tag))
+          .filter((id): id is CanonicalDistinctionId => Boolean(id));
+  const initialExternal =
+    item.external_distinctions?.length
+      ? item.external_distinctions
+      : externalDistinctionLabels(initialTags);
+  const initialCanonicalLabels = initialTypeIds.map(
+    (id) => CANONICAL_DISTINCTION_LABELS[id as CanonicalDistinctionId] ?? id,
+  );
   const state = useEntityFormState(
     {
       ...item,
       active: item.active ?? true,
       testimonials: item.testimonials ?? [],
-      distinctions: initialTags,
-      kind: deriveMemberKindFromDistinctions(item.kind, initialTags),
+      distinctions: [...initialCanonicalLabels, ...initialExternal],
+      distinction_type_ids: initialTypeIds,
+      external_distinctions: initialExternal,
+      kind: deriveMemberKindFromDistinctions(item.kind, initialCanonicalLabels),
     },
     isNew ? "edit" : mode,
   );
   const [members, setMembers] = useState<CommunityMember[]>([]);
-  const [catalogTags, setCatalogTags] = useState<string[]>([]);
-  const tags = state.draft.distinctions ?? [];
+  const { profile } = useAuth();
+  const isAdmin = profile?.role === "admin";
+  const selectedAwards = new Set(state.draft.distinction_type_ids ?? []);
+  const externalTags = state.draft.external_distinctions ?? [];
 
   useEffect(() => {
-    void Promise.all([
-      fetchCollection<CommunityMember>("members"),
-      fetchCollection<DistinctionType>("distinctionTypes"),
-    ])
-      .then(([m, d]) => {
-        setMembers(m);
-        setCatalogTags(d.filter((t) => t.active).map(distinctionTypeToTag));
-      })
+    void fetchCollection<CommunityMember>("members")
+      .then(setMembers)
       .catch(() => undefined);
   }, [item.id]);
 
   const otherMembers = members.filter((m) => m.id !== state.draft.id);
-
-  const tagSuggestions = useMemo(
-    () =>
-      collectDistinctionTagSuggestions(otherMembers, {
-        excludeMemberId: state.draft.id,
-        extra: catalogTags,
-      }),
-    [otherMembers, catalogTags, state.draft.id],
+  const externalSuggestions = Array.from(
+    new Set(
+      members.flatMap((m) =>
+        externalDistinctionLabels([
+          ...(m.external_distinctions ?? []),
+          ...(m.distinctions ?? []),
+        ]),
+      ),
+    ),
   );
 
-  function setDistinctions(next: string[]) {
+  function syncDistinctionLists(typeIds: string[], external: string[]) {
+    const labels = [
+      ...typeIds.map(
+        (id) => CANONICAL_DISTINCTION_LABELS[id as CanonicalDistinctionId] ?? id,
+      ),
+      ...external,
+    ];
     state.setDraft((prev) => ({
       ...prev,
-      distinctions: next,
-      kind: deriveMemberKindFromDistinctions(prev.kind, next),
+      distinction_type_ids: typeIds,
+      external_distinctions: external,
+      distinctions: labels,
+      kind: deriveMemberKindFromDistinctions(prev.kind, labels),
     }));
+  }
+
+  function setAwards(nextIds: string[]) {
+    syncDistinctionLists(nextIds, externalTags);
+  }
+
+  function toggleAward(awardId: CanonicalDistinctionId) {
+    const next = new Set(selectedAwards);
+    if (next.has(awardId)) next.delete(awardId);
+    else next.add(awardId);
+    setAwards(Array.from(next));
+  }
+
+  function setExternal(next: string[]) {
+    syncDistinctionLists(Array.from(selectedAwards), externalDistinctionLabels(next));
   }
 
   function setKind(kind: CommunityMemberKind) {
@@ -194,7 +268,9 @@ export function MemberEntityForm({
     state.setDraft({
       ...state.draft,
       kind,
-      distinctions: [],
+      distinctions: [...externalTags],
+      distinction_type_ids: [],
+      external_distinctions: externalTags,
     });
   }
 
@@ -232,9 +308,18 @@ export function MemberEntityForm({
     state.setSaving(true);
     state.setError(null);
     try {
-      const distinctions = coerceDistinctionTags(state.draft);
-      if (state.draft.kind === "distinguished" && distinctions.length === 0) {
-        throw new Error("Add at least one distinction tag, or switch kind to Member");
+      const typeIds = awardsLocked
+        ? (item.distinction_type_ids ?? initialTypeIds)
+        : (state.draft.distinction_type_ids ?? []);
+      const external = externalDistinctionLabels(state.draft.external_distinctions ?? []);
+      const distinctions = [
+        ...typeIds.map(
+          (id) => CANONICAL_DISTINCTION_LABELS[id as CanonicalDistinctionId] ?? id,
+        ),
+        ...external,
+      ];
+      if (!awardsLocked && state.draft.kind === "distinguished" && typeIds.length === 0) {
+        throw new Error("Add at least one IVAF award, or switch kind to Member");
       }
       const kind = deriveMemberKindFromDistinctions(state.draft.kind, distinctions);
       const payload: CommunityMember = {
@@ -243,9 +328,18 @@ export function MemberEntityForm({
         active: state.draft.active ?? true,
         testimonials: state.draft.testimonials ?? [],
         distinctions,
+        distinction_type_ids: typeIds,
+        external_distinctions: external,
       };
       await saveItem("members", payload as unknown as Record<string, unknown>, isNew);
-      state.setDraft(payload);
+      state.setDraft({
+        ...payload,
+        distinction_type_ids: typeIds,
+        external_distinctions: external,
+        testimonials: payload.testimonials ?? [],
+        distinctions,
+        active: payload.active ?? true,
+      });
       state.setCurrentMode("view");
       onSaved?.();
     } catch (err) {
@@ -256,11 +350,23 @@ export function MemberEntityForm({
   }
 
   async function onDelete() {
-    if (!confirm("Delete this member?")) return;
+    if (
+      !confirm(
+        `Delete ${state.draft.full_name || "this member"}? This permanently removes their profile, photos, awards, applications, and login account. This cannot be undone.`,
+      )
+    ) {
+      return;
+    }
     state.setDeleting(true);
     state.setError(null);
     try {
-      await deleteItem("members", state.draft.id);
+      const res = await fetch("/api/admin/members", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ member_id: state.draft.id }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Delete failed");
       onDeleted?.();
     } catch (err) {
       state.setError(err instanceof Error ? err.message : "Delete failed");
@@ -287,36 +393,69 @@ export function MemberEntityForm({
           onChange={(e) => state.setDraft({ ...state.draft, full_name: e.target.value })}
         />
       </Field>
-      <Field label="Slug">
-        <input
-          className={fieldClass}
-          value={state.draft.slug}
-          onChange={(e) => state.setDraft({ ...state.draft, slug: e.target.value })}
-        />
-      </Field>
-      <Field label="Kind">
-        <select
-          className={fieldClass}
-          value={state.draft.kind}
-          onChange={(e) => setKind(e.target.value as CommunityMemberKind)}
-        >
-          {MEMBER_KINDS.map((kind) => (
-            <option key={kind} value={kind}>
-              {MEMBER_KIND_LABELS[kind]}
-            </option>
-          ))}
-        </select>
-        <p className="text-[10px] text-zinc-600">
-          Any distinction tag sets kind to Distinguished. Clearing all tags sets kind to Member.
+      {awardsLocked ? (
+        <p className="text-xs text-zinc-500">
+          Kind: {MEMBER_KIND_LABELS[state.draft.kind]} · IVAF awards are managed on this Members row.
         </p>
-      </Field>
-      <Field label="Distinctions" asDiv>
-        <DistinctionTagsInput
-          value={tags}
-          suggestions={tagSuggestions}
-          onChange={setDistinctions}
-          disabled={state.currentMode !== "edit"}
-        />
+      ) : (
+        <Field label="Kind">
+          <select
+            className={fieldClass}
+            value={state.draft.kind}
+            onChange={(e) => setKind(e.target.value as CommunityMemberKind)}
+          >
+            {MEMBER_KINDS.map((kind) => (
+              <option key={kind} value={kind}>
+                {MEMBER_KIND_LABELS[kind]}
+              </option>
+            ))}
+          </select>
+          <p className="text-[10px] text-zinc-600">
+            IVAF awards set kind to Distinguished. External tags do not. Clearing IVAF awards sets kind
+            to Member.
+          </p>
+        </Field>
+      )}
+      <Field label={awardsLocked ? "External distinctions" : "Awards"} asDiv>
+        <div className="space-y-3">
+          {awardsLocked ? null : (
+            <div className="flex flex-wrap gap-2">
+              {CANONICAL_DISTINCTION_IDS.map((awardId) => {
+                const selected = selectedAwards.has(awardId);
+                return (
+                  <button
+                    key={awardId}
+                    type="button"
+                    disabled={state.currentMode !== "edit"}
+                    onClick={() => toggleAward(awardId)}
+                    className={`text-xs uppercase tracking-widest px-3 py-2 rounded-md border disabled:opacity-50 ${
+                      selected
+                        ? "bg-white text-black border-white"
+                        : "border-zinc-800 text-zinc-400 hover:text-white"
+                    }`}
+                  >
+                    {CANONICAL_DISTINCTION_LABELS[awardId]}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+          <div className="space-y-2">
+            {awardsLocked ? null : (
+              <p className="text-[10px] uppercase tracking-widest text-zinc-500">
+                External distinctions
+              </p>
+            )}
+            <DistinctionTagsInput
+              value={externalTags}
+              suggestions={externalSuggestions}
+              onChange={setExternal}
+              disabled={state.currentMode !== "edit"}
+              placeholder="Add AFIAP, EFIAP, or other forum tags…"
+              hint="Free-text only - not linked to IVAF awards or Applications. Shown at reduced opacity on public badges."
+            />
+          </div>
+        </div>
       </Field>
       <Field label="Location">
         <input
@@ -332,11 +471,16 @@ export function MemberEntityForm({
           onChange={(e) => state.setDraft({ ...state.draft, bio: e.target.value })}
         />
       </Field>
-      <Field label="Avatar">
-        <ImageSelect
-          value={state.draft.avatar_url ?? IMAGES.logo}
-          onChange={(avatar_url) => state.setDraft({ ...state.draft, avatar_url })}
+      <Field label="Avatar URL" asDiv>
+        <ImageUrlField
+          value={state.draft.avatar_url ?? ""}
+          disabled={!isAdmin || state.currentMode !== "edit"}
+          onChange={(avatar_url) => {
+            if (!isAdmin) return;
+            state.setDraft({ ...state.draft, avatar_url });
+          }}
         />
+        <p className="text-[10px] text-zinc-600">Admin only - upload or paste an HTTPS image URL.</p>
       </Field>
       {state.currentMode === "edit" ? (
         <label className="flex items-center gap-2 text-sm text-zinc-300">
@@ -408,25 +552,43 @@ export function MemberEntityForm({
   );
 }
 
+export type GalleryFormScope = "full" | "member" | "bts";
+
 export function GalleryItemEntityForm({
   item,
   mode = "view",
   isNew = false,
+  /** member = locked to linked member photo; bts = Behind the Scenes only. */
+  scope = "full",
   onSaved,
   onDeleted,
-}: CommonProps & { item: GalleryItem }) {
-  const state = useEntityFormState(item, isNew ? "edit" : mode);
+}: CommonProps & { item: GalleryItem; scope?: GalleryFormScope }) {
+  const lockedSection: GallerySection | null =
+    scope === "bts"
+      ? "behind_the_scenes"
+      : scope === "member"
+        ? isMemberOwnedSection(item.section)
+          ? item.section
+          : DEFAULT_MEMBER_GALLERY_SECTION
+        : null;
+  const state = useEntityFormState(
+    lockedSection ? { ...item, section: lockedSection } : item,
+    isNew ? "edit" : mode,
+  );
   const [members, setMembers] = useState<CommunityMember[]>([]);
   const [kindFilter, setKindFilter] = useState<CommunityMemberKind | "all">(
     item.member_kind ?? "all",
   );
   const memberOwned = isMemberOwnedSection(state.draft.section);
+  const sectionLocked = scope !== "full";
+  const memberLocked = scope === "member";
 
   useEffect(() => {
+    if (scope === "bts") return;
     void fetchCollection<CommunityMember>("members")
       .then(setMembers)
       .catch(() => undefined);
-  }, []);
+  }, [scope]);
 
   useEffect(() => {
     if (item.member_kind) setKindFilter(item.member_kind);
@@ -499,11 +661,12 @@ export function GalleryItemEntityForm({
     state.setSaving(true);
     state.setError(null);
     try {
-      if (isMemberOwnedSection(state.draft.section) && !state.draft.member_id) {
+      const section = lockedSection ?? state.draft.section;
+      if (isMemberOwnedSection(section) && !state.draft.member_id) {
         throw new Error("Select a member for portfolio / members images");
       }
       const linked = members.find((m) => m.id === state.draft.member_id);
-      const payload: GalleryItem = isMemberOwnedSection(state.draft.section)
+      const payload: GalleryItem = isMemberOwnedSection(section)
         ? (() => {
             const votes = state.draft.votes ?? [];
             const counts = {
@@ -512,6 +675,7 @@ export function GalleryItemEntityForm({
             };
             return {
               ...state.draft,
+              section,
               author: linked?.full_name ?? state.draft.author,
               member_kind: linked?.kind,
               caption: state.draft.caption ?? state.draft.title,
@@ -521,6 +685,7 @@ export function GalleryItemEntityForm({
           })()
         : {
             ...state.draft,
+            section,
             member_id: undefined,
             member_kind: undefined,
             votes: undefined,
@@ -569,68 +734,88 @@ export function GalleryItemEntityForm({
           onChange={(e) => state.setDraft({ ...state.draft, title: e.target.value })}
         />
       </Field>
-      <Field label="Section">
-        <select
-          className={fieldClass}
-          value={state.draft.section}
-          onChange={(e) => setSection(e.target.value as GallerySection)}
-        >
-          <option value="portfolio">Portfolio (member-owned)</option>
-          <option value="members">Members (member-owned)</option>
-          <option value="behind_the_scenes">Behind the scenes (org)</option>
-          <option value="hero">Hero (org)</option>
-        </select>
-      </Field>
+      {sectionLocked ? (
+        <p className="text-xs text-zinc-500">
+          Section:{" "}
+          {scope === "bts"
+            ? "Behind the scenes"
+            : "Member photo (linked to this member)"}
+        </p>
+      ) : (
+        <Field label="Section">
+          <select
+            className={fieldClass}
+            value={state.draft.section}
+            onChange={(e) => setSection(e.target.value as GallerySection)}
+          >
+            <option value="portfolio">Portfolio (member-owned)</option>
+            <option value="members">Members (member-owned)</option>
+            <option value="behind_the_scenes">Behind the scenes (org)</option>
+            <option value="hero">Hero (org)</option>
+          </select>
+        </Field>
+      )}
       {memberOwned ? (
         <>
-          <Field label="Member type">
-            <select
-              className={fieldClass}
-              value={kindFilter}
-              onChange={(e) =>
-                setKindFilterAndMaybeClear(
-                  e.target.value === "all"
-                    ? "all"
-                    : (e.target.value as CommunityMemberKind),
-                )
-              }
-            >
-              {state.draft.section !== "members" ? (
-                <option value="all">All types</option>
-              ) : null}
-              {MEMBER_KINDS.filter((kind) =>
-                state.draft.section === "members" ? kind === "member" : true,
-              ).map((kind) => (
-                <option key={kind} value={kind}>
-                  {MEMBER_KIND_LABELS[kind]}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <Field label="Member">
-            <select
-              className={fieldClass}
-              value={state.draft.member_id ?? ""}
-              onChange={(e) => setMember(e.target.value)}
-            >
-              <option value="">Select member…</option>
-              {filteredMembers.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.full_name} · {MEMBER_KIND_LABELS[m.kind]}
-                  {!m.active ? " (inactive)" : ""}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <p className="text-xs text-zinc-500 -mt-2">
-            Member list is filtered by member type
-            {state.draft.section === "members" ? " (Members section → Members kind)" : ""}.
-            Author and type are inherited from the linked member.
-            {state.draft.member_kind
-              ? ` Current type: ${MEMBER_KIND_LABELS[state.draft.member_kind]}.`
-              : ""}
-            {filteredMembers.length === 0 ? " No members match this type." : ""}
-          </p>
+          {memberLocked ? (
+            <p className="text-xs text-zinc-500">
+              Photographer: {state.draft.author || "Linked member"}
+              {state.draft.member_kind
+                ? ` · ${MEMBER_KIND_LABELS[state.draft.member_kind]}`
+                : ""}
+            </p>
+          ) : (
+            <>
+              <Field label="Member type">
+                <select
+                  className={fieldClass}
+                  value={kindFilter}
+                  onChange={(e) =>
+                    setKindFilterAndMaybeClear(
+                      e.target.value === "all"
+                        ? "all"
+                        : (e.target.value as CommunityMemberKind),
+                    )
+                  }
+                >
+                  {state.draft.section !== "members" ? (
+                    <option value="all">All types</option>
+                  ) : null}
+                  {MEMBER_KINDS.filter((kind) =>
+                    state.draft.section === "members" ? kind === "member" : true,
+                  ).map((kind) => (
+                    <option key={kind} value={kind}>
+                      {MEMBER_KIND_LABELS[kind]}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              <Field label="Member">
+                <select
+                  className={fieldClass}
+                  value={state.draft.member_id ?? ""}
+                  onChange={(e) => setMember(e.target.value)}
+                >
+                  <option value="">Select member…</option>
+                  {filteredMembers.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.full_name} · {MEMBER_KIND_LABELS[m.kind]}
+                      {!m.active ? " (inactive)" : ""}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              <p className="text-xs text-zinc-500 -mt-2">
+                Member list is filtered by member type
+                {state.draft.section === "members" ? " (Members section → Members kind)" : ""}.
+                Author and type are inherited from the linked member.
+                {state.draft.member_kind
+                  ? ` Current type: ${MEMBER_KIND_LABELS[state.draft.member_kind]}.`
+                  : ""}
+                {filteredMembers.length === 0 ? " No members match this type." : ""}
+              </p>
+            </>
+          )}
           <Field label="Caption">
             <input
               className={fieldClass}
@@ -689,9 +874,11 @@ export function GalleryItemEntityForm({
         </select>
       </Field>
       <Field label="Image">
-        <ImageSelect
+        <ImageUrlField
           value={state.draft.image_url}
           onChange={(image_url) => state.setDraft({ ...state.draft, image_url })}
+          uploadScope={scope === "bts" ? "bts" : memberOwned ? "members" : undefined}
+          memberId={state.draft.member_id}
         />
       </Field>
       <Field label="Sort order">
@@ -849,8 +1036,8 @@ export function ProgramEntityForm({
           onChange={(e) => state.setDraft({ ...state.draft, price_inr: Number(e.target.value) })}
         />
       </Field>
-      <Field label="Image">
-        <ImageSelect
+      <Field label="Image URL">
+        <ImageUrlField
           value={state.draft.image_url}
           onChange={(image_url) => state.setDraft({ ...state.draft, image_url })}
         />
@@ -885,8 +1072,8 @@ export function DistinctionTypeEntityForm({
     {
       ...item,
       format: item.format ?? "",
-      certificate_url: item.certificate_url ?? IMAGES.award,
-      badge_url: item.badge_url ?? IMAGES.logo,
+      certificate_url: item.certificate_url ?? "",
+      badge_url: item.badge_url ?? "",
     },
     isNew ? "edit" : mode,
   );
@@ -905,8 +1092,8 @@ export function DistinctionTypeEntityForm({
       const payload: DistinctionType = {
         ...state.draft,
         format: state.draft.format ?? "",
-        certificate_url: state.draft.certificate_url ?? IMAGES.award,
-        badge_url: state.draft.badge_url ?? IMAGES.logo,
+        certificate_url: state.draft.certificate_url ?? "",
+        badge_url: state.draft.badge_url ?? "",
         criteria: linesToList(criteriaText),
         rewards: linesToList(rewardsText),
       };
@@ -983,15 +1170,15 @@ export function DistinctionTypeEntityForm({
           onChange={(e) => state.setDraft({ ...state.draft, fee_usd: Number(e.target.value) })}
         />
       </Field>
-      <Field label="Certificate">
-        <ImageSelect
-          value={state.draft.certificate_url ?? IMAGES.award}
+      <Field label="Certificate URL">
+        <ImageUrlField
+          value={state.draft.certificate_url ?? ""}
           onChange={(certificate_url) => state.setDraft({ ...state.draft, certificate_url })}
         />
       </Field>
-      <Field label="Badge">
-        <ImageSelect
-          value={state.draft.badge_url ?? IMAGES.logo}
+      <Field label="Badge URL">
+        <ImageUrlField
+          value={state.draft.badge_url ?? ""}
           onChange={(badge_url) => state.setDraft({ ...state.draft, badge_url })}
         />
       </Field>
@@ -1018,7 +1205,7 @@ export function DistinctionTypeEntityForm({
         Active (open for applications)
       </label>
       <p className="text-xs text-zinc-600">
-        Applicant lifecycle (draft → applied → paid → certified) lives on each application, not on
+        Applicant lifecycle (draft → applied → paid → awarded) lives on each application, not on
         this type.
       </p>
     </EntityFormShell>

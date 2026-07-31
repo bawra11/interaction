@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Menu, X } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
+import { hasMinimumRole } from "@/lib/types";
 import { useFormModals } from "@/components/FormModalsProvider";
 import { NAV_LINKS, isNavActive } from "@/lib/nav";
 import { IMAGES, PAGE_COPY } from "@/lib/content";
@@ -16,7 +17,9 @@ export function Navbar() {
   const { openLogin } = useFormModals();
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
-  const isAdmin = pathname.startsWith("/admin");
+  const isAppShell = pathname.startsWith("/admin") || pathname.startsWith("/dashboard");
+  const isAdminRole = profile?.role === "admin";
+  const dashboardHref = isAdminRole ? "/admin/applications" : "/dashboard";
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
@@ -33,7 +36,7 @@ export function Navbar() {
     router.prefetch("/distinguished");
   }, [router]);
 
-  if (isAdmin) return null;
+  if (isAppShell) return null;
 
   return (
     <nav
@@ -69,12 +72,12 @@ export function Navbar() {
         <div className="hidden md:flex items-center gap-3">
           {user ? (
             <>
-              {(profile?.role === "admin" || profile?.role === "member" || profile?.role === "certified") && (
+              {(hasMinimumRole(profile?.role, "member")) && (
                 <Link
-                  href="/admin"
+                  href={dashboardHref}
                   className="bg-zinc-800 text-white px-4 py-2 rounded-lg text-xs font-bold hover:bg-zinc-700 border border-zinc-700"
                 >
-                  {profile?.role === "admin" ? "Admin" : "Dashboard"}
+                  {isAdminRole ? "Admin" : "My Profile"}
                 </Link>
               )}
               <button
@@ -122,13 +125,13 @@ export function Navbar() {
           <div className="md:hidden flex flex-col space-y-4 pt-2 border-t border-zinc-800">
             {user ? (
               <>
-                {(profile?.role === "admin" || profile?.role === "member" || profile?.role === "certified") && (
+                {(hasMinimumRole(profile?.role, "member")) && (
                   <Link
-                    href="/admin"
+                    href={dashboardHref}
                     onClick={() => setOpen(false)}
                     className="text-sm font-bold uppercase tracking-widest text-white"
                   >
-                    {profile?.role === "admin" ? "Admin" : "Dashboard"}
+                    {isAdminRole ? "Admin" : "My Profile"}
                   </Link>
                 )}
                 <button

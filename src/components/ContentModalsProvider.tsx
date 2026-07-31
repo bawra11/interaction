@@ -10,7 +10,7 @@ import type {
   Program,
   SiteInfo,
 } from "@/lib/types";
-import { IMAGES } from "@/lib/content";
+import { DEFAULT_MEMBER_GALLERY_SECTION } from "@/lib/types";
 import { Modal } from "@/components/Modal";
 import {
   AboutEntityForm,
@@ -20,13 +20,26 @@ import {
   MemberEntityForm,
   ProgramEntityForm,
   SiteEntityForm,
+  type GalleryFormScope,
 } from "@/components/forms/ContentEntityForms";
 import type { EntityFormMode } from "@/components/forms/EntityFormShell";
 
 type ContentModalState =
   | { type: "closed" }
-  | { type: "member"; item: CommunityMember; mode: EntityFormMode; isNew: boolean }
-  | { type: "gallery"; item: GalleryItem; mode: EntityFormMode; isNew: boolean }
+  | {
+      type: "member";
+      item: CommunityMember;
+      mode: EntityFormMode;
+      isNew: boolean;
+      awardsLocked: boolean;
+    }
+  | {
+      type: "gallery";
+      item: GalleryItem;
+      mode: EntityFormMode;
+      isNew: boolean;
+      scope: GalleryFormScope;
+    }
   | { type: "program"; item: Program; mode: EntityFormMode; isNew: boolean }
   | { type: "distinctionType"; item: DistinctionType; mode: EntityFormMode; isNew: boolean }
   | { type: "faq"; item: FaqItem; mode: EntityFormMode; isNew: boolean }
@@ -34,8 +47,22 @@ type ContentModalState =
   | { type: "site"; item: SiteInfo; mode: EntityFormMode };
 
 interface ContentModalsApi {
-  openMember: (item?: CommunityMember, mode?: EntityFormMode) => void;
-  openGalleryItem: (item?: GalleryItem, mode?: EntityFormMode) => void;
+  openMember: (
+    item?: CommunityMember,
+    mode?: EntityFormMode,
+    opts?: { awardsLocked?: boolean },
+  ) => void;
+  openGalleryItem: (
+    item?: GalleryItem,
+    mode?: EntityFormMode,
+    opts?: { scope?: GalleryFormScope },
+  ) => void;
+  openMemberPhoto: (
+    member: Pick<CommunityMember, "id" | "full_name" | "kind">,
+    item?: GalleryItem,
+    mode?: EntityFormMode,
+  ) => void;
+  openBtsGalleryItem: (item?: GalleryItem, mode?: EntityFormMode) => void;
   openProgram: (item?: Program, mode?: EntityFormMode) => void;
   openDistinctionType: (item?: DistinctionType, mode?: EntityFormMode) => void;
   openFaq: (item?: FaqItem, mode?: EntityFormMode) => void;
@@ -49,11 +76,11 @@ const ContentModalsContext = createContext<ContentModalsApi | null>(null);
 function blankMember(): CommunityMember {
   return {
     id: `cm-${crypto.randomUUID().slice(0, 8)}`,
-    slug: "",
+    username: "",
     kind: "member",
     full_name: "",
     bio: "",
-    avatar_url: IMAGES.abLadakh,
+    avatar_url: "",
     location: "Kolkata",
     active: true,
     sort_order: 999,
@@ -62,13 +89,13 @@ function blankMember(): CommunityMember {
   };
 }
 
-function blankGallery(): GalleryItem {
+function blankGallery(partial?: Partial<GalleryItem>): GalleryItem {
   return {
     id: `g-${crypto.randomUUID().slice(0, 8)}`,
     section: "portfolio",
     title: "",
     author: "",
-    image_url: IMAGES.abLadakh,
+    image_url: "",
     type: "wide",
     published: true,
     sort_order: 1,
@@ -76,6 +103,7 @@ function blankGallery(): GalleryItem {
     votes: [],
     upvotes: 0,
     downvotes: 0,
+    ...partial,
   };
 }
 
@@ -86,7 +114,7 @@ function blankProgram(): Program {
     title: "",
     slug: "",
     description: "",
-    image_url: IMAGES.smCritique,
+    image_url: "",
     location: "Kolkata",
     price_inr: 0,
     features: [],
@@ -103,8 +131,8 @@ function blankDistinction(): DistinctionType {
     description: "",
     fee_usd: 0,
     format: "",
-    certificate_url: IMAGES.award,
-    badge_url: IMAGES.logo,
+    certificate_url: "",
+    badge_url: "",
     criteria: [],
     rewards: [],
     active: true,
@@ -141,19 +169,54 @@ export function ContentModalsProvider({
 
   const api = useMemo<ContentModalsApi>(
     () => ({
-      openMember: (item, mode = "view") =>
+      openMember: (item, mode = "view", opts) =>
         setState({
           type: "member",
           item: item ?? blankMember(),
           mode: item ? mode : "edit",
           isNew: !item,
+          awardsLocked: opts?.awardsLocked ?? false,
         }),
-      openGalleryItem: (item, mode = "view") =>
+      openGalleryItem: (item, mode = "view", opts) =>
         setState({
           type: "gallery",
           item: item ?? blankGallery(),
           mode: item ? mode : "edit",
           isNew: !item,
+          scope: opts?.scope ?? "full",
+        }),
+      openMemberPhoto: (member, item, mode = "view") =>
+        setState({
+          type: "gallery",
+          item:
+            item ??
+            blankGallery({
+              section: DEFAULT_MEMBER_GALLERY_SECTION,
+              member_id: member.id,
+              author: member.full_name,
+              member_kind: member.kind,
+            }),
+          mode: item ? mode : "edit",
+          isNew: !item,
+          scope: "member",
+        }),
+      openBtsGalleryItem: (item, mode = "view") =>
+        setState({
+          type: "gallery",
+          item:
+            item ??
+            blankGallery({
+              section: "behind_the_scenes",
+              author: "IVAF Team",
+              member_id: undefined,
+              member_kind: undefined,
+              votes: undefined,
+              upvotes: undefined,
+              downvotes: undefined,
+            }),
+          mode: item ? mode : "edit",
+          isNew: !item,
+          scope: "bts",
         }),
       openProgram: (item, mode = "view") =>
         setState({
@@ -196,7 +259,11 @@ export function ContentModalsProvider({
         : state.item.full_name || "Member"
       : state.type === "gallery"
         ? state.isNew
-          ? "New gallery item"
+          ? state.scope === "bts"
+            ? "New BTS photo"
+            : state.scope === "member"
+              ? "New member photo"
+              : "New gallery item"
           : state.item.title || "Gallery item"
         : state.type === "program"
           ? state.isNew
@@ -228,7 +295,7 @@ export function ContentModalsProvider({
         subtitle={
           state.type === "closed"
             ? undefined
-            : "View, edit, or delete tokenized content. Changes persist in the local store."
+            : "View, edit, or delete. Member-owned photos inherit author from the linked member."
         }
         wide
       >
@@ -238,6 +305,7 @@ export function ContentModalsProvider({
             item={state.item}
             mode={state.mode}
             isNew={state.isNew}
+            awardsLocked={state.awardsLocked}
             onSaved={handleSaved}
             onDeleted={handleDeleted}
           />
@@ -248,6 +316,7 @@ export function ContentModalsProvider({
             item={state.item}
             mode={state.mode}
             isNew={state.isNew}
+            scope={state.scope}
             onSaved={handleSaved}
             onDeleted={handleDeleted}
           />

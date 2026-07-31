@@ -4,8 +4,12 @@ import { DistinguishedMemberDetail } from "@/components/DistinguishedMemberDetai
 import { getDistinctionTypeById } from "@/lib/content-store";
 
 export async function generateStaticParams() {
-  const apps = await listApplications();
-  return apps.filter((a) => a.status === "certified").map((a) => ({ id: a.id }));
+  try {
+    const apps = await listApplications();
+    return apps.filter((a) => a.status === "certified").map((a) => ({ id: a.id }));
+  } catch {
+    return [];
+  }
 }
 
 export default async function DistinguishedMemberPage({

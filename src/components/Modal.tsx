@@ -12,6 +12,7 @@ export function Modal({
   children,
   wide = false,
   size,
+  closeOnEscape = true,
 }: {
   open: boolean;
   onClose: () => void;
@@ -21,6 +22,7 @@ export function Modal({
   wide?: boolean;
   /** default | wide (~3xl) | xl (~5xl) for detail layouts */
   size?: "default" | "wide" | "xl";
+  closeOnEscape?: boolean;
 }) {
   const titleId = useId();
   const [mounted, setMounted] = useState(false);
@@ -37,14 +39,14 @@ export function Modal({
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape" && closeOnEscape) onClose();
     };
     window.addEventListener("keydown", onKey);
     return () => {
       document.body.style.overflow = prevOverflow;
       window.removeEventListener("keydown", onKey);
     };
-  }, [open, onClose]);
+  }, [closeOnEscape, open, onClose]);
 
   if (!mounted || !open) return null;
 

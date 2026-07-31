@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { FilteredGallery } from "@/components/FilteredGallery";
+import { GalleryGrid } from "@/components/GalleryGrid";
 import { PAGE_COPY } from "@/lib/content";
 import { getPublishedMemberGallery } from "@/lib/content-store";
 
@@ -33,7 +33,11 @@ export default async function GalleryPage() {
         </div>
       </div>
       <div className="container mx-auto px-6">
-        <FilteredGallery items={items} />
+        {items.length === 0 ? (
+          <p className="text-center text-zinc-500">No photographs yet.</p>
+        ) : (
+          <GalleryGrid items={items} />
+        )}
       </div>
     </section>
   );

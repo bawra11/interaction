@@ -1,4 +1,4 @@
-/** Canonical image path tokens — use these instead of hardcoding `/images/...`.
+/** Canonical image path tokens - use these instead of hardcoding `/images/...`.
  * Source library: `/Users/explorex/Documents/dev/ivaf/images` (copied into `public/images`).
  */
 export const IMAGES = {

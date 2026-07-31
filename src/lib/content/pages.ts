@@ -1,4 +1,4 @@
-/** Page & section copy tokens — keep UI free of hardcoded marketing text. */
+/** Page & section copy tokens - keep UI free of hardcoded marketing text. */
 export const PAGE_COPY = {
   meta: {
     title: "IVAF - Indian Visual Arts Foundation",
@@ -30,7 +30,7 @@ export const PAGE_COPY = {
   distinction: {
     eyebrow: "What We Do",
     title: "Distinction Service",
-    body: "We offer specialized photography distinction pathways with clear criteria, meaningful rewards, and a guided application process culminating in international payment and verification. Ongoing craft support — critiques, mentorship, reviews, and curation — lives under Programs → Sessions.",
+    body: "We offer specialized photography distinction pathways with clear criteria, meaningful rewards, and a guided application process culminating in international payment and verification. Ongoing craft support - critiques, mentorship, reviews, and curation - lives under Programs → Sessions.",
     highlights: [
       "Portfolio Reviews",
       "Mentorship",
@@ -43,7 +43,7 @@ export const PAGE_COPY = {
     pathwaysEyebrow: "Distinction Pathways",
     pathwaysTitle: "Choose your distinction",
     pathwaysBody:
-      "Explore eligibility, submit your portfolio for review, and complete international card payment via Stripe.",
+      "Explore eligibility and submit your portfolio for review. The IVAF team will contact you after receiving your application.",
     viewDistinctionsCta: "View Distinctions",
     distinguishedMembersCta: "Distinguished Members",
     criteriaHeading: "Criteria",
@@ -55,7 +55,7 @@ export const PAGE_COPY = {
     eyebrow: "Learn With Us",
     title: "Courses & Sessions",
     homeBody:
-      "Build your craft through structured courses and bookable Sessions — critiques, mentorship, tours, and gatherings.",
+      "Build your craft through structured courses and bookable Sessions - critiques, mentorship, tours, and gatherings.",
     pageBody:
       "Structured courses for foundations and craft, plus Sessions for ongoing critique, mentorship, tours, and other gatherings.",
     navCourses: "Courses",
@@ -63,12 +63,12 @@ export const PAGE_COPY = {
     courses: {
       eyebrow: "Courses",
       title: "Photography Courses",
-      body: "From fundamentals to documentary craft — paid enrollments use Razorpay; free courses skip payment.",
+      body: "From fundamentals to documentary craft - paid enrollments use offline payment slips; free courses skip proof.",
     },
     sessions: {
       eyebrow: "Services",
       title: "Services",
-      body: "Mentorship, portfolio review, and other gatherings. Paid offerings use Razorpay.",
+      body: "Mentorship, portfolio review, and other gatherings. Paid offerings use offline payment slips.",
     },
   },
 
@@ -76,7 +76,7 @@ export const PAGE_COPY = {
     eyebrow: "Programs",
     title: "Courses, Services & Exhibitions",
     pageBody:
-      "Structured courses, bookable services, photography tours & walks, and exhibitions. Paid enrollments use Razorpay; free offerings skip payment.",
+      "Structured courses, bookable services, photography tours & walks, and exhibitions. Paid enrollments use offline payment slips; free offerings skip proof.",
     navCourses: "Courses",
     navSessions: "Services",
     navTours: "Tours & Walk",
@@ -84,7 +84,7 @@ export const PAGE_COPY = {
     tours: {
       eyebrow: "Tours & Walk",
       title: "Tours & Walk",
-      body: "Multi-day field camps and walks with mentoring, reviews, and Razorpay payment for enrollment.",
+      body: "Multi-day field camps and walks with mentoring, reviews, and offline payment for enrollment.",
     },
   },
 
@@ -92,19 +92,19 @@ export const PAGE_COPY = {
     eyebrow: "Gatherings",
     title: "Events",
     pageBody:
-      "Photography tours and walks, exhibitions, and other gatherings. Free events skip payment; paid enrollments use Razorpay.",
+      "Photography tours and walks, exhibitions, and other gatherings. Free events skip proof; paid enrollments use offline payment slips.",
     navTours: "Tours & walks",
     navExhibitions: "Exhibitions",
     navOther: "Other",
     tours: {
       eyebrow: "Tours & walks",
       title: "Photography tours & walks",
-      body: "Multi-day field camps and walks with mentoring, reviews, and Razorpay payment for enrollment.",
+      body: "Multi-day field camps and walks with mentoring, reviews, and offline payment for enrollment.",
     },
     exhibitions: {
       eyebrow: "Exhibitions",
       title: "Exhibitions",
-      body: "Opening nights and shows. Free entry skips payment; paid tickets use Razorpay.",
+      body: "Opening nights and shows. Free entry skips proof; paid tickets use offline payment slips.",
     },
     other: {
       eyebrow: "Other",
@@ -116,16 +116,16 @@ export const PAGE_COPY = {
   gallery: {
     eyebrow: "Portfolio",
     title: "Explore Our Photography Work",
-    body: "Photographs from distinguished, internal, and visiting members — filter by type above the grid.",
+    body: "Photographs from distinguished and community members.",
     behindTheScenesLink: "Behind the Scenes",
     membersLink: "Members",
   },
 
   members: {
-    eyebrow: "Community",
+    eyebrow: "All Photos",
     title: "Our Members",
     description:
-      "Distinguished, internal, and visiting members. Filter by type, then tap a profile for details and photographs.",
+      "Honorary, distinguished, and community members. Tap a profile for details and photographs.",
   },
 
   distinguished: {
@@ -133,13 +133,13 @@ export const PAGE_COPY = {
     title: "Verified distinction recipients",
     description:
       "After successful verification, recipients and their photographs are featured here. Tap a card to open their profile.",
-    empty: "No certified distinctions yet.",
+    empty: "No awarded distinctions yet.",
   },
 
   behindTheScenes: {
-    eyebrow: "Process",
+    eyebrow: "All Photos",
     title: "Behind the Scenes",
-    description: "Workshops, critiques, exhibition setups, and field days — the making of IVAF.",
+    description: "Workshops, critiques, exhibition setups, and field days - the making of IVAF.",
   },
 
   faq: {
@@ -172,24 +172,25 @@ export const PAGE_COPY = {
   camps: {
     eyebrow: "Tours & walks",
     title: "Photography tours & walks",
-    description: "Multi-day field camps and walks with mentoring, reviews, and Razorpay payment for enrollment.",
+    description: "Multi-day field camps and walks with mentoring, reviews, and offline payment for enrollment.",
   },
 
   registrationSuccess: {
     eyebrow: "Confirmed",
     title: "Registration successful",
-    description: "You are registered. A confirmation email will be sent when mail delivery is configured.",
+    description:
+      "Your registration is recorded. New members should check their email to verify their account, set a password, and track registration status under Bills → Programme.",
     recorded: "Registration recorded.",
     backHome: "Back home",
   },
 
   distinctionSuccess: {
-    eyebrow: "Submission locked",
-    title: "Payment received — preview locked",
+    eyebrow: "Application submitted",
+    title: "Thank you for applying",
     description:
-      "Your distinction application is paid and locked for review. You can view a read-only preview below until an admin verifies your portfolio.",
+      "Your application has been received. New applicants should check their email to verify their account, set a password, and track the review under Bills → Distinctions.",
     notFound: "Application not found.",
-    lockedBadge: "Locked preview",
+    submittedBadge: "Submitted",
     backToDistinctions: "Back to distinctions",
   },
 } as const;

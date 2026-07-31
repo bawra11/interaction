@@ -1,21 +1,72 @@
-export type UserRole = "admin" | "member" | "certified";
+export type UserRole = "admin" | "member" | "distinguished";
 
 /**
- * Member hierarchy (top → bottom):
- * honorary > distinguished (has one or more distinction tags) > member | visiting
- * Distinction tags are free text (IVAF or any other photographic forum).
- * Any tag ⇒ distinguished; clearing all tags reverts distinguished → member.
+ * Auth hierarchy (lowest → highest): member → distinguished → admin.
+ * Distinguished is derived from collectible awards (AIVF / FIVF / MIVF / Hon.IVAF).
  */
-export type CommunityMemberKind = "honorary" | "distinguished" | "member" | "visiting";
+export const USER_ROLE_RANK: Record<UserRole, number> = {
+  member: 1,
+  distinguished: 2,
+  admin: 3,
+};
+
+export const USER_ROLES: UserRole[] = ["member", "distinguished", "admin"];
+
+export const USER_ROLE_LABELS: Record<UserRole, string> = {
+  member: "Member",
+  distinguished: "Distinguished",
+  admin: "Admin",
+};
+
+export function hasMinimumRole(role: UserRole | null | undefined, required: UserRole): boolean {
+  if (!role) return false;
+  return USER_ROLE_RANK[role] >= USER_ROLE_RANK[required];
+}
+
+/**
+ * Public member kind (directory):
+ * distinguished (holds one or more awards) > member
+ */
+export type CommunityMemberKind = "distinguished" | "member";
+
+/** Canonical collectible distinction type IDs. */
+export const CANONICAL_DISTINCTION_IDS = [
+  "dt-aivf",
+  "dt-fivf",
+  "dt-mivf",
+  "dt-hon-ivaf",
+] as const;
+
+export type CanonicalDistinctionId = (typeof CANONICAL_DISTINCTION_IDS)[number];
+
+export const CANONICAL_DISTINCTION_LABELS: Record<CanonicalDistinctionId, string> = {
+  "dt-aivf": "AIVF",
+  "dt-fivf": "FIVF",
+  "dt-mivf": "MIVF",
+  "dt-hon-ivaf": "Hon.IVAF",
+};
 
 export type PaymentStatus = "pending" | "paid" | "failed" | "skipped" | "refunded";
+export interface OfflinePaymentDetails {
+  /** Applicant-provided HTTPS image/share link. */
+  /**
+   * Applicant payment-slip Supabase Storage public URL (max 500 KB image).
+   */
+  payment_slip_url?: string;
+  /**
+   * Set to the same Supabase slip URL when admin marks paid (legacy archive field).
+   */
+  payment_archive_url?: string;
+  payment_verified_at?: string;
+  payment_verified_by?: string;
+}
 /** Lifecycle of a distinction application (not the catalog type). */
 export type ApplicationStatus = "draft" | "applied" | "paid" | "certified";
 export type RegistrationStatus = "pending" | "confirmed" | "cancelled";
 
 /** Gallery sections owned by a member (votes + inherited member_kind). */
 export type MemberOwnedGallerySection = "members" | "portfolio";
-/** Org photos — no member owner, no votes. */
+/** Org photos - no member owner, no votes. */
 export type OrgGallerySection = "behind_the_scenes" | "hero";
 export type GallerySection = MemberOwnedGallerySection | OrgGallerySection;
 
@@ -38,7 +89,8 @@ export interface MemberTestimonial {
 
 export interface CommunityMember {
   id: string;
-  slug: string;
+  /** Unique public handle used in shareable profile URLs. */
+  username: string;
   kind: CommunityMemberKind;
   full_name: string;
   bio?: string;
@@ -49,12 +101,41 @@ export interface CommunityMember {
   /** Directory display order (lower first). */
   sort_order: number;
   /**
-   * Free-text distinction tags (IVAF catalog names or any other forum award).
-   * Non-empty ⇒ kind distinguished; empty + was distinguished ⇒ member.
+   * Collectible award labels (AIVF / FIVF / MIVF / Hon.IVAF) plus any free-text
+   * external tags. Canonical awards drive distinguished; external tags do not.
    */
   distinctions: string[];
+  /** Canonical award type IDs (preferred for admin edits). */
+  distinction_type_ids?: string[];
+  /** Free-text external distinctions not linked to distinction_types. */
+  external_distinctions?: string[];
   /** Quotes from other members about this person */
   testimonials: MemberTestimonial[];
+}
+
+export type MediaScope = "members" | "bts";
+
+export interface MemberMediaAsset {
+  id: string;
+  scope: MediaScope;
+  member_id?: string;
+  storage_path: string;
+  public_url: string;
+  original_name: string;
+  mime_type: string;
+  byte_size: number;
+  gallery_item_id?: string;
+  uploaded_by?: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export function normalizeMemberUsername(value: string): string {
+  return value.trim().toLowerCase().replace(/[^a-z0-9_]/g, "").slice(0, 30);
+}
+
+export function isValidMemberUsername(value: string): boolean {
+  return /^[a-z0-9_]{3,30}$/.test(value);
 }
 
 /** Legacy shapes still present in older `.data` / seed JSON. */
@@ -68,7 +149,7 @@ export function normalizeDistinctionTag(raw: string): string {
   return raw.replace(/\s+/g, " ").trim();
 }
 
-/** Short label for chips — strips trailing "Distinction". */
+/** Short label for chips - strips trailing "Distinction". */
 export function distinctionTagLabel(name: string): string {
   return normalizeDistinctionTag(name.replace(/\s*Distinction$/i, ""));
 }
@@ -102,14 +183,30 @@ export function coerceDistinctionTags(
   return out;
 }
 
-/** Apply product rule: any distinction tag ⇒ distinguished; none + was distinguished ⇒ member. */
+/** Apply product rule: any award ⇒ distinguished; none ⇒ member. */
 export function deriveMemberKindFromDistinctions(
-  kind: CommunityMemberKind,
+  _kind: CommunityMemberKind,
   distinctions: string[],
 ): CommunityMemberKind {
-  if (distinctions.length > 0) return "distinguished";
-  if (kind === "distinguished") return "member";
-  return kind;
+  const hasCanonical = distinctions.some((tag) => Boolean(resolveCanonicalDistinctionId(tag)));
+  return hasCanonical ? "distinguished" : "member";
+}
+
+/** True when the tag maps to an IVAF collectible award. */
+export function isCanonicalDistinctionTag(tag: string): boolean {
+  return Boolean(resolveCanonicalDistinctionId(tag));
+}
+
+/** Labels that are free-text / external (not AIVF · FIVF · MIVF · Hon.IVAF). */
+export function externalDistinctionLabels(tags: string[]): string[] {
+  const out: string[] = [];
+  for (const raw of tags) {
+    const tag = normalizeDistinctionTag(raw);
+    if (!tag || resolveCanonicalDistinctionId(tag)) continue;
+    if (out.some((x) => x.toLowerCase() === tag.toLowerCase())) continue;
+    out.push(tag);
+  }
+  return out;
 }
 
 /** Collect unique tags from members (optionally excluding one), case-insensitive. */
@@ -149,14 +246,16 @@ export interface DistinctionType {
   badge_url: string;
   criteria: string[];
   rewards: string[];
-  /** Catalog visibility — inactive types hidden from public apply. */
+  /** Catalog visibility - inactive types hidden from public apply. */
   active: boolean;
   sort_order: number;
 }
 
-export interface DistinctionApplication {
+export interface DistinctionApplication extends OfflinePaymentDetails {
   id: string;
   user_id?: string;
+  /** Linked community member profile (created at apply, published at certify). */
+  member_id?: string;
   distinction_type_id: string;
   full_name: string;
   email: string;
@@ -167,11 +266,11 @@ export interface DistinctionApplication {
   certificate_issuer?: string;
   certificate_year?: string;
   certificate_file_url?: string;
+  /** Aggregated from application_images rows. */
   image_urls: string[];
   /** draft → applied → paid → certified */
   status: ApplicationStatus;
   payment_status: PaymentStatus;
-  stripe_session_id?: string;
   locked_preview: boolean;
   certified_at?: string;
   created_at: string;
@@ -181,7 +280,7 @@ export const APPLICATION_STATUS_LABELS: Record<ApplicationStatus, string> = {
   draft: "Draft",
   applied: "Applied",
   paid: "Paid",
-  certified: "Certified",
+  certified: "Awarded",
 };
 
 export const APPLICATION_STATUSES: ApplicationStatus[] = [
@@ -193,7 +292,7 @@ export const APPLICATION_STATUSES: ApplicationStatus[] = [
 
 /** Learn: course | session · Events: camp (tours/walks) | event (+ category) */
 export type ProgramKind = "course" | "session" | "event" | "camp";
-/** Only for kind === "event" — tours/walks use kind "camp". */
+/** Only for kind === "event" - tours/walks use kind "camp". */
 export type EventCategory = "exhibition" | "other";
 
 export interface Program {
@@ -218,9 +317,11 @@ export interface Program {
 export const PROGRAM_KINDS: ProgramKind[] = ["course", "session", "event", "camp"];
 export const EVENT_CATEGORIES: EventCategory[] = ["exhibition", "other"];
 
-export interface Registration {
+export interface Registration extends OfflinePaymentDetails {
   id: string;
   user_id?: string;
+  /** Linked community member profile when known. */
+  member_id?: string;
   program_id: string;
   full_name: string;
   email: string;
@@ -228,8 +329,6 @@ export interface Registration {
   notes?: string;
   status: RegistrationStatus;
   payment_status: PaymentStatus;
-  razorpay_order_id?: string;
-  razorpay_payment_id?: string;
   amount_inr: number;
   created_at: string;
 }
@@ -238,25 +337,25 @@ export interface GalleryItem {
   id: string;
   section: GallerySection;
   title: string;
-  /** Display name — derived from linked member when member_id is set */
+  /** Display name - derived from linked member when member_id is set */
   author: string;
   image_url: string;
   type: "wide" | "portrait" | "square";
   published: boolean;
   sort_order: number;
   caption?: string;
-  /** Set for member-owned sections; drives author + member_kind */
+  /** Set for member-owned sections; drives author + derived member_kind */
   member_id?: string;
-  /** Inherited from parent member — do not edit freely in forms */
+  /** Derived from linked member - not stored on gallery_items */
   member_kind?: CommunityMemberKind;
   /**
    * One entry per voting member. Each member may cast either an upvote or a
-   * downvote on a photo — never both, never more than one.
+   * downvote on a photo - never both, never more than one.
    */
   votes?: PhotoVote[];
-  /** Derived from votes — read-only in admin forms */
+  /** Derived from votes - read-only in admin forms */
   upvotes?: number;
-  /** Derived from votes — read-only in admin forms */
+  /** Derived from votes - read-only in admin forms */
   downvotes?: number;
 }
 
@@ -371,19 +470,12 @@ export type ContentCollection =
   | "site";
 
 export const MEMBER_KIND_LABELS: Record<CommunityMemberKind, string> = {
-  honorary: "Honorary",
   distinguished: "Distinguished",
   member: "Members",
-  visiting: "Visiting",
 };
 
-/** Display order: honorary first, then distinguished, then non-distinguished subtypes */
-export const MEMBER_KINDS: CommunityMemberKind[] = [
-  "honorary",
-  "distinguished",
-  "member",
-  "visiting",
-];
+/** Display order: distinguished first, then members */
+export const MEMBER_KINDS: CommunityMemberKind[] = ["distinguished", "member"];
 
 export const MEMBER_OWNED_SECTIONS: MemberOwnedGallerySection[] = ["portfolio", "members"];
 
@@ -391,18 +483,69 @@ export function isMemberOwnedSection(section: GallerySection): section is Member
   return section === "portfolio" || section === "members";
 }
 
+/** Canonical section for newly created member-owned photos. */
+export const DEFAULT_MEMBER_GALLERY_SECTION: MemberOwnedGallerySection = "portfolio";
+
+/** Resolve display author/kind from the linked member (member is source of truth). */
+export function deriveGalleryItemFromMember(
+  item: GalleryItem,
+  member?: Pick<CommunityMember, "full_name" | "kind" | "active"> | null,
+): GalleryItem {
+  if (!item.member_id || !isMemberOwnedSection(item.section)) {
+    return {
+      ...item,
+      member_id: isMemberOwnedSection(item.section) ? item.member_id : undefined,
+      member_kind: undefined,
+    };
+  }
+  if (!member) {
+    return { ...item, member_kind: undefined };
+  }
+  return {
+    ...item,
+    author: member.full_name,
+    member_kind: member.kind,
+  };
+}
+
+/** Public member-owned photo: published, linked, and the member is active. */
+export function isPublicMemberPhoto(
+  item: GalleryItem,
+  member?: Pick<CommunityMember, "active"> | null,
+): boolean {
+  return Boolean(
+    item.published &&
+      item.member_id &&
+      isMemberOwnedSection(item.section) &&
+      member?.active,
+  );
+}
+
 export function isPublicMember(member: CommunityMember): boolean {
   return member.active;
 }
 
 export function parseMemberKindParam(value: string | undefined | null): CommunityMemberKind | null {
+  if (value === "distinguished" || value === "member") return value;
+  if (value === "honorary") return "distinguished";
+  return null;
+}
+
+/** Map legacy award labels / IDs onto canonical distinction type IDs. */
+export function resolveCanonicalDistinctionId(raw: string): CanonicalDistinctionId | null {
+  const value = raw.trim().toLowerCase();
+  if (value === "dt-aivf" || value === "aivf" || value === "afiap") return "dt-aivf";
+  if (value === "dt-fivf" || value === "fivf" || value === "efiap") return "dt-fivf";
+  if (value === "dt-mivf" || value === "mivf" || value === "ivaf artist" || value === "dt-ivaf-artist") {
+    return "dt-mivf";
+  }
   if (
-    value === "honorary" ||
-    value === "distinguished" ||
-    value === "member" ||
-    value === "visiting"
+    value === "dt-hon-ivaf" ||
+    value === "hon.ivaf" ||
+    value === "hon ivaf" ||
+    value === "honorary"
   ) {
-    return value;
+    return "dt-hon-ivaf";
   }
   return null;
 }

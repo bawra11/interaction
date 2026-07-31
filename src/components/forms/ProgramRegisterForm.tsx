@@ -1,38 +1,133 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import type { Program } from "@/lib/types";
-
-declare global {
-  interface Window {
-    Razorpay?: new (options: Record<string, unknown>) => { open: () => void };
-  }
-}
+import {
+  isValidMemberUsername,
+  normalizeMemberUsername,
+  type Program,
+} from "@/lib/types";
+import { useAuth } from "@/components/AuthProvider";
+import { createClient } from "@/lib/supabase/client";
+import { PendingButton } from "@/components/PendingButton";
+import { PaymentSlipUploader } from "@/components/PaymentSlipUploader";
 
 export function ProgramRegisterForm({
   program,
   onSuccess,
+  onUsernameTaken,
 }: {
   program: Program;
   onSuccess?: () => void;
+  onUsernameTaken?: (username: string) => void;
 }) {
   const router = useRouter();
+  const { user, profile } = useAuth();
+  const promptedUsernameRef = useRef("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [form, setForm] = useState({ full_name: "", email: "", phone: "", notes: "" });
+  const [usernameStatus, setUsernameStatus] = useState<
+    "idle" | "checking" | "available" | "taken" | "invalid"
+  >("idle");
+  const requiresPayment = program.price_inr > 0;
+  const [form, setForm] = useState({
+    username: "",
+    full_name: "",
+    email: "",
+    phone: "",
+    notes: "",
+    payment_slip_url: "",
+  });
 
-  async function loadRazorpay() {
-    if (window.Razorpay) return true;
-    await new Promise<void>((resolve, reject) => {
-      const script = document.createElement("script");
-      script.src = "https://checkout.razorpay.com/v1/checkout.js";
-      script.onload = () => resolve();
-      script.onerror = () => reject(new Error("Failed to load Razorpay"));
-      document.body.appendChild(script);
-    });
-    return Boolean(window.Razorpay);
-  }
+  useEffect(() => {
+    if (!profile && !user) return;
+    setForm((current) => ({
+      ...current,
+      full_name: current.full_name || profile?.full_name || "",
+      email: current.email || profile?.email || user?.email || "",
+      phone: current.phone || profile?.phone || "",
+    }));
+  }, [profile, user]);
+
+  useEffect(() => {
+    if (!user?.id) return;
+    const supabase = createClient();
+    if (!supabase) return;
+
+    let cancelled = false;
+    void supabase
+      .from("community_members")
+      .select("username, full_name")
+      .eq("user_id", user.id)
+      .maybeSingle()
+      .then(({ data }) => {
+        const member = data as { username: string; full_name: string } | null;
+        if (cancelled || !member) return;
+        setForm((current) => ({
+          ...current,
+          username: current.username || member.username || "",
+          full_name: current.full_name || member.full_name || "",
+        }));
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [user?.id]);
+
+  useEffect(() => {
+    const username = form.username;
+    if (!username) {
+      setUsernameStatus("idle");
+      return;
+    }
+    if (!isValidMemberUsername(username)) {
+      setUsernameStatus("invalid");
+      return;
+    }
+
+    setUsernameStatus("checking");
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => {
+      fetch(`/api/members/username?username=${encodeURIComponent(username)}`, {
+        signal: controller.signal,
+      })
+        .then((response) => response.json())
+        .then((data) => {
+          setUsernameStatus(data.available ? "available" : "taken");
+          if (data.profile && typeof data.profile === "object") {
+            const member = data.profile as {
+              full_name?: string;
+              email?: string;
+              phone?: string;
+            };
+            setForm((current) => ({
+              ...current,
+              full_name: member.full_name?.trim() || current.full_name,
+              email: member.email?.trim() || current.email,
+              phone: member.phone?.trim() || current.phone,
+            }));
+          }
+          if (
+            !data.available &&
+            !user &&
+            promptedUsernameRef.current !== username
+          ) {
+            promptedUsernameRef.current = username;
+            onUsernameTaken?.(username);
+          }
+        })
+        .catch((requestError) => {
+          if (requestError instanceof DOMException && requestError.name === "AbortError") return;
+          setUsernameStatus("idle");
+        });
+    }, 300);
+
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [form.username, onUsernameTaken, user]);
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -42,59 +137,19 @@ export function ProgramRegisterForm({
       const res = await fetch("/api/registrations", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...form, program_id: program.id }),
+        body: JSON.stringify({
+          ...form,
+          program_id: program.id,
+          payment_slip_url: requiresPayment ? form.payment_slip_url.trim() : undefined,
+        }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Registration failed");
-
-      if (data.skipPayment) {
-        onSuccess?.();
-        router.push(`/registration/success?id=${data.registrationId}`);
-        return;
+      if (!res.ok) {
+        if (data.code === "ACCOUNT_EXISTS") onUsernameTaken?.(form.username);
+        throw new Error(data.error || "Registration failed");
       }
-
-      if (data.demoCheckout) {
-        await fetch("/api/registrations/confirm", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            registrationId: data.registrationId,
-            razorpay_order_id: data.orderId,
-            razorpay_payment_id: `demo_pay_${Date.now()}`,
-            razorpay_signature: "demo",
-            demo: true,
-          }),
-        });
-        onSuccess?.();
-        router.push(`/registration/success?id=${data.registrationId}`);
-        return;
-      }
-
-      await loadRazorpay();
-      const rzp = new window.Razorpay!({
-        key: data.keyId,
-        amount: data.amount,
-        currency: "INR",
-        name: "IVAF",
-        description: program.title,
-        order_id: data.orderId,
-        handler: async (response: {
-          razorpay_order_id: string;
-          razorpay_payment_id: string;
-          razorpay_signature: string;
-        }) => {
-          await fetch("/api/registrations/confirm", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ registrationId: data.registrationId, ...response }),
-          });
-          onSuccess?.();
-          router.push(`/registration/success?id=${data.registrationId}`);
-        },
-        prefill: { name: form.full_name, email: form.email, contact: form.phone },
-        theme: { color: "#18181b" },
-      });
-      rzp.open();
+      onSuccess?.();
+      router.push(`/registration/success?id=${data.registrationId}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong");
     } finally {
@@ -102,13 +157,61 @@ export function ProgramRegisterForm({
     }
   }
 
+  const signedOut = !user;
+  const usernameField = (
+    <div>
+      <label className="block text-xs uppercase tracking-widest text-zinc-500 mb-2">
+        Profile username
+      </label>
+      <div className="flex items-center rounded-md border border-zinc-800 bg-black focus-within:border-zinc-600">
+        <span className="pl-4 text-zinc-600">@</span>
+        <input
+          required
+          minLength={3}
+          maxLength={30}
+          autoComplete="username"
+          value={form.username}
+          onChange={(event) =>
+            setForm((current) => ({
+              ...current,
+              username: normalizeMemberUsername(event.target.value),
+            }))
+          }
+          className="w-full bg-transparent px-1 py-3 pr-4 text-sm outline-none"
+          placeholder="your_username"
+        />
+      </div>
+      <p
+        className={`mt-2 text-xs ${
+          usernameStatus === "available"
+            ? "text-emerald-400"
+            : usernameStatus === "taken" || usernameStatus === "invalid"
+              ? "text-red-400"
+              : "text-zinc-500"
+        }`}
+      >
+        {usernameStatus === "checking"
+          ? "Checking availability…"
+          : usernameStatus === "available"
+            ? `Available · ivaf.in/members/${form.username}`
+            : usernameStatus === "taken"
+              ? signedOut
+                ? "Existing profile found · sign in to continue"
+                : "That username is already taken"
+              : "Use 3–30 lowercase letters, numbers, or underscores"}
+      </p>
+    </div>
+  );
+
   return (
     <form onSubmit={onSubmit} className="space-y-5">
       <p className="text-xs uppercase tracking-widest text-zinc-500">
-        {program.price_inr === 0
-          ? "Free registration — no payment required"
-          : `Fee ₹${program.price_inr.toLocaleString("en-IN")} via Razorpay`}
+        {requiresPayment
+          ? `Fee ₹${program.price_inr.toLocaleString("en-IN")} · offline payment`
+          : "Free registration - no payment required"}
       </p>
+
+      {signedOut ? usernameField : null}
 
       {(
         [
@@ -129,6 +232,8 @@ export function ProgramRegisterForm({
         </div>
       ))}
 
+      {!signedOut ? usernameField : null}
+
       <div>
         <label className="block text-xs uppercase tracking-widest text-zinc-500 mb-2">Notes</label>
         <textarea
@@ -139,19 +244,34 @@ export function ProgramRegisterForm({
         />
       </div>
 
+      {requiresPayment ? (
+        <div>
+          <label className="block text-xs uppercase tracking-widest text-zinc-500 mb-2">
+            Payment slip
+          </label>
+          <PaymentSlipUploader
+            required
+            value={form.payment_slip_url || undefined}
+            onChange={(url) => setForm((f) => ({ ...f, payment_slip_url: url }))}
+          />
+          <p className="mt-2 text-xs text-zinc-500">
+            Upload your payment-slip image (max 500 KB). Admin verifies in Supabase before
+            confirmation.
+          </p>
+        </div>
+      ) : null}
+
       {error && <p className="text-red-400 text-sm">{error}</p>}
 
-      <button
+      <PendingButton
         type="submit"
-        disabled={loading}
-        className="w-full px-8 py-3 bg-white text-black text-sm font-bold uppercase tracking-widest rounded-md disabled:opacity-50"
+        pending={loading}
+        pendingLabel="Please wait…"
+        disabled={usernameStatus !== "available" || (requiresPayment && !form.payment_slip_url)}
+        className="w-full px-8 py-3 bg-white text-black text-sm font-bold uppercase tracking-widest rounded-md"
       >
-        {loading
-          ? "Please wait…"
-          : program.price_inr === 0
-            ? "Confirm free registration"
-            : `Pay ₹${program.price_inr.toLocaleString("en-IN")}`}
-      </button>
+        {requiresPayment ? "Submit registration" : "Confirm free registration"}
+      </PendingButton>
     </form>
   );
 }

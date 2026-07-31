@@ -97,6 +97,16 @@ img {
   animation: marquee 100s linear infinite;
 }
 
+/* Single-CTA cards: expands the CTA hit area to fill its positioned container.
+   z-index keeps the overlay above sibling media/overlay layers in the card. */
+.tap-area::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  cursor: pointer;
+}
+
 .locked-overlay::after {
   content: "";
   position: absolute;

@@ -10,7 +10,7 @@ type Direction = "forward" | "back";
 
 export function PageTransition({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const isAdmin = pathname.startsWith("/admin");
+  const isAppShell = pathname.startsWith("/admin") || pathname.startsWith("/dashboard");
 
   const prevIndexRef = useRef(getNavIndex(pathname));
   const liveRef = useRef<HTMLDivElement>(null);
@@ -21,7 +21,7 @@ export function PageTransition({ children }: { children: React.ReactNode }) {
   const [ghostHtml, setGhostHtml] = useState<string | null>(null);
 
   // Capture transition intent during render to avoid a one-frame flash.
-  if (!isAdmin && pathname !== prevPathname) {
+  if (!isAppShell && pathname !== prevPathname) {
     const nextIndex = getNavIndex(pathname);
     const prev = prevIndexRef.current;
     const nextDir: Direction =
@@ -33,7 +33,7 @@ export function PageTransition({ children }: { children: React.ReactNode }) {
     prevIndexRef.current = nextIndex;
   }
 
-  if (isAdmin && pathname !== prevPathname) {
+  if (isAppShell && pathname !== prevPathname) {
     setPrevPathname(pathname);
     setGhostHtml(null);
     setDirection(null);
@@ -51,7 +51,7 @@ export function PageTransition({ children }: { children: React.ReactNode }) {
   }, [direction, pathname]);
 
   useEffect(() => {
-    if (isAdmin) return;
+    if (isAppShell) return;
 
     if (!direction) {
       if (liveRef.current) {
@@ -67,9 +67,9 @@ export function PageTransition({ children }: { children: React.ReactNode }) {
     }, reduced ? 0 : DURATION_MS);
 
     return () => clearTimeout(id);
-  }, [direction, pathname, isAdmin, children]);
+  }, [direction, pathname, isAppShell, children]);
 
-  if (isAdmin) {
+  if (isAppShell) {
     return <>{children}</>;
   }
 

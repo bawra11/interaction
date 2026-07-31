@@ -1,16 +1,61 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { getProgramById } from "@/lib/content-store";
-import { saveRegistration } from "@/lib/store";
-import { getRazorpay, isRazorpayConfigured } from "@/lib/razorpay";
+import { listRegistrations, saveRegistration } from "@/lib/store";
+import { createClient } from "@/lib/supabase/server";
+import {
+  applicantAccountExists,
+  findOrCreateApplicantMember,
+  inviteApplicantAccount,
+} from "@/lib/member-provisioning";
+import { AuthError, requireUser } from "@/lib/supabase/auth";
+import { normalizeMemberUsername } from "@/lib/types";
+import {
+  canMutateRegistration,
+  canViewRegistration,
+} from "@/lib/submission-acl";
+import {
+  createOfflinePaymentSubmission,
+  paymentSlipUrlSchema,
+} from "@/lib/offline-payment-service";
 
 const schema = z.object({
   program_id: z.string(),
   full_name: z.string().min(2),
   email: z.string().email(),
+  username: z
+    .string()
+    .transform(normalizeMemberUsername)
+    .pipe(z.string().regex(/^[a-z0-9_]{3,30}$/)),
   phone: z.string().min(5),
   notes: z.string().optional(),
+  payment_slip_url: paymentSlipUrlSchema.optional(),
 });
+
+export async function GET() {
+  try {
+    const { user, profile } = await requireUser();
+    const actor = { id: user.id, email: user.email, role: profile.role };
+    const registrations = await listRegistrations();
+    const visible = registrations.filter((registration) =>
+      canViewRegistration(registration, actor),
+    );
+    const enriched = await Promise.all(
+      visible.map(async (registration) => ({
+        ...registration,
+        program_title: (await getProgramById(registration.program_id))?.title ?? "Programme",
+        can_mutate: canMutateRegistration(registration.status, profile.role),
+      })),
+    );
+    return NextResponse.json({ registrations: enriched });
+  } catch (err) {
+    if (err instanceof AuthError) {
+      return NextResponse.json({ error: err.message }, { status: err.status });
+    }
+    const message = err instanceof Error ? err.message : "Invalid request";
+    return NextResponse.json({ error: message }, { status: 400 });
+  }
+}
 
 export async function POST(req: NextRequest) {
   try {
@@ -20,56 +65,65 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Program not found" }, { status: 404 });
     }
 
-    // Free program — skip payment
-    if (program.price_inr === 0) {
-      const reg = await saveRegistration({
-        ...body,
-        amount_inr: 0,
-        status: "confirmed",
-        payment_status: "skipped",
-      });
-      return NextResponse.json({
-        registrationId: reg.id,
-        skipPayment: true,
-      });
+    const supabase = await createClient();
+    const {
+      data: { user },
+    } = supabase ? await supabase.auth.getUser() : { data: { user: null } };
+    if (user?.email && user.email.toLowerCase() !== body.email.trim().toLowerCase()) {
+      return NextResponse.json(
+        { error: "Signed-in registrants must use their account email" },
+        { status: 400 },
+      );
+    }
+    if (!user && (await applicantAccountExists(body.email))) {
+      return NextResponse.json(
+        {
+          error: "An IVAF account already uses this email. Sign in to continue.",
+          code: "ACCOUNT_EXISTS",
+        },
+        { status: 409 },
+      );
     }
 
+    const member = await findOrCreateApplicantMember({
+      full_name: body.full_name,
+      email: body.email,
+      username: body.username,
+      phone: body.phone,
+      user_id: user?.id,
+    });
+    let registrantUserId = user?.id;
+    let inviteSent = false;
+    if (!registrantUserId) {
+      registrantUserId = await inviteApplicantAccount({
+        memberId: member.id,
+        email: body.email,
+        fullName: body.full_name,
+        phone: body.phone,
+      });
+      inviteSent = true;
+    }
+
+    const requiresPayment = program.price_inr > 0;
+    const payment = createOfflinePaymentSubmission(requiresPayment, body.payment_slip_url);
     const reg = await saveRegistration({
-      ...body,
+      program_id: body.program_id,
+      full_name: body.full_name,
+      email: body.email,
+      phone: body.phone,
+      notes: body.notes,
+      user_id: registrantUserId,
+      member_id: member.id,
       amount_inr: program.price_inr,
-      status: "pending",
-      payment_status: "pending",
+      status: requiresPayment ? "pending" : "confirmed",
+      ...payment,
     });
-
-    const razorpay = getRazorpay();
-    if (!razorpay || !isRazorpayConfigured()) {
-      return NextResponse.json({
-        registrationId: reg.id,
-        demoCheckout: true,
-        orderId: `demo_order_${reg.id}`,
-        amount: program.price_inr * 100,
-        keyId: "demo",
-      });
-    }
-
-    const order = await razorpay.orders.create({
-      amount: program.price_inr * 100,
-      currency: "INR",
-      receipt: reg.id.slice(0, 40),
-      notes: {
-        registrationId: reg.id,
-        programId: program.id,
-      },
-    });
-
-    const { updateRegistration } = await import("@/lib/store");
-    await updateRegistration(reg.id, { razorpay_order_id: order.id });
 
     return NextResponse.json({
       registrationId: reg.id,
-      orderId: order.id,
-      amount: order.amount,
-      keyId: process.env.RAZORPAY_KEY_ID,
+      awaitingVerification: requiresPayment,
+      inviteSent,
+      uploadPath: `members/${member.username}/`,
     });
   } catch (err) {
     const message = err instanceof Error ? err.message : "Invalid request";

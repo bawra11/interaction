@@ -35,7 +35,7 @@ fi
 
 # Ensure Tailwind entry CSS is present
 if [[ ! -f src/app/globals.css ]]; then
-  echo "error: src/app/globals.css missing — wrong branch or incomplete checkout."
+  echo "error: src/app/globals.css missing - wrong branch or incomplete checkout."
   exit 1
 fi
 

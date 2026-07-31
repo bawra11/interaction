@@ -12,7 +12,7 @@ function ProgramRow({ program, index }: { program: Program; index: number }) {
 
   return (
     <article
-      className="group border border-zinc-900 bg-zinc-950/40 p-8 rounded-2xl hover:border-zinc-700 transition-colors"
+      className="group relative border border-zinc-900 bg-zinc-950/40 p-8 rounded-2xl hover:border-zinc-700 transition-colors"
     >
       <div
         className={`flex flex-col gap-8 items-center ${
@@ -31,31 +31,23 @@ function ProgramRow({ program, index }: { program: Program; index: number }) {
             {program.location}
             {program.price_inr === 0 ? " · Free" : ` · ₹${program.price_inr.toLocaleString("en-IN")}`}
           </p>
-          <div className="flex flex-wrap gap-3">
-            <button
-              type="button"
-              onClick={() => openProgramDetail(program)}
-              className="inline-flex items-center px-8 py-3 text-sm font-bold tracking-widest uppercase rounded-md border border-zinc-800 bg-zinc-900 text-zinc-300 hover:bg-zinc-800 hover:text-white"
-            >
-              {program.price_inr === 0 ? "Register free" : "Register"}{" "}
-              <ArrowRight className="ml-2 w-4 h-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() => openProgramDetail(program)}
-              className="inline-flex items-center px-6 py-3 text-xs font-bold tracking-widest uppercase rounded-md border border-zinc-800 text-zinc-500 hover:text-white hover:border-zinc-600"
-            >
-              Details
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => openProgramDetail(program)}
+            className="tap-area inline-flex items-center px-8 py-3 text-sm font-bold tracking-widest uppercase rounded-md border border-zinc-800 bg-zinc-900 text-zinc-300 group-hover:bg-zinc-800 group-hover:text-white"
+          >
+            {program.price_inr === 0 ? "Register free" : "Register"}{" "}
+            <ArrowRight className="ml-2 w-4 h-4" />
+          </button>
         </div>
-        <button
-          type="button"
-          onClick={() => openProgramDetail(program)}
-          className="w-full md:w-1/3 rounded-xl overflow-hidden bg-zinc-900 flex items-center justify-center grayscale group-hover:grayscale-0 transition-all duration-500 text-left"
-        >
-          <Photo src={program.image_url} alt={program.title} natural className="w-full max-h-72" />
-        </button>
+        <div className="relative w-full md:w-1/3 h-64 md:h-72 rounded-xl overflow-hidden bg-zinc-900 grayscale group-hover:grayscale-0 transition-all duration-500">
+          <Photo
+            src={program.image_url}
+            alt={program.title}
+            fit="cover"
+            className="absolute inset-0 h-full w-full"
+          />
+        </div>
       </div>
     </article>
   );

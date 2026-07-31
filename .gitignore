@@ -8,6 +8,7 @@ node_modules
 .next
 out
 dist
+tsconfig.tsbuildinfo
 
 # local demo store
 .data
@@ -24,3 +25,7 @@ next-env.d.ts
 
 # local HTTPS certs
 certificates/
+
+# graphify generated cache / dated snapshots
+graphify-out/cache/
+graphify-out/20*/
