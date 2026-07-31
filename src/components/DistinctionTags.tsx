@@ -284,7 +284,7 @@ export function DistinctionTagsInput({
           className="rounded-md border border-zinc-800 bg-zinc-950 overflow-hidden"
         >
           {matches.map((s) => (
-            <li key={s} role="option">
+            <li key={s} role="option" aria-selected={false}>
               <button
                 type="button"
                 onMouseDown={(e) => {

@@ -71,7 +71,13 @@ export async function PATCH(req: NextRequest) {
       return NextResponse.json({ error: "No changes supplied" }, { status: 400 });
     }
 
-    const updates: Record<string, string | null> = {
+    const updates: {
+      updated_at: string;
+      full_name?: string;
+      bio?: string;
+      location?: string | null;
+      avatar_url?: string | null;
+    } = {
       updated_at: new Date().toISOString(),
     };
     if (body.full_name !== undefined) updates.full_name = body.full_name;

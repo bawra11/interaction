@@ -55,7 +55,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         .select("id")
         .eq("user_id", userId)
         .maybeSingle();
-      if (!cancelled) setHasLinkedMember(Boolean(data?.id));
+      const row = data as { id: string } | null;
+      if (!cancelled) setHasLinkedMember(Boolean(row?.id));
     };
 
     const loadProfile = async (userId: string) => {
@@ -103,7 +104,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       .select("id")
       .eq("user_id", user.id)
       .maybeSingle();
-    setHasLinkedMember(Boolean(data?.id));
+    const row = data as { id: string } | null;
+    setHasLinkedMember(Boolean(row?.id));
   }, [configured, user]);
 
   const signIn = useCallback(

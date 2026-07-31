@@ -48,12 +48,14 @@ export async function PUT(req: NextRequest) {
       return NextResponse.json({ error: "Invalid photo section" }, { status: 400 });
     }
 
-    const { data: existing, error: existingError } = await supabase
+    const { data: existingRaw, error: existingError } = await supabase
       .from("gallery_items")
       .select("id, image_url, member_id")
       .eq("id", body.id)
       .maybeSingle();
     if (existingError) throw new Error(existingError.message);
+
+    const existing = existingRaw as { id: string; image_url: string; member_id: string | null } | null;
 
     let imageUrl = body.image_url;
     if (existing) {

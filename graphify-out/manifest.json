@@ -185,8 +185,8 @@
     "semantic_hash": ""
   },
   "src/components/AuthProvider.tsx": {
-    "mtime": 1785531799.3949294,
-    "ast_hash": "0c34855b85119cbd24016cbf2d332bb2",
+    "mtime": 1785534944.5833278,
+    "ast_hash": "2e1573a1e4b35bd187a01a5d7abf85cc",
     "semantic_hash": ""
   },
   "src/components/FAQList.tsx": {
@@ -370,8 +370,8 @@
     "semantic_hash": ""
   },
   "src/components/MemberDetail.tsx": {
-    "mtime": 1785533731.770848,
-    "ast_hash": "2b902a488adab222fc829bc7da80e57a",
+    "mtime": 1785534460.8871875,
+    "ast_hash": "a80571fff8a31872e4206de7d440a30c",
     "semantic_hash": ""
   },
   "src/components/MembersGrid.tsx": {
@@ -405,8 +405,8 @@
     "semantic_hash": ""
   },
   "src/components/ContentModalsProvider.tsx": {
-    "mtime": 1785530784.8229513,
-    "ast_hash": "05f3749aceac4381c65887e63668cd40",
+    "mtime": 1785534944.988862,
+    "ast_hash": "6b8d2704733638abd27caa99499f0009",
     "semantic_hash": ""
   },
   "src/components/forms/ContentEntityForms.tsx": {
@@ -420,8 +420,8 @@
     "semantic_hash": ""
   },
   "src/lib/content-store.ts": {
-    "mtime": 1785533645.3796651,
-    "ast_hash": "c593760da85899005b25da827a250d14",
+    "mtime": 1785534877.955186,
+    "ast_hash": "96df44c8c8d1cf3900ce749c40254d1a",
     "semantic_hash": ""
   },
   "src/components/SortableContentBoard.tsx": {
@@ -440,8 +440,8 @@
     "semantic_hash": ""
   },
   "src/components/DistinctionTags.tsx": {
-    "mtime": 1785533272.833785,
-    "ast_hash": "d57c8bbbde14721a19c8031cf5387998",
+    "mtime": 1785534878.2291913,
+    "ast_hash": "739b170cb51b128fc12fea95cb91dcdd",
     "semantic_hash": ""
   },
   "src/app/sessions/[slug]/page.tsx": {
@@ -749,11 +749,6 @@
     "ast_hash": "2a6f07f6702c354b08a71b1a6d3ea8ca",
     "semantic_hash": ""
   },
-  "scripts/fixtures/selenium-registration-failure.png": {
-    "mtime": 1785508126.616597,
-    "ast_hash": "2b680f6665f2ec57ca5630e09167c655",
-    "semantic_hash": ""
-  },
   "src/app/dashboard/bills/page.tsx": {
     "mtime": 1785508959.1366813,
     "ast_hash": "253125bc6265391ce02e62e872b18843",
@@ -804,11 +799,6 @@
     "ast_hash": "b2cb88decaf497ea489d696679b941c3",
     "semantic_hash": ""
   },
-  "scripts/fixtures/selenium-distinction-failure.png": {
-    "mtime": 1785518427.5981505,
-    "ast_hash": "64e6ef4ddeeaef2ebb4d2205bc94299a",
-    "semantic_hash": ""
-  },
   "TECHNICAL.md": {
     "mtime": 1785534059.059661,
     "ast_hash": "a09943603dd06a881c5f7e0bf45920cc",
@@ -835,18 +825,18 @@
     "semantic_hash": ""
   },
   "src/app/api/auth/resolve-login/route.ts": {
-    "mtime": 1785527979.0051322,
-    "ast_hash": "198211b495cbc120c717d075c38ddda2",
+    "mtime": 1785534873.0967104,
+    "ast_hash": "484fe121d7b87e9a283dbeff9a176bbf",
     "semantic_hash": ""
   },
   "src/app/api/members/me/photos/route.ts": {
-    "mtime": 1785531504.2516487,
-    "ast_hash": "80ecab8dbf8df192a102e6b0c6070fe8",
+    "mtime": 1785534939.505144,
+    "ast_hash": "78816f44ca65641169d7efb2bab705d7",
     "semantic_hash": ""
   },
   "src/app/api/members/me/route.ts": {
-    "mtime": 1785532001.9924076,
-    "ast_hash": "287c308da584f5541128a2f23b04d7eb",
+    "mtime": 1785534940.9230318,
+    "ast_hash": "9b1bf3e00b182224a601074f0cbe77d0",
     "semantic_hash": ""
   },
   "supabase/migrations/20260801053000_gallery_delete_admin_only.sql": {

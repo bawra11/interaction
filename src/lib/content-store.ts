@@ -26,8 +26,6 @@ import {
   resolveCanonicalDistinctionId,
   sanitizePlacementsForSection,
   withSyncedPublished,
-  CANONICAL_DISTINCTION_LABELS,
-  distinctionTypeToTag,
 } from "@/lib/types";
 import { resolveDb, type DbOpts, type Sb } from "@/lib/supabase/db";
 import type { Database, Json } from "@/lib/supabase/database.types";

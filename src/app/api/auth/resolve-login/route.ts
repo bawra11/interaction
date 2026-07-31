@@ -3,7 +3,7 @@ import { isValidMemberUsername, normalizeMemberUsername } from "@/lib/types";
 import { createServiceClient, isServiceRoleConfigured } from "@/lib/supabase/admin";
 
 /** Loose email check — if it fails, treat the identifier as a member username. */
-export function looksLikeEmail(value: string): boolean {
+function looksLikeEmail(value: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
 }
 

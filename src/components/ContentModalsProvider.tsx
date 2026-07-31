@@ -104,8 +104,6 @@ function blankGallery(partial?: Partial<GalleryItem>): GalleryItem {
     author: "",
     image_url: "",
     type: "wide",
-    placements: synced.placements,
-    published: synced.published,
     sort_order: 1,
     caption: "",
     votes: [],
