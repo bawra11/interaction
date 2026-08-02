@@ -40,11 +40,8 @@
   "38": "PAGE_COPY",
   "39": "Navbar.tsx",
   "40": "admin/programs/page.tsx",
-  "41": "Navbar.tsx",
-  "42": "PAGE_COPY",
   "43": "useFormModals",
   "44": "package.json",
-  "45": "app/layout.tsx",
   "46": "verify-offline-payment.mjs",
   "47": "typescript",
   "48": "useFormModals",
@@ -55,6 +52,5 @@
   "54": "GalleryLightbox.tsx",
   "56": "@types/node",
   "58": "DistinctionTags.tsx",
-  "62": "PhotoPlacementsControl.tsx",
-  "63": "DistinctionsCatalog.tsx"
+  "62": "PhotoPlacementsControl.tsx"
 }

@@ -13,8 +13,8 @@ export const USER_ROLE_RANK: Record<UserRole, number> = {
 export const USER_ROLES: UserRole[] = ["member", "distinguished", "admin"];
 
 export const USER_ROLE_LABELS: Record<UserRole, string> = {
-  member: "Member",
-  distinguished: "Distinguished",
+  member: "Traveler",
+  distinguished: "Traveler",
   admin: "Admin",
 };
 
@@ -119,8 +119,8 @@ export const PHOTO_PLACEMENTS: PhotoPlacement[] = [
 
 export const PHOTO_PLACEMENT_LABELS: Record<PhotoPlacement, string> = {
   profile: "Profile",
-  gallery: "Gallery",
-  behind_the_scenes: "Behind the Scenes",
+  gallery: "Journal",
+  behind_the_scenes: "Moments",
   hero: "Hero",
 };
 
@@ -415,7 +415,7 @@ export const REGISTRATION_STATUS_LABELS: Record<RegistrationStatus, string> = {
 /** Learn: course | session · Events: camp (tours/walks) | event (+ category) */
 export type ProgramKind = "course" | "session" | "event" | "camp";
 /** Only for kind === "event" - tours/walks use kind "camp". */
-export type EventCategory = "exhibition" | "other";
+export type EventCategory = "exhibition" | "other" | "coastal";
 
 export interface Program {
   id: string;
@@ -437,7 +437,7 @@ export interface Program {
 }
 
 export const PROGRAM_KINDS: ProgramKind[] = ["course", "session", "event", "camp"];
-export const EVENT_CATEGORIES: EventCategory[] = ["exhibition", "other"];
+export const EVENT_CATEGORIES: EventCategory[] = ["exhibition", "other", "coastal"];
 
 export interface Registration extends OfflinePaymentDetails {
   id: string;
@@ -592,14 +592,13 @@ export type ContentCollection =
   | "members"
   | "gallery"
   | "programs"
-  | "distinctionTypes"
   | "faqs"
   | "about"
   | "site";
 
 export const MEMBER_KIND_LABELS: Record<CommunityMemberKind, string> = {
-  distinguished: "Distinguished",
-  member: "Members",
+  distinguished: "Traveler",
+  member: "Travelers",
 };
 
 /** Display order: distinguished first, then members */

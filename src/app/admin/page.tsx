@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 
-/** Admin home lands on applications - no separate overview surface. */
+/** Admin home lands on registrations — distinctions Applications removed. */
 export default function AdminHomePage() {
-  redirect("/admin/applications");
+  redirect("/admin/registrations");
 }

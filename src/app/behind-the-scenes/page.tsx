@@ -18,7 +18,7 @@ export default async function BehindTheScenesPage() {
         title={behindTheScenes.title}
         description={behindTheScenes.description}
       />
-      <section className="py-16 bg-black">
+      <section className="py-16 bg-page">
         <div className="container mx-auto px-6">
           <GalleryGrid items={items} />
         </div>

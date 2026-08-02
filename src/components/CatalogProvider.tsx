@@ -93,18 +93,18 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
   return (
     <CatalogContext.Provider value={value}>
       {status === "loading" && !catalog ? (
-        <div className="fixed inset-0 z-[100] flex flex-col items-center justify-center gap-4 bg-black text-white">
-          <div className="h-10 w-10 animate-spin rounded-full border-2 border-zinc-700 border-t-white" />
+        <div className="fixed inset-0 z-[100] flex flex-col items-center justify-center gap-4 bg-atmosphere text-white">
+          <div className="h-10 w-10 animate-spin rounded-full border-2 border-[color-mix(in_srgb,var(--brand-green)_40%,transparent)] border-t-white" />
           <p className="text-xs uppercase tracking-widest text-zinc-400">Loading catalog…</p>
         </div>
       ) : null}
       {status === "error" && !catalog ? (
-        <div className="fixed inset-0 z-[100] flex flex-col items-center justify-center gap-4 bg-black px-6 text-center text-white">
+        <div className="fixed inset-0 z-[100] flex flex-col items-center justify-center gap-4 bg-atmosphere px-6 text-center text-white">
           <p className="text-sm text-zinc-300">{error}</p>
           <button
             type="button"
             onClick={() => void refresh(true)}
-            className="rounded-md bg-white px-4 py-2 text-xs uppercase tracking-widest text-black"
+            className="btn-brand rounded-md px-4 py-2 text-xs uppercase tracking-widest"
           >
             Retry
           </button>

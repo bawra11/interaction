@@ -27,15 +27,15 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
   if (loading || !user || !profile || (profile.role === "admin" && !hasLinkedMember)) {
     return (
-      <div className="min-h-screen bg-black flex items-center justify-center text-zinc-500">
+      <div className="min-h-screen bg-page flex items-center justify-center text-zinc-500">
         Checking access…
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-black">
-      <div className="sticky top-0 z-40 border-b border-zinc-900 bg-black">
+    <div className="min-h-screen bg-page">
+      <div className="sticky top-0 z-40 border-b border-theme bg-[color-mix(in_srgb,var(--panel)_92%,transparent)] backdrop-blur-md">
         <div className="container mx-auto px-6 py-4 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           <div>
             <p className="text-xs uppercase tracking-widest text-zinc-500">My Profile</p>

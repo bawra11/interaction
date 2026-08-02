@@ -4,7 +4,6 @@ import type {
   AboutAccordionItem,
   CommunityMember,
   ContentCollection,
-  DistinctionType,
   FaqItem,
   GalleryItem,
   MemberTestimonial,
@@ -68,24 +67,6 @@ function mapMember(
     distinction_type_ids: distinctionTypeIds,
     external_distinctions: externalDistinctions,
     testimonials,
-  };
-}
-
-function mapDistinction(row: Database["public"]["Tables"]["distinction_types"]["Row"]): DistinctionType {
-  return {
-    id: row.id,
-    name: row.name,
-    slug: row.slug,
-    description: row.description,
-    fee_usd: Number(row.fee_usd),
-    reapply_fee_usd: Number(row.reapply_fee_usd ?? 0),
-    format: row.format,
-    certificate_url: row.certificate_url,
-    badge_url: row.badge_url,
-    criteria: asStringArray(row.criteria),
-    rewards: asStringArray(row.rewards),
-    active: row.active,
-    sort_order: row.sort_order,
   };
 }
 
@@ -210,40 +191,13 @@ async function loadMemberChildren(client: Sb, memberIds: string[]) {
     return { distinctionsByMember, distinctionIdsByMember, externalByMember, testimonialsByMember };
   }
 
-  const [{ data: distinctionRows, error: distinctionError }, { data: testimonialRows, error: testimonialError }] =
-    await Promise.all([
-      client
-        .from("member_distinctions")
-        .select("*")
-        .in("member_id", memberIds)
-        .order("sort_order"),
-      client
-        .from("member_testimonials")
-        .select("*")
-        .in("member_id", memberIds)
-        .order("sort_order"),
-    ]);
-  if (distinctionError) throw new Error(distinctionError.message);
+  const { data: testimonialRows, error: testimonialError } = await client
+    .from("member_testimonials")
+    .select("*")
+    .in("member_id", memberIds)
+    .order("sort_order");
   if (testimonialError) throw new Error(testimonialError.message);
 
-  for (const row of distinctionRows ?? []) {
-    // Hidden awards stay in the mapping (kind/role) but are omitted from public badges.
-    const showBadge = row.visible !== false;
-    if (row.distinction_type_id) {
-      const ids = distinctionIdsByMember.get(row.member_id) ?? [];
-      ids.push(row.distinction_type_id);
-      distinctionIdsByMember.set(row.member_id, ids);
-    } else if (showBadge) {
-      const external = externalByMember.get(row.member_id) ?? [];
-      external.push(row.label);
-      externalByMember.set(row.member_id, external);
-    }
-    if (showBadge) {
-      const labels = distinctionsByMember.get(row.member_id) ?? [];
-      labels.push(row.label);
-      distinctionsByMember.set(row.member_id, labels);
-    }
-  }
   for (const row of testimonialRows ?? []) {
     const list = testimonialsByMember.get(row.member_id) ?? [];
     list.push({
@@ -258,26 +212,7 @@ async function loadMemberChildren(client: Sb, memberIds: string[]) {
 }
 
 async function replaceMemberChildren(client: Sb, member: CommunityMember) {
-  const typeIds = Array.from(
-    new Set(
-      (member.distinction_type_ids?.length
-        ? member.distinction_type_ids
-        : (member.distinctions ?? []).map((label) => resolveCanonicalDistinctionId(label) ?? "")
-      ).filter(Boolean),
-    ),
-  );
-  const externalLabels =
-    member.external_distinctions?.length
-      ? member.external_distinctions
-      : (member.distinctions ?? []).filter((label) => !resolveCanonicalDistinctionId(label));
-
-  // Dynamic import avoids a circular dependency with member-provisioning.
-  const { replaceMemberAwards, replaceMemberExternalDistinctions } = await import(
-    "@/lib/member-provisioning"
-  );
-  await replaceMemberAwards(member.id, typeIds);
-  await replaceMemberExternalDistinctions(member.id, externalLabels);
-
+  // Distinctions removed — skip award / external-distinction sync.
   const { error: clearTestimonials } = await client
     .from("member_testimonials")
     .delete()
@@ -373,12 +308,9 @@ export async function listContentPrograms(opts?: ContentDbOpts) {
   return (data ?? []).map(mapProgram).sort(bySortOrder);
 }
 
-export async function listContentDistinctionTypes(opts?: ContentDbOpts) {
-  noStore();
-  const client = await db(opts);
-  const { data, error } = await client.from("distinction_types").select("*").order("sort_order");
-  if (error) throw new Error(error.message);
-  return (data ?? []).map(mapDistinction).sort(bySortOrder);
+/** Distinctions removed — kept as empty stub for legacy call sites. */
+export async function listContentDistinctionTypes(_opts?: ContentDbOpts) {
+  return [];
 }
 
 export async function listContentFaqs(opts?: ContentDbOpts) {
@@ -498,13 +430,11 @@ export async function getProgramBySlug(kind: Program["kind"], slug: string) {
 }
 
 export async function getActiveDistinctionTypes() {
-  const types = await listContentDistinctionTypes();
-  return types.filter((t) => t.active);
+  return [];
 }
 
-export async function getDistinctionTypeById(id: string) {
-  const types = await listContentDistinctionTypes();
-  return types.find((t) => t.id === id) ?? null;
+export async function getDistinctionTypeById(_id: string) {
+  return null;
 }
 
 export async function getHeroPhotoPool(opts?: ContentDbOpts) {
@@ -572,7 +502,6 @@ export async function listContent(collection: ContentCollection) {
   if (collection === "members") return listContentMembers();
   if (collection === "gallery") return listContentGallery();
   if (collection === "programs") return listContentPrograms();
-  if (collection === "distinctionTypes") return listContentDistinctionTypes();
   if (collection === "faqs") return listContentFaqs();
   return listContentAbout();
 }
@@ -581,7 +510,6 @@ type ItemMap = {
   members: CommunityMember;
   gallery: GalleryItem;
   programs: Program;
-  distinctionTypes: DistinctionType;
   faqs: FaqItem;
   about: AboutAccordionItem;
 };
@@ -643,24 +571,6 @@ function programRow(p: Program) {
     features: normalized.features as unknown as Json,
     active: normalized.active,
     sort_order: normalized.sort_order,
-  };
-}
-
-function distinctionRow(d: DistinctionType) {
-  return {
-    id: d.id,
-    name: d.name,
-    slug: d.slug,
-    description: d.description,
-    fee_usd: d.fee_usd,
-    reapply_fee_usd: d.reapply_fee_usd ?? 0,
-    format: d.format ?? "",
-    certificate_url: d.certificate_url ?? "",
-    badge_url: d.badge_url ?? "",
-    criteria: (d.criteria ?? []) as unknown as Json,
-    rewards: (d.rewards ?? []) as unknown as Json,
-    active: d.active ?? true,
-    sort_order: d.sort_order ?? 0,
   };
 }
 
@@ -729,13 +639,6 @@ export async function upsertContentItem<K extends Exclude<ContentCollection, "si
     return program as ItemMap[K];
   }
 
-  if (collection === "distinctionTypes") {
-    const dtype = item as DistinctionType;
-    const { error } = await client.from("distinction_types").upsert(distinctionRow(dtype));
-    if (error) throw new Error(error.message);
-    return dtype as ItemMap[K];
-  }
-
   if (collection === "faqs") {
     const faq = item as FaqItem;
     const { error } = await client.from("faqs").upsert({
@@ -771,7 +674,6 @@ const TABLE_BY_COLLECTION = {
   members: "community_members",
   gallery: "gallery_items",
   programs: "programs",
-  distinctionTypes: "distinction_types",
   faqs: "faqs",
   about: "about_items",
 } as const;

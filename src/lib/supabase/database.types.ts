@@ -221,7 +221,7 @@ export type Database = {
         Row: {
           id: string;
           kind: "event" | "course" | "camp" | "session";
-          event_category: "exhibition" | "other" | null;
+          event_category: "exhibition" | "other" | "coastal" | null;
           title: string;
           slug: string;
           description: string;
@@ -239,7 +239,7 @@ export type Database = {
         Insert: {
           id: string;
           kind: "event" | "course" | "camp" | "session";
-          event_category?: "exhibition" | "other" | null;
+          event_category?: "exhibition" | "other" | "coastal" | null;
           title: string;
           slug: string;
           description?: string;
@@ -433,7 +433,7 @@ export type Database = {
       application_status: "draft" | "applied" | "processed" | "certified" | "rejected";
       registration_status: "pending" | "confirmed" | "cancelled";
       program_kind: "event" | "course" | "camp" | "session";
-      event_category: "exhibition" | "other";
+      event_category: "exhibition" | "other" | "coastal";
       gallery_section: "members" | "behind_the_scenes" | "portfolio" | "hero";
       member_kind: "distinguished" | "member";
       photo_vote_value: "up" | "down";

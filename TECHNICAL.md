@@ -1,7 +1,9 @@
-# IVAF technical reference
+# Goonj Gufa technical reference
 
 **Read this file for backend, Supabase, ACL, Storage, and API architecture.**  
 Product IA, flows, and naming live in [`PRODUCT.md`](./PRODUCT.md). Local setup lives in [`README.md`](./README.md).
+
+White-label of the former IVAF codebase. Distinctions are removed from product surfaces; trip `event_category` includes `coastal`. Production uses a **separate** Supabase project (local setup first).
 
 Last updated: 2026-08-01
 
@@ -78,19 +80,18 @@ Use `{ service: true }` / `requireServiceDb()` **only** for:
 
 | Flow | Where |
 |------|--------|
-| Guest distinction apply (open-app check + insert) | `/api/distinctions/apply` |
-| Guest / provisioned program registration insert | `/api/registrations` POST |
+| Guest / provisioned trip registration insert | `/api/registrations` POST |
 | Member provisioning, invite, email lookup | `src/lib/member-provisioning.ts` |
 | Self-serve username claim (create inactive `community_members`) | `PUT /api/members/me/username` → `claimOrUpdateOwnMemberUsername` |
 | Owner directory cover update | `PATCH /api/members/me` (`avatar_url`) after validating URL is one of the owner’s gallery photos |
-| Certify / award distinction | `certifyDistinctionApplication` |
 | Hard-delete member (+ Storage / auth user) | `deleteCommunityMember` |
-| Admin draft application create (null `user_id`) | `/api/admin/applications` POST |
 | Guest payment-slip signed upload URL | `/api/payments/slip` (`mode: "signed"`) |
-| Success-page confirmation reads (guest may lack session) | `/distinctions/success`, `/registration/success` |
+| Success-page confirmation reads (guest may lack session) | `/registration/success` |
 | Admin uploading media into another member’s folder | `/api/media` complete when `user_id !== admin` |
 | Username → email for password login / reset | `/api/auth/resolve-login` |
 | Seed / scripts | `npm run seed:supabase`, etc. |
+
+**Removed (Goonj Gufa):** guest distinction apply, certify/award, admin applications CMS, `/api/distinctions/*`, distinction badge assets.
 
 Owner PATCH (reapply, draft edits), votes, username, catalog, and own media metadata use **session** (or anon for public reads) so RLS is real.
 
@@ -154,14 +155,13 @@ Upload pattern: browser → Storage (no Next.js file proxy). `/api/media` prepar
 | `POST /api/auth/resolve-login` | **anon** + **service** lookup | Maps email-or-username → auth email for password sign-in / reset |
 | `POST /api/media` | Session; service only for admin→other member | prepare + complete |
 | `POST /api/payments/slip` | Auth **or** guest intent + rate limit | Signed URL only for guests |
-| `POST /api/distinctions/apply` | Optional session; **service** for insert / open check | Invite + provision |
 | `GET/POST/PATCH /api/registrations` | GET/PATCH session ACL; POST **service** insert | Guest register + admin cancel |
-| `GET/POST/PATCH /api/admin/applications` | Admin/member ACL; service for draft create / certify path | Owner PATCH uses session |
-| `PATCH /api/admin/offline-payments` | Admin session | Verify slip → paid / status advance |
-| `GET/PATCH/DELETE /api/admin/members` | Admin; service for provision/delete | PATCH: role, username, active, email invite, cover, award visibility, **external_distinctions**, **testimonial_visibility** |
+| `PATCH /api/admin/offline-payments` | Admin session | Verify trip registration slip → paid |
+| `GET/PATCH/DELETE /api/admin/members` | Admin; service for provision/delete | PATCH: role, username, active, email invite, cover, **testimonial_visibility** |
 | `GET/POST/PATCH /api/members/testimonials` | Session linked member; service | GET own quote for a portfolio; POST one quote per author→portfolio (upsert); PATCH show/hide by owner/admin |
-| `GET/PUT/POST/DELETE /api/admin/content` | Admin session | CMS via content-store |
-| `GET /api/distinctions/types` | Public / session | Distinction catalog types |
+| `GET/PUT/POST/DELETE /api/admin/content` | Admin session | CMS via content-store (trips, FAQs, about, site — no distinction types) |
+
+**Removed:** `POST /api/distinctions/apply`, `GET /api/distinctions/types`, `GET/POST/PATCH /api/admin/applications`.
 
 Submission ACL helpers: [`src/lib/submission-acl.ts`](src/lib/submission-acl.ts)  
 Offline payment helpers: [`src/lib/offline-payment-service.ts`](src/lib/offline-payment-service.ts)
@@ -172,9 +172,9 @@ Offline payment helpers: [`src/lib/offline-payment-service.ts`](src/lib/offline-
 
 | Module | Responsibility |
 |--------|----------------|
-| `src/lib/store.ts` | `distinction_applications`, `registrations`, application images |
-| `src/lib/content-store.ts` | Members, gallery, programs, distinction types, FAQs, about, site, votes |
-| `src/lib/member-provisioning.ts` | Find/create applicant member, invite, award, certify, delete |
+| `src/lib/store.ts` | `registrations` (distinction application helpers removed / stubbed) |
+| `src/lib/content-store.ts` | Members, gallery, programs/trips, FAQs, about, site, votes |
+| `src/lib/member-provisioning.ts` | Find/create applicant member, invite, delete (award/certify stubbed no-ops) |
 | `src/lib/local-db.ts` | IndexedDB snapshot for public catalog |
 | `src/lib/types.ts` | Domain types, roles, status labels |
 | `src/lib/supabase/database.types.ts` | Generated / maintained DB types |

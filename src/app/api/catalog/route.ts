@@ -4,7 +4,6 @@ import {
   getPublishedMemberGallery,
   getBehindTheScenesGallery,
   listContentAbout,
-  listContentDistinctionTypes,
   listContentFaqs,
   listContentMembers,
   listContentPrograms,
@@ -16,30 +15,30 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   try {
     const publicDb = { anon: true } as const;
-    const [members, memberGallery, bts, programs, distinctionTypes, faqs, about, site] =
-      await Promise.all([
-        listContentMembers(publicDb),
-        getPublishedMemberGallery(publicDb),
-        getBehindTheScenesGallery(publicDb),
-        listContentPrograms(publicDb),
-        listContentDistinctionTypes(publicDb),
-        listContentFaqs(publicDb),
-        listContentAbout(publicDb),
-        getContentSite(publicDb),
-      ]);
+    const [members, memberGallery, bts, programs, faqs, about, site] = await Promise.all([
+      listContentMembers(publicDb),
+      getPublishedMemberGallery(publicDb),
+      getBehindTheScenesGallery(publicDb),
+      listContentPrograms(publicDb),
+      listContentFaqs(publicDb),
+      listContentAbout(publicDb),
+      getContentSite(publicDb),
+    ]);
 
     const activeMembers = members
       .filter((m) => m.active)
       .map((m) => ({
         ...m,
         testimonials: (m.testimonials ?? []).filter((t) => t.visible !== false),
+        distinctions: [],
+        distinction_type_ids: [],
+        external_distinctions: [],
       }));
     const gallery = [...memberGallery, ...bts];
     const payload = {
       members: activeMembers,
       gallery,
       programs,
-      distinctionTypes,
       faqs,
       about,
       site,
@@ -51,8 +50,10 @@ export async function GET() {
       fetchedAt: new Date().toISOString(),
       ...payload,
     });
-  } catch (err) {
-    const message = err instanceof Error ? err.message : "Failed to load catalog";
-    return NextResponse.json({ error: message }, { status: 500 });
+  } catch (error) {
+    return NextResponse.json(
+      { error: error instanceof Error ? error.message : "Catalog failed" },
+      { status: 500 },
+    );
   }
 }

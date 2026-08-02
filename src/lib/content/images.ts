@@ -1,11 +1,4 @@
-/** Gallery / programme / brand tokens — mostly Supabase Storage `gallery/legacy/`.
- * Distinction badge icons are static SVGs under `public/images/`.
- */
-
-import {
-  OTHER_DISTINCTIONS_ICON_URL,
-  canonicalDistinctionIconUrl,
-} from "@/lib/types";
+/** Gallery / programme / brand tokens — mostly Supabase Storage `gallery/legacy/`. */
 
 const SUPABASE_URL = (process.env.NEXT_PUBLIC_SUPABASE_URL || "").replace(/\/$/, "");
 const LEGACY_PREFIX = "gallery/legacy";
@@ -27,13 +20,8 @@ function legacyUrl(filename: string) {
 }
 
 export const IMAGES = {
-  logo: legacyUrl("ivaf_Logo.png"),
+  logo: "/brand/gg-logo.png",
   award: legacyUrl("award.png"),
-  badgeAivf: canonicalDistinctionIconUrl("dt-aivf"),
-  badgeFivf: canonicalDistinctionIconUrl("dt-fivf"),
-  badgeMivf: canonicalDistinctionIconUrl("dt-mivf"),
-  badgeHonIvaf: canonicalDistinctionIconUrl("dt-hon-ivaf"),
-  badgeOther: OTHER_DISTINCTIONS_ICON_URL,
 
   abLadakh: legacyUrl("AB_LD_15.jpg"),
   abLingshed: legacyUrl("AB_Lingshed_1.jpg"),

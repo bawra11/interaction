@@ -36,8 +36,7 @@ export function Navbar() {
     for (const link of NAV_LINKS) {
       router.prefetch(link.href);
     }
-    router.prefetch("/programs");
-    router.prefetch("/distinguished");
+    router.prefetch("/moments");
   }, [router]);
 
   if (isAppShell) return null;
@@ -45,7 +44,9 @@ export function Navbar() {
   return (
     <nav
       className={`fixed top-0 left-0 w-full z-50 transition-all duration-300 pointer-events-none ${
-        scrolled ? "py-3 bg-black/70 backdrop-blur-md border-b border-white/5" : "py-6"
+        scrolled
+          ? "py-3 bg-[color-mix(in_srgb,var(--background-deep)_72%,transparent)] backdrop-blur-md border-b border-theme"
+          : "py-6"
       }`}
     >
       <div className="container mx-auto px-6 flex justify-between items-center pointer-events-auto">
@@ -86,7 +87,7 @@ export function Navbar() {
               ) : null}
               {isAdminRole ? (
                 <Link
-                  href="/admin/applications"
+                  href="/admin/registrations"
                   className="bg-zinc-800 text-white px-4 py-2 rounded-lg text-xs font-bold hover:bg-zinc-700 border border-zinc-700"
                 >
                   Admin
@@ -116,7 +117,7 @@ export function Navbar() {
       </div>
 
       {open && (
-        <div className="lg:hidden absolute top-full left-0 w-full bg-black border-t border-zinc-800 p-6 flex flex-col space-y-4 shadow-2xl pointer-events-auto">
+        <div className="lg:hidden absolute top-full left-0 w-full bg-panel border-t border-theme p-6 flex flex-col space-y-4 shadow-2xl pointer-events-auto">
           {NAV_LINKS.map((link) => {
             const active = isNavActive(pathname, link.href);
             return (
@@ -148,7 +149,7 @@ export function Navbar() {
                 ) : null}
                 {isAdminRole ? (
                   <Link
-                    href="/admin/applications"
+                    href="/admin/registrations"
                     onClick={() => setOpen(false)}
                     className="text-sm font-bold uppercase tracking-widest text-white"
                   >

@@ -6,7 +6,6 @@ import { Pencil, Plus, Trash2 } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
 import { ContentModalsProvider, useContentModals } from "@/components/ContentModalsProvider";
 import { PendingButton } from "@/components/PendingButton";
-import { DistinctionBadgeIcon, DistinctionTagsInput } from "@/components/DistinctionTags";
 import { Photo } from "@/components/Photo";
 import {
   PhotoPlacementsControl,
@@ -379,7 +378,7 @@ function MembersAdminBody({ refreshKey }: { refreshKey: number }) {
       setError("Member profile not loaded yet");
       return;
     }
-    openMember(member, "edit", { awardsLocked: true });
+    openMember(member, "edit");
   }
 
   if (profile?.role !== "admin") return null;
@@ -390,7 +389,7 @@ function MembersAdminBody({ refreshKey }: { refreshKey: number }) {
         <h2 className="text-3xl font-bold uppercase">Members & roles</h2>
         <p className="text-zinc-500 mt-2">
           Source of truth for member profiles and member-owned photos. Hierarchy: member →
-          distinguished → admin. Distinguished is derived from awards. Admin is assigned explicitly.
+          distinguished → admin. Admin is assigned explicitly.
         </p>
       </div>
 
@@ -578,67 +577,7 @@ function MembersAdminBody({ refreshKey }: { refreshKey: number }) {
                   </div>
                 </div>
 
-                <div className="space-y-2">
-                  <p className="text-xs uppercase tracking-widest text-zinc-500">
-                    Awards · tap to show or hide · mapping from Applications
-                  </p>
-                  {(row.distinction_type_ids ?? []).length === 0 ? (
-                    <p className="text-sm text-zinc-600">
-                      No awarded applications yet. Award distinctions from Applications.
-                    </p>
-                  ) : (
-                    <div className="flex flex-wrap gap-2">
-                      {(row.distinction_type_ids ?? []).map((rawId) => {
-                        const awardId = rawId as CanonicalDistinctionId;
-                        const label =
-                          CANONICAL_DISTINCTION_LABELS[awardId] ??
-                          row.distinctions[
-                            (row.distinction_type_ids ?? []).indexOf(rawId)
-                          ] ??
-                          rawId;
-                        const visible = (row.visible_distinction_type_ids ?? []).includes(
-                          awardId,
-                        );
-                        return (
-                          <PendingButton
-                            key={awardId}
-                            type="button"
-                            pending={savingId === row.id}
-                            disabled={cardBusy}
-                            aria-pressed={visible}
-                            aria-label={label}
-                            title={
-                              visible
-                                ? `Hide ${label} on public UI`
-                                : `Show ${label} on public UI`
-                            }
-                            onClick={() => void toggleAwardVisibility(row, awardId)}
-                            className={`rounded-md border p-1 transition-colors ${
-                              visible
-                                ? "bg-zinc-100 border-white"
-                                : "border-zinc-800 opacity-40 hover:opacity-80 hover:border-zinc-500"
-                            }`}
-                          >
-                            <DistinctionBadgeIcon tagOrId={awardId} className="h-9 w-9" />
-                          </PendingButton>
-                        );
-                      })}
-                    </div>
-                  )}
-                  <div className="space-y-2 pt-1">
-                    <p className="text-[10px] uppercase tracking-widest text-zinc-500">
-                      External distinctions
-                    </p>
-                    <DistinctionTagsInput
-                      value={row.external_distinctions ?? []}
-                      suggestions={externalSuggestions}
-                      onChange={(tags) => void saveExternalDistinctions(row, tags)}
-                      disabled={cardBusy}
-                      placeholder="Add AFIAP, EFIAP, or other forum tags…"
-                      hint="Free-text only — not linked to IVAF awards or Applications. Shown at reduced opacity on public badges."
-                    />
-                  </div>
-                </div>
+                
 
                 {member ? (
                   <div className="space-y-2 border-t border-zinc-900 pt-4">

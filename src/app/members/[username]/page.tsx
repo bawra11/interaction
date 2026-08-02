@@ -31,7 +31,7 @@ export default async function MemberProfilePage({
   const memberNames = Object.fromEntries(allMembers.map((m) => [m.id, m.full_name]));
 
   return (
-    <div className="pt-28 bg-black">
+    <div className="pt-28 bg-page">
       <MemberDetail member={member} photos={photos} memberNames={memberNames} />
     </div>
   );

@@ -7,21 +7,27 @@ import { Photo } from "@/components/Photo";
 import { ProgramRegisterForm } from "@/components/forms/ProgramRegisterForm";
 
 function programListHref(program: Program) {
-  if (program.kind === "course") return "/programs#courses";
-  if (program.kind === "camp") return "/programs#tours";
+  if (program.kind === "course") return "/trips#peaks";
+  if (program.kind === "camp") return "/trips#highs";
   if (program.kind === "event" && program.event_category === "exhibition") {
-    return "/programs#exhibitions";
+    return "/trips#emerald";
   }
-  return "/programs#sessions";
+  if (program.kind === "event" && program.event_category === "coastal") {
+    return "/trips#coastal";
+  }
+  return "/trips#sky";
 }
 
 function programListLabel(program: Program) {
-  if (program.kind === "course") return "courses";
-  if (program.kind === "camp") return "Tours & Walk";
+  if (program.kind === "course") return "Peaks";
+  if (program.kind === "camp") return "Highs";
   if (program.kind === "event" && program.event_category === "exhibition") {
-    return "exhibitions";
+    return "Emerald";
   }
-  return "Services";
+  if (program.kind === "event" && program.event_category === "coastal") {
+    return "Coastal";
+  }
+  return "Sky";
 }
 
 export function ProgramDetailBody({
@@ -94,7 +100,7 @@ export function ProgramDetail({ program }: { program: Program }) {
   const backHref = programListHref(program);
 
   return (
-    <section className="pt-28 pb-20 bg-black min-h-screen">
+    <section className="pt-28 pb-20 bg-page min-h-screen">
       <div className="container mx-auto px-6">
         <Link
           href={backHref}

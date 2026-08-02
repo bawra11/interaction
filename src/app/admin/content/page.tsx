@@ -12,19 +12,16 @@ import {
 } from "@/components/SortableContentBoard";
 import type {
   AboutAccordionItem,
-  DistinctionType,
   FaqItem,
   Program,
   SiteInfo,
 } from "@/lib/types";
-import { DistinctionBadgeIcon } from "@/components/DistinctionTags";
 import { Photo } from "@/components/Photo";
 
-type Tab = "programs" | "distinctionTypes" | "faqs" | "about" | "site";
+type Tab = "programs" | "faqs" | "about" | "site";
 
 const TABS: { id: Tab; label: string }[] = [
-  { id: "programs", label: "Programs" },
-  { id: "distinctionTypes", label: "Distinctions" },
+  { id: "programs", label: "Trips" },
   { id: "faqs", label: "FAQs" },
   { id: "about", label: "About" },
   { id: "site", label: "Site" },
@@ -39,13 +36,12 @@ function ContentAdminBody({
   setTab: (tab: Tab) => void;
   refreshKey: number;
 }) {
-  const { openProgram, openDistinctionType, openFaq, openAbout, openSite } = useContentModals();
+  const { openProgram, openFaq, openAbout, openSite } = useContentModals();
   const [loading, setLoading] = useState(true);
   const [reordering, setReordering] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [view, setView] = useState<ContentViewMode>("list");
   const [programs, setPrograms] = useState<Program[]>([]);
-  const [distinctionTypes, setDistinctionTypes] = useState<DistinctionType[]>([]);
   const [faqs, setFaqs] = useState<FaqItem[]>([]);
   const [about, setAbout] = useState<AboutAccordionItem[]>([]);
   const [site, setSite] = useState<SiteInfo | null>(null);
@@ -60,9 +56,6 @@ function ContentAdminBody({
       switch (collection) {
         case "programs":
           setPrograms(json.data);
-          break;
-        case "distinctionTypes":
-          setDistinctionTypes(json.data);
           break;
         case "faqs":
           setFaqs(json.data);
@@ -105,9 +98,6 @@ function ContentAdminBody({
         case "programs":
           setPrograms(json.data);
           break;
-        case "distinctionTypes":
-          setDistinctionTypes(json.data);
-          break;
         case "faqs":
           setFaqs(json.data);
           break;
@@ -128,9 +118,6 @@ function ContentAdminBody({
       case "programs":
         openProgram(undefined, "edit");
         break;
-      case "distinctionTypes":
-        openDistinctionType(undefined, "edit");
-        break;
       case "faqs":
         openFaq(undefined, "edit");
         break;
@@ -149,8 +136,8 @@ function ContentAdminBody({
         <div>
           <h2 className="text-3xl font-bold uppercase">Content</h2>
           <p className="text-zinc-500 mt-2 max-w-2xl">
-            Programs, distinction types, FAQs, About, and site settings. Community members and their
-            photos are managed under Members; Behind the Scenes under Galleries.
+            Trips catalog, FAQs, About, and site settings. Travelers and their photos are managed
+            under Travelers; Moments Behind the Stories under Moments.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -233,60 +220,6 @@ function ContentAdminBody({
               </div>
               <p className="font-bold">{p.title}</p>
               <p className="text-[10px] uppercase tracking-widest text-zinc-500">{p.kind}</p>
-            </button>
-          )}
-        />
-      ) : null}
-
-      {!loading && tab === "distinctionTypes" ? (
-        <SortableContentBoard
-          items={distinctionTypes}
-          view={view}
-          reordering={reordering}
-          onEdit={(d) => openDistinctionType(d, "edit")}
-          onReorder={(ids) =>
-            persistReorder("distinctionTypes", ids, (orderedIds) => {
-              const map = new Map(distinctionTypes.map((d) => [d.id, d]));
-              setDistinctionTypes(
-                orderedIds
-                  .map((id, i) => {
-                    const d = map.get(id);
-                    return d ? { ...d, sort_order: i + 1 } : null;
-                  })
-                  .filter(Boolean) as DistinctionType[],
-              );
-            })
-          }
-          renderList={(d) => (
-            <button
-              type="button"
-              onClick={() => openDistinctionType(d, "view")}
-              className="w-full text-left"
-            >
-              <p className="font-bold">{d.name}</p>
-              <p className="text-xs uppercase tracking-widest text-zinc-500 mt-1">
-                ${d.fee_usd} USD
-                {d.reapply_fee_usd > 0 ? ` · reapply $${d.reapply_fee_usd}` : ""} ·{" "}
-                {d.active ? "Active" : "Inactive"}
-              </p>
-            </button>
-          )}
-          renderGrid={(d) => (
-            <button
-              type="button"
-              onClick={() => openDistinctionType(d, "view")}
-              className="w-full text-left space-y-2"
-            >
-              <div className="flex gap-2 items-center">
-                <div className="h-12 w-12 rounded bg-zinc-950 overflow-hidden flex items-center justify-center">
-                  <DistinctionBadgeIcon tagOrId={d.id} className="h-12 w-12" />
-                </div>
-                <div>
-                  <p className="font-bold">{d.name}</p>
-                  <p className="text-[10px] uppercase tracking-widest text-zinc-500">${d.fee_usd}</p>
-                </div>
-              </div>
-              {d.format ? <p className="text-sm text-zinc-500 line-clamp-2">{d.format}</p> : null}
             </button>
           )}
         />

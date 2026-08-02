@@ -13,7 +13,7 @@ export default async function ProgramsPage() {
 
   return (
     <>
-      <section className="pt-32 pb-12 bg-black border-b border-zinc-900 relative overflow-hidden">
+      <section className="pt-32 pb-12 bg-page border-b border-theme relative overflow-hidden">
         <div className="absolute top-0 right-0 w-[420px] h-[420px] pointer-events-none opacity-20 hidden md:block">
           <div className="absolute top-0 right-0 w-full h-full border-[32px] border-zinc-800 rounded-full translate-x-1/3 -translate-y-1/3" />
         </div>

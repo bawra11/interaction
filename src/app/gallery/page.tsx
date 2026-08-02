@@ -8,7 +8,7 @@ export default async function GalleryPage() {
   const items = (await getPublishedMemberGallery()).filter((item) => hasPlacement(item, "gallery"));
 
   return (
-    <section className="pt-32 pb-24 bg-black relative min-h-screen">
+    <section className="pt-32 pb-24 bg-page relative min-h-screen">
       <div className="container mx-auto px-6 mb-12">
         <span className="block text-xs font-bold tracking-[0.2em] text-zinc-500 mb-2 uppercase">
           {gallery.eyebrow}

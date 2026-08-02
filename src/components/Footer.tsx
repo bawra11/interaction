@@ -9,7 +9,7 @@ export function Footer({ site }: { site: SiteInfo }) {
   const { footer } = PAGE_COPY;
 
   return (
-    <footer id="contact" className="bg-black pt-24 pb-12 border-t border-zinc-900">
+    <footer id="contact" className="bg-panel pt-24 pb-12 border-t border-theme">
       <div className="container mx-auto px-6">
         <div className="flex flex-wrap lg:flex-nowrap gap-8 lg:gap-12 mb-20">
           <div className="w-[calc(50%-1rem)] lg:w-1/4 lg:shrink-0">

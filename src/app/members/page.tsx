@@ -18,7 +18,7 @@ export default async function MembersPage() {
         title={copy.title}
         description={copy.description}
       />
-      <section className="py-16 bg-black">
+      <section className="py-16 bg-page">
         <MembersGrid members={members} photosByMemberId={photosByMemberId} />
       </section>
     </>

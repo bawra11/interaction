@@ -16,7 +16,6 @@ const COLLECTIONS = [
   "members",
   "gallery",
   "programs",
-  "distinctionTypes",
   "faqs",
   "about",
   "site",
@@ -26,7 +25,6 @@ const REORDERABLE = [
   "members",
   "gallery",
   "programs",
-  "distinctionTypes",
   "faqs",
   "about",
 ] as const;
@@ -118,7 +116,6 @@ const deleteSchema = z.object({
     "members",
     "gallery",
     "programs",
-    "distinctionTypes",
     "faqs",
     "about",
   ] as const),

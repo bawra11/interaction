@@ -4,7 +4,6 @@ import { createContext, useCallback, useContext, useMemo, useState } from "react
 import type {
   AboutAccordionItem,
   CommunityMember,
-  DistinctionType,
   FaqItem,
   GalleryItem,
   Program,
@@ -14,7 +13,6 @@ import { DEFAULT_MEMBER_GALLERY_SECTION, defaultPlacementsForSection, withSynced
 import { Modal } from "@/components/Modal";
 import {
   AboutEntityForm,
-  DistinctionTypeEntityForm,
   FaqEntityForm,
   GalleryItemEntityForm,
   MemberEntityForm,
@@ -31,7 +29,6 @@ type ContentModalState =
       item: CommunityMember;
       mode: EntityFormMode;
       isNew: boolean;
-      awardsLocked: boolean;
       ownerAudience: boolean;
     }
   | {
@@ -43,7 +40,6 @@ type ContentModalState =
       ownerAudience: boolean;
     }
   | { type: "program"; item: Program; mode: EntityFormMode; isNew: boolean }
-  | { type: "distinctionType"; item: DistinctionType; mode: EntityFormMode; isNew: boolean }
   | { type: "faq"; item: FaqItem; mode: EntityFormMode; isNew: boolean }
   | { type: "about"; item: AboutAccordionItem; mode: EntityFormMode; isNew: boolean }
   | { type: "site"; item: SiteInfo; mode: EntityFormMode };
@@ -67,7 +63,6 @@ interface ContentModalsApi {
   ) => void;
   openBtsGalleryItem: (item?: GalleryItem, mode?: EntityFormMode) => void;
   openProgram: (item?: Program, mode?: EntityFormMode) => void;
-  openDistinctionType: (item?: DistinctionType, mode?: EntityFormMode) => void;
   openFaq: (item?: FaqItem, mode?: EntityFormMode) => void;
   openAbout: (item?: AboutAccordionItem, mode?: EntityFormMode) => void;
   openSite: (item: SiteInfo, mode?: EntityFormMode) => void;
@@ -84,7 +79,7 @@ function blankMember(): CommunityMember {
     full_name: "",
     bio: "",
     avatar_url: "",
-    location: "Kolkata",
+    location: "",
     active: true,
     sort_order: 999,
     distinctions: [],
@@ -122,27 +117,9 @@ function blankProgram(): Program {
     slug: "",
     description: "",
     image_url: "",
-    location: "Kolkata",
+    location: "",
     price_inr: 0,
     features: [],
-    active: true,
-    sort_order: 999,
-  };
-}
-
-function blankDistinction(): DistinctionType {
-  return {
-    id: `dt-${crypto.randomUUID().slice(0, 8)}`,
-    name: "",
-    slug: "",
-    description: "",
-    fee_usd: 0,
-    reapply_fee_usd: 0,
-    format: "",
-    certificate_url: "",
-    badge_url: "",
-    criteria: [],
-    rewards: [],
     active: true,
     sort_order: 999,
   };
@@ -183,7 +160,6 @@ export function ContentModalsProvider({
           item: item ?? blankMember(),
           mode: item ? mode : "edit",
           isNew: !item,
-          awardsLocked: opts?.awardsLocked ?? false,
           ownerAudience: opts?.ownerAudience ?? false,
         }),
       openGalleryItem: (item, mode = "view", opts) =>
@@ -218,7 +194,7 @@ export function ContentModalsProvider({
             item ??
             blankGallery({
               section: "behind_the_scenes",
-              author: "IVAF Team",
+              author: "Goonj Gufa",
               member_id: undefined,
               member_kind: undefined,
               votes: undefined,
@@ -234,13 +210,6 @@ export function ContentModalsProvider({
         setState({
           type: "program",
           item: item ?? blankProgram(),
-          mode: item ? mode : "edit",
-          isNew: !item,
-        }),
-      openDistinctionType: (item, mode = "view") =>
-        setState({
-          type: "distinctionType",
-          item: item ?? blankDistinction(),
           mode: item ? mode : "edit",
           isNew: !item,
         }),
@@ -267,35 +236,31 @@ export function ContentModalsProvider({
   const title =
     state.type === "member"
       ? state.isNew
-        ? "New member"
-        : state.item.full_name || "Member"
+        ? "New traveler"
+        : state.item.full_name || "Traveler"
       : state.type === "gallery"
         ? state.isNew
           ? state.scope === "bts"
-            ? "New BTS photo"
+            ? "New moments photo"
             : state.scope === "member"
-              ? "New member photo"
+              ? "New traveler photo"
               : "New gallery item"
           : state.item.title || "Gallery item"
         : state.type === "program"
           ? state.isNew
-            ? "New program"
-            : state.item.title || "Program"
-          : state.type === "distinctionType"
+            ? "New trip"
+            : state.item.title || "Trip"
+          : state.type === "faq"
             ? state.isNew
-              ? "New distinction type"
-              : state.item.name || "Distinction type"
-            : state.type === "faq"
+              ? "New FAQ"
+              : "FAQ"
+            : state.type === "about"
               ? state.isNew
-                ? "New FAQ"
-                : "FAQ"
-              : state.type === "about"
-                ? state.isNew
-                  ? "New about section"
-                  : state.item.title || "About section"
-                : state.type === "site"
-                  ? "Site settings"
-                  : "";
+                ? "New about section"
+                : state.item.title || "About section"
+              : state.type === "site"
+                ? "Site settings"
+                : "";
 
   return (
     <ContentModalsContext.Provider value={api}>
@@ -307,7 +272,7 @@ export function ContentModalsProvider({
         subtitle={
           state.type === "closed"
             ? undefined
-            : "View, edit, or delete. Member-owned photos inherit author from the linked member."
+            : "View, edit, or delete. Traveler photos inherit author from the linked profile."
         }
         wide
       >
@@ -317,7 +282,6 @@ export function ContentModalsProvider({
             item={state.item}
             mode={state.mode}
             isNew={state.isNew}
-            awardsLocked={state.awardsLocked}
             ownerAudience={state.ownerAudience}
             onSaved={handleSaved}
             onDeleted={handleDeleted}
@@ -337,16 +301,6 @@ export function ContentModalsProvider({
         ) : null}
         {state.type === "program" ? (
           <ProgramEntityForm
-            key={state.item.id}
-            item={state.item}
-            mode={state.mode}
-            isNew={state.isNew}
-            onSaved={handleSaved}
-            onDeleted={handleDeleted}
-          />
-        ) : null}
-        {state.type === "distinctionType" ? (
-          <DistinctionTypeEntityForm
             key={state.item.id}
             item={state.item}
             mode={state.mode}

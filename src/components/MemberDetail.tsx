@@ -6,16 +6,15 @@ import { ArrowLeft, MapPin } from "lucide-react";
 import type { CommunityMember, GalleryItem } from "@/lib/types";
 import { GalleryLightbox } from "@/components/GalleryLightbox";
 import { AddMemberTestimonial } from "@/components/AddMemberTestimonial";
-import { DistinctionTags } from "@/components/DistinctionTags";
 import { Photo } from "@/components/Photo";
 
 function BackLink({ className = "" }: { className?: string }) {
   return (
     <Link
-      href="/members"
+      href="/travelers"
       className={`inline-flex items-center gap-2 text-xs uppercase tracking-[0.7px] text-zinc-400 hover:text-white ${className}`}
     >
-      <ArrowLeft className="h-4 w-4" /> All members
+      <ArrowLeft className="h-4 w-4" /> All travelers
     </Link>
   );
 }
@@ -88,10 +87,9 @@ export function MemberDetail({
   memberNames?: Record<string, string>;
 }) {
   const testimonials = member.testimonials ?? [];
-  const tags = member.distinctions ?? [];
 
   return (
-    <section className="bg-black pb-16 md:pb-20">
+    <section className="bg-page pb-16 md:pb-20">
       <div className="mx-auto w-full max-w-[1280px] px-4 md:px-6 lg:px-10">
         <div className="mx-auto max-w-[1008px]">
           <div className="mb-8 flex items-center justify-between gap-4 md:mb-11">
@@ -115,14 +113,6 @@ export function MemberDetail({
                 </p>
               ) : null}
             </div>
-            {tags.length > 0 ? (
-              <DistinctionTags
-                tags={tags}
-                className="shrink-0 justify-start md:justify-end"
-                badgeClassName="h-[58px] w-[58px]"
-                otherClassName="h-[58px] w-[58px]"
-              />
-            ) : null}
           </div>
 
           {photos.length > 0 ? (

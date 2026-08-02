@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { ApplicationStatus, PaymentStatus, RegistrationStatus } from "@/lib/types";
+import type { PaymentStatus, RegistrationStatus } from "@/lib/types";
 
 /** Payment slips are Supabase Storage public HTTPS URLs (not Google Drive). */
 export const paymentSlipUrlSchema = z
@@ -24,58 +24,26 @@ export function createOfflinePaymentSubmission(
   };
 }
 
-type VerifyBase = {
-  payment_status: "paid";
-  payment_archive_url: string;
-  payment_verified_at: string;
-  payment_verified_by: string;
-};
-
 /** Mark paid after admin reviews the Supabase-hosted slip. No Drive archive. */
-export function verifyOfflinePayment(input: {
-  adminUserId: string;
-  kind: "application";
-  paymentSlipUrl: string;
-  /** Current application status — rejected reapply verify returns draft. */
-  currentStatus: ApplicationStatus;
-}): VerifyBase & { status: ApplicationStatus };
 export function verifyOfflinePayment(input: {
   adminUserId: string;
   kind: "registration";
   paymentSlipUrl: string;
-}): VerifyBase & { status: RegistrationStatus };
-export function verifyOfflinePayment(input: {
-  adminUserId: string;
-  kind: "application" | "registration";
-  paymentSlipUrl: string;
-  currentStatus?: ApplicationStatus;
-}): VerifyBase & { status: ApplicationStatus | RegistrationStatus } {
+}): {
+  payment_status: "paid";
+  payment_archive_url: string;
+  payment_verified_at: string;
+  payment_verified_by: string;
+  status: RegistrationStatus;
+} {
   const slip = paymentSlipUrlSchema.parse(input.paymentSlipUrl);
-  const base: VerifyBase = {
+  return {
     payment_status: "paid",
-    /** Kept for schema compat — points at the same Supabase slip the admin reviewed. */
     payment_archive_url: slip,
     payment_verified_at: new Date().toISOString(),
     payment_verified_by: input.adminUserId,
+    status: "confirmed",
   };
-  if (input.kind === "registration") {
-    return { ...base, status: "confirmed" };
-  }
-  const nextStatus: ApplicationStatus =
-    input.currentStatus === "rejected" ? "draft" : "processed";
-  return { ...base, status: nextStatus };
-}
-
-/**
- * Advance an already-paid application without a new slip (zero-fee apply / reapply).
- * applied → processed; rejected → draft.
- */
-export function advancePaidApplicationStatus(
-  currentStatus: ApplicationStatus,
-): ApplicationStatus | null {
-  if (currentStatus === "applied") return "processed";
-  if (currentStatus === "rejected") return "draft";
-  return null;
 }
 
 export const PAYMENT_STATUS_LABELS: Record<PaymentStatus, string> = {

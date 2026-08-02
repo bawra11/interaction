@@ -10,9 +10,7 @@ import {
   resolveCanonicalDistinctionId,
   CANONICAL_DISTINCTION_LABELS,
 } from "@/lib/types";
-import { getDistinctionTypeById } from "@/lib/content-store";
 import { MEDIA_BUCKET } from "@/lib/media/constants";
-import { getApplication, updateApplication } from "@/lib/store";
 import { createServiceClient, isServiceRoleConfigured } from "@/lib/supabase/admin";
 import type { Database } from "@/lib/supabase/database.types";
 
@@ -214,8 +212,7 @@ export async function ensureMemberForApplication(app: DistinctionApplication) {
   const { data, error } = await client.from("community_members").insert(row).select("*").single();
   if (error) throw new Error(error.message);
 
-  const updated = await updateApplication(app.id, { member_id: data.id }, { service: true });
-  if (!updated) throw new Error("Could not link member to application");
+  // Distinction applications removed — no application row to link.
   return data as MemberRow;
 }
 
@@ -380,255 +377,23 @@ export async function inviteApplicantAccount(input: {
   return userId;
 }
 
-/** Award a collectible distinction to a member (idempotent). Role sync is DB-triggered. */
-export async function awardMemberDistinction(input: {
+/** Distinctions removed. */
+export async function awardMemberDistinction(_input: {
   memberId: string;
   distinctionTypeId: string;
   applicationId?: string;
 }) {
-  const client = createServiceClient();
-  const typeId =
-    resolveCanonicalDistinctionId(input.distinctionTypeId) ?? input.distinctionTypeId;
-  const dtype = await getDistinctionTypeById(typeId);
-  if (!dtype) throw new Error("Distinction type not found");
-
-  const label =
-    CANONICAL_DISTINCTION_LABELS[typeId as keyof typeof CANONICAL_DISTINCTION_LABELS] ??
-    distinctionTypeToTag(dtype);
-
-  const { data: existing, error: existingError } = await client
-    .from("member_distinctions")
-    .select("id")
-    .eq("member_id", input.memberId)
-    .eq("distinction_type_id", typeId)
-    .maybeSingle();
-  if (existingError) throw new Error(existingError.message);
-  if (existing) return existing.id;
-
-  const id = `md-${input.memberId}-${typeId}`;
-  const { error } = await client.from("member_distinctions").insert({
-    id,
-    member_id: input.memberId,
-    distinction_type_id: typeId,
-    label,
-    sort_order: 0,
-    awarded_application_id: input.applicationId ?? null,
-    awarded_at: new Date().toISOString(),
-  });
-  if (error && error.code !== "23505") throw new Error(error.message);
-  return id;
+  return null;
 }
 
-/**
- * Replace a member's awards and keep Applications in sync:
- * - Grant → certify (or create) an application for that type, linked via awarded_application_id
- * - Revoke / expel → demote linked certified applications back to applied
- */
-export async function replaceMemberAwards(memberId: string, distinctionTypeIds: string[]) {
-  const client = createServiceClient();
-  const canonical = Array.from(
-    new Set(
-      distinctionTypeIds
-        .map((id) => resolveCanonicalDistinctionId(id) ?? id)
-        .filter(Boolean),
-    ),
-  );
-
-  const { data: member, error: memberError } = await client
-    .from("community_members")
-    .select("id, full_name, user_id, username")
-    .eq("id", memberId)
-    .maybeSingle();
-  if (memberError) throw new Error(memberError.message);
-  if (!member) throw new Error("Member not found");
-
-  let email = "";
-  if (member.user_id) {
-    const { data: profile, error: profileError } = await client
-      .from("profiles")
-      .select("email")
-      .eq("id", member.user_id)
-      .maybeSingle();
-    if (profileError) throw new Error(profileError.message);
-    email = profile?.email ?? "";
-  }
-  if (!email) {
-    const { data: priorRows, error: priorError } = await client
-      .from("distinction_applications")
-      .select("email")
-      .eq("member_id", memberId)
-      .order("created_at", { ascending: false })
-      .limit(1);
-    if (priorError) throw new Error(priorError.message);
-    email = priorRows?.[0]?.email ?? `${member.username}@ivaf.in`;
-  }
-
-  const { data: currentAwards, error: awardsError } = await client
-    .from("member_distinctions")
-    .select("id, distinction_type_id, awarded_application_id")
-    .eq("member_id", memberId)
-    .not("distinction_type_id", "is", null);
-  if (awardsError) throw new Error(awardsError.message);
-
-  const currentByType = new Map(
-    (currentAwards ?? [])
-      .filter((row): row is typeof row & { distinction_type_id: string } =>
-        Boolean(row.distinction_type_id),
-      )
-      .map((row) => [row.distinction_type_id, row] as const),
-  );
-  const nextIds = new Set(canonical);
-  const now = new Date().toISOString();
-
-  for (const [typeId, award] of currentByType) {
-    if (nextIds.has(typeId)) continue;
-
-    if (award.awarded_application_id) {
-      const { error } = await client
-        .from("distinction_applications")
-        .update({ status: "applied", certified_at: null })
-        .eq("id", award.awarded_application_id);
-      if (error) throw new Error(error.message);
-    } else {
-      const { error } = await client
-        .from("distinction_applications")
-        .update({ status: "applied", certified_at: null })
-        .eq("member_id", memberId)
-        .eq("distinction_type_id", typeId)
-        .eq("status", "certified");
-      if (error) throw new Error(error.message);
-    }
-
-    const { error: deleteError } = await client
-      .from("member_distinctions")
-      .delete()
-      .eq("id", award.id);
-    if (deleteError) throw new Error(deleteError.message);
-  }
-
-  for (const [index, typeId] of canonical.entries()) {
-    const dtype = await getDistinctionTypeById(typeId);
-    if (!dtype) continue;
-    const label =
-      CANONICAL_DISTINCTION_LABELS[typeId as keyof typeof CANONICAL_DISTINCTION_LABELS] ??
-      distinctionTypeToTag(dtype);
-    const existing = currentByType.get(typeId);
-
-    if (existing) {
-      const { error } = await client
-        .from("member_distinctions")
-        .update({ label, sort_order: index })
-        .eq("id", existing.id);
-      if (error) throw new Error(error.message);
-      continue;
-    }
-
-    let applicationId: string | null = null;
-    const { data: appRows, error: appLookupError } = await client
-      .from("distinction_applications")
-      .select("id, status")
-      .eq("member_id", memberId)
-      .eq("distinction_type_id", typeId)
-      .order("created_at", { ascending: false })
-      .limit(1);
-    if (appLookupError) throw new Error(appLookupError.message);
-    const existingApp = appRows?.[0] ?? null;
-
-    if (existingApp) {
-      applicationId = existingApp.id;
-      if (existingApp.status !== "certified") {
-        const { error } = await client
-          .from("distinction_applications")
-          .update({
-            status: "certified",
-            payment_status: "skipped",
-            certified_at: now,
-            full_name: member.full_name,
-            email,
-            user_id: member.user_id,
-          })
-          .eq("id", existingApp.id);
-        if (error) throw new Error(error.message);
-      }
-    } else {
-      const { data: created, error: createError } = await client
-        .from("distinction_applications")
-        .insert({
-          member_id: memberId,
-          user_id: member.user_id,
-          distinction_type_id: typeId,
-          full_name: member.full_name,
-          email,
-          phone: "",
-          status: "certified",
-          payment_status: "skipped",
-          locked_preview: false,
-          certified_at: now,
-        })
-        .select("id")
-        .single();
-      if (createError) throw new Error(createError.message);
-      applicationId = created.id;
-    }
-
-    const { error: insertError } = await client.from("member_distinctions").insert({
-      id: `md-${memberId}-${typeId}`,
-      member_id: memberId,
-      distinction_type_id: typeId,
-      label,
-      sort_order: index,
-      awarded_application_id: applicationId,
-      awarded_at: now,
-    });
-    if (insertError) throw new Error(insertError.message);
-  }
-
-  // Granting any award publishes the member; expel does not auto-hide them.
-  if (canonical.length > 0) {
-    const { error: activateError } = await client
-      .from("community_members")
-      .update({ active: true, updated_at: now })
-      .eq("id", memberId)
-      .eq("active", false);
-    if (activateError) throw new Error(activateError.message);
-  }
+/** Distinctions removed. */
+export async function replaceMemberAwards(_memberId: string, _distinctionTypeIds: string[]) {
+  return;
 }
 
-/** Replace free-text external distinctions (no distinction_types / Applications link). */
-export async function replaceMemberExternalDistinctions(memberId: string, labels: string[]) {
-  const client = createServiceClient();
-  const normalized = Array.from(
-    new Set(
-      labels
-        .map((label) => normalizeDistinctionTag(label))
-        .filter((label) => label.length > 0 && !resolveCanonicalDistinctionId(label)),
-    ),
-  );
-
-  const { error: clearError } = await client
-    .from("member_distinctions")
-    .delete()
-    .eq("member_id", memberId)
-    .is("distinction_type_id", null);
-  if (clearError) throw new Error(clearError.message);
-
-  if (!normalized.length) return;
-
-  const now = new Date().toISOString();
-  const rows = normalized.map((label, index) => ({
-    id: `md-${memberId}-ext-${index}-${label
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-|-$/g, "")
-      .slice(0, 24)}`,
-    member_id: memberId,
-    distinction_type_id: null,
-    label,
-    sort_order: 1000 + index,
-    awarded_at: now,
-  }));
-  const { error } = await client.from("member_distinctions").insert(rows);
-  if (error) throw new Error(error.message);
+/** Distinctions removed. */
+export async function replaceMemberExternalDistinctions(_memberId: string, _labels: string[]) {
+  return;
 }
 
 export type CertifyResult = {
@@ -639,119 +404,8 @@ export type CertifyResult = {
 };
 
 /** Activate member, award the application distinction, and invite when needed. */
-export async function certifyDistinctionApplication(applicationId: string): Promise<CertifyResult> {
-  if (!isServiceRoleConfigured()) {
-    throw new Error("Service role is required to certify applications");
-  }
-
-  const app = await getApplication(applicationId, { service: true });
-  if (!app) throw new Error("Application not found");
-  if (app.status === "certified") {
-    return {
-      application: app,
-      memberId: app.member_id ?? "",
-      inviteSent: false,
-      linkedExistingAccount: Boolean(app.user_id),
-    };
-  }
-
-  const client = createServiceClient();
-  const dtype = await getDistinctionTypeById(app.distinction_type_id);
-  if (!dtype) throw new Error("Distinction type not found");
-
-  let member: MemberRow | null = null;
-  if (app.member_id) {
-    member = await getMemberById(client, app.member_id);
-  }
-  if (!member) {
-    throw new Error("Applicant must choose a username before certification");
-  }
-
-  const now = new Date().toISOString();
-  const email = normalizeEmail(app.email);
-  const existingUser = await findAuthUserByEmail(client, email);
-  let inviteSent = false;
-  let linkedUserId = app.user_id ?? member.user_id ?? existingUser?.id ?? null;
-
-  if (existingUser) {
-    linkedUserId = existingUser.id;
-    await client
-      .from("profiles")
-      .update({
-        full_name: app.full_name.trim() || undefined,
-        phone: app.phone?.trim() || undefined,
-      })
-      .eq("id", existingUser.id);
-  } else {
-    const { data: inviteData, error: inviteError } = await client.auth.admin.inviteUserByEmail(email, {
-      data: {
-        full_name: app.full_name.trim(),
-        application_id: app.id,
-        member_id: member.id,
-      },
-      redirectTo: `${siteUrl()}/auth/callback?next=/auth/claim`,
-    });
-    if (inviteError) {
-      const msg = inviteError.message.toLowerCase();
-      if (msg.includes("already") || msg.includes("registered")) {
-        const existing = await findAuthUserByEmail(client, email);
-        if (!existing) throw new Error(inviteError.message);
-        linkedUserId = existing.id;
-        await client
-          .from("profiles")
-          .update({
-            full_name: app.full_name.trim() || undefined,
-            phone: app.phone?.trim() || undefined,
-          })
-          .eq("id", existing.id);
-      } else {
-        throw new Error(inviteError.message);
-      }
-    } else {
-      inviteSent = true;
-      linkedUserId = inviteData.user?.id ?? linkedUserId;
-    }
-  }
-
-  const { error: memberErr } = await client
-    .from("community_members")
-    .update({
-      active: true,
-      full_name: app.full_name.trim(),
-      bio: app.bio?.trim() || member.bio || "",
-      location: app.address?.trim() || member.location,
-      user_id: linkedUserId,
-      updated_at: now,
-    })
-    .eq("id", member.id);
-  if (memberErr) throw new Error(memberErr.message);
-
-  await awardMemberDistinction({
-    memberId: member.id,
-    distinctionTypeId: app.distinction_type_id,
-    applicationId: app.id,
-  });
-
-  const updated = await updateApplication(
-    app.id,
-    {
-      status: "certified",
-      certified_at: now,
-      locked_preview: false,
-      payment_status: "paid",
-      user_id: linkedUserId ?? undefined,
-      member_id: member.id,
-    },
-    { service: true },
-  );
-  if (!updated) throw new Error("Failed to update application");
-
-  return {
-    application: updated,
-    memberId: member.id,
-    inviteSent,
-    linkedExistingAccount: Boolean(existingUser),
-  };
+export async function certifyDistinctionApplication(_applicationId: string): Promise<CertifyResult> {
+  throw new Error("Distinctions were removed from Goonj Gufa");
 }
 
 /**

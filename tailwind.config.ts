@@ -14,6 +14,9 @@ const config: Config = {
       colors: {
         background: "var(--background)",
         foreground: "var(--foreground)",
+        panel: "var(--panel)",
+        muted: "var(--muted)",
+        border: "var(--border)",
       },
       animation: {
         marquee: "marquee 100s linear infinite",

@@ -1,7 +1,6 @@
 import Link from "next/link";
 import type { CommunityMember, GalleryItem } from "@/lib/types";
 import { Photo } from "@/components/Photo";
-import { DistinctionTags } from "@/components/DistinctionTags";
 
 export function MembersGrid({
   members,
@@ -11,7 +10,7 @@ export function MembersGrid({
   photosByMemberId?: Record<string, GalleryItem[]>;
 }) {
   if (members.length === 0) {
-    return <p className="text-center text-zinc-500 px-6">No members yet.</p>;
+    return <p className="text-center text-zinc-500 px-6">No travelers yet.</p>;
   }
 
   return (
@@ -19,11 +18,10 @@ export function MembersGrid({
       {members.map((member) => {
         const photos = photosByMemberId[member.id] ?? [];
         const cover = member.avatar_url || photos[0]?.image_url;
-        const tags = member.distinctions ?? [];
         return (
           <article key={member.id} className="min-w-0 h-full">
             <Link
-              href={`/members/${member.username}`}
+              href={`/travelers/${member.username}`}
               className="relative h-full w-full rounded-2xl overflow-hidden group text-left bg-zinc-900 flex flex-col"
             >
               <div className="relative w-full aspect-[4/3] bg-zinc-950 overflow-hidden">
@@ -34,16 +32,6 @@ export function MembersGrid({
                     fit="cover"
                     className="absolute inset-0 h-full w-full transition-transform duration-700 group-hover:scale-[1.03]"
                   />
-                ) : null}
-                {tags.length > 0 ? (
-                  <div className="pointer-events-none absolute inset-0 z-10 flex items-end justify-end bg-gradient-to-tl from-black/65 via-black/25 to-transparent to-55% pb-1.5 pr-3 pl-10 pt-16">
-                    <DistinctionTags
-                      tags={tags}
-                      className="pointer-events-auto justify-end gap-2 drop-shadow-md"
-                      badgeClassName="h-8 w-8"
-                      otherClassName="h-8 w-8"
-                    />
-                  </div>
                 ) : null}
               </div>
               <div className="flex flex-1 flex-col px-6 pb-6 pt-5 border-t border-zinc-800/80">

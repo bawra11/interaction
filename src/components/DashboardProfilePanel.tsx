@@ -6,7 +6,6 @@ import { Pencil, Plus } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
 import { useCatalog } from "@/components/CatalogProvider";
 import { ContentModalsProvider, useContentModals } from "@/components/ContentModalsProvider";
-import { DistinctionBadgeIcon } from "@/components/DistinctionTags";
 import { PendingButton } from "@/components/PendingButton";
 import { Photo } from "@/components/Photo";
 import {
@@ -218,7 +217,7 @@ function OwnMemberCard({ refreshKey }: { refreshKey: number }) {
           <PendingButton
             type="button"
             onClick={() =>
-              openMember(member, "edit", { awardsLocked: true, ownerAudience: true })
+              openMember(member, "edit", { ownerAudience: true })
             }
             title="Edit details"
             aria-label="Edit details"
@@ -235,7 +234,7 @@ function OwnMemberCard({ refreshKey }: { refreshKey: number }) {
           </span>
           {member.active ? (
             <Link
-              href={`/members/${member.username}`}
+              href={`/travelers/${member.username}`}
               className="border border-zinc-700 rounded-md px-3 py-2 text-xs uppercase tracking-widest text-zinc-300 hover:border-white hover:text-white"
             >
               Open public page
@@ -246,30 +245,6 @@ function OwnMemberCard({ refreshKey }: { refreshKey: number }) {
             </span>
           )}
         </div>
-      </div>
-
-      <div className="space-y-2">
-        <p className="text-xs uppercase tracking-widest text-zinc-500">
-          Awards · managed from Applications
-        </p>
-        {awardIds.length === 0 ? (
-          <p className="text-sm text-zinc-600">No awarded distinctions yet.</p>
-        ) : (
-          <div className="flex flex-wrap gap-2">
-            {awardIds.map((rawId) => {
-              const awardId = rawId as CanonicalDistinctionId;
-              return (
-                <div
-                  key={awardId}
-                  title={CANONICAL_DISTINCTION_LABELS[awardId] ?? rawId}
-                  className="rounded-md border border-white bg-zinc-100 p-1"
-                >
-                  <DistinctionBadgeIcon tagOrId={awardId} className="h-9 w-9" />
-                </div>
-              );
-            })}
-          </div>
-        )}
       </div>
 
       <div className="space-y-2 border-t border-zinc-900 pt-4">
@@ -383,7 +358,7 @@ function OwnMemberCard({ refreshKey }: { refreshKey: number }) {
           </div>
         )}
         <p className="text-[10px] text-zinc-600">
-          Uploaded photos cannot be deleted. Contact an IVAF admin if a photo must be removed.
+          Uploaded photos cannot be deleted. Contact an admin if a photo must be removed.
         </p>
       </div>
     </div>

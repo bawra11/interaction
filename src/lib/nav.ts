@@ -6,32 +6,15 @@ export type NavLink = {
 /** Primary glass-nav tabs - order drives slide direction */
 export const NAV_LINKS: NavLink[] = [
   { href: "/", label: "Home" },
-  { href: "/distinctions", label: "Distinction" },
-  { href: "/programs", label: "Programs" },
-  { href: "/members", label: "Members" },
-  { href: "/gallery", label: "Gallery" },
+  { href: "/trips", label: "Trips" },
+  { href: "/travelers", label: "Travelers" },
+  { href: "/journal", label: "Journal" },
 ];
 
-function isServicesPath(pathname: string) {
+function isTripsPath(pathname: string) {
   return (
-    pathname === "/distinctions" ||
-    pathname.startsWith("/distinctions/") ||
-    pathname === "/distinguished" ||
-    pathname.startsWith("/distinguished/")
-  );
-}
-
-function isGalleryPath(pathname: string) {
-  return (
-    pathname === "/gallery" ||
-    pathname.startsWith("/gallery/") ||
-    pathname === "/behind-the-scenes" ||
-    pathname.startsWith("/behind-the-scenes/")
-  );
-}
-
-function isProgramsPath(pathname: string) {
-  return (
+    pathname === "/trips" ||
+    pathname.startsWith("/trips/") ||
     pathname === "/programs" ||
     pathname.startsWith("/programs/") ||
     pathname === "/learn" ||
@@ -44,8 +27,23 @@ function isProgramsPath(pathname: string) {
   );
 }
 
-function isMembersPath(pathname: string) {
+function isJournalPath(pathname: string) {
   return (
+    pathname === "/journal" ||
+    pathname.startsWith("/journal/") ||
+    pathname === "/gallery" ||
+    pathname.startsWith("/gallery/") ||
+    pathname === "/moments" ||
+    pathname.startsWith("/moments/") ||
+    pathname === "/behind-the-scenes" ||
+    pathname.startsWith("/behind-the-scenes/")
+  );
+}
+
+function isTravelersPath(pathname: string) {
+  return (
+    pathname === "/travelers" ||
+    pathname.startsWith("/travelers/") ||
     pathname === "/members" ||
     pathname.startsWith("/members/") ||
     pathname === "/members-gallery" ||
@@ -60,27 +58,23 @@ export function isNavActive(pathname: string, href: string) {
     return pathname === "/";
   }
 
-  if (base === "/distinctions") return isServicesPath(pathname);
-  if (base === "/gallery") return isGalleryPath(pathname);
-  if (base === "/programs") return isProgramsPath(pathname);
-  if (base === "/members") return isMembersPath(pathname);
+  if (base === "/journal") return isJournalPath(pathname);
+  if (base === "/trips") return isTripsPath(pathname);
+  if (base === "/travelers") return isTravelersPath(pathname);
 
   return pathname === base || pathname.startsWith(`${base}/`);
 }
 
 /** Index used for slide direction; unknown routes fall back to Home. */
 export function getNavIndex(pathname: string): number {
-  if (isServicesPath(pathname)) {
-    return NAV_LINKS.findIndex((l) => l.href === "/distinctions");
+  if (isJournalPath(pathname)) {
+    return NAV_LINKS.findIndex((l) => l.href === "/journal");
   }
-  if (isGalleryPath(pathname)) {
-    return NAV_LINKS.findIndex((l) => l.href === "/gallery");
+  if (isTripsPath(pathname)) {
+    return NAV_LINKS.findIndex((l) => l.href === "/trips");
   }
-  if (isProgramsPath(pathname)) {
-    return NAV_LINKS.findIndex((l) => l.href === "/programs");
-  }
-  if (isMembersPath(pathname)) {
-    return NAV_LINKS.findIndex((l) => l.href === "/members");
+  if (isTravelersPath(pathname)) {
+    return NAV_LINKS.findIndex((l) => l.href === "/travelers");
   }
 
   const exact = NAV_LINKS.findIndex((l) => {

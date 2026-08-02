@@ -3,20 +3,83 @@
 @tailwind utilities;
 
 :root {
-  --background: #000000;
-  --foreground: #ffffff;
-  --muted: #71717a;
-  --panel: #09090b;
-  --border: #27272a;
+  /* Deep forest base — not solid black; atmosphere paints the blend */
+  --background: #102418;
+  --background-deep: #0b1a12;
+  --foreground: #f3f7f0;
+  --muted: #9aab92;
+  --panel: #163528;
+  --panel-wash: color-mix(in srgb, #163528 72%, transparent);
+  /* Goonj Gufa — green patch primary + hex accents for CTAs */
+  --brand-green: #2e8b44;
+  --brand-green-bright: #3faa55;
+  --brand-green-deep: #1f5f2f;
+  --brand-patch-field: #2e8b44;
+  --brand-cta: #f5c518;
+  --brand-cta-hot: #ff781f;
+  --brand-olive: #8e9b48;
+  --brand-indigo: #4b53bc;
+  --brand-navy: #2d3e5e;
+  --border: color-mix(in srgb, var(--brand-olive) 22%, #243628);
+  /* Multi-stop brand wash used on html/body (fixed) */
+  --atmosphere:
+    radial-gradient(ellipse 100% 80% at 4% -12%, color-mix(in srgb, var(--brand-green) 62%, transparent), transparent 55%),
+    radial-gradient(ellipse 75% 60% at 98% 0%, color-mix(in srgb, var(--brand-indigo) 48%, transparent), transparent 50%),
+    radial-gradient(ellipse 60% 52% at 92% 100%, color-mix(in srgb, var(--brand-navy) 58%, transparent), transparent 52%),
+    radial-gradient(ellipse 58% 48% at 0% 92%, color-mix(in srgb, var(--brand-olive) 40%, transparent), transparent 48%),
+    radial-gradient(ellipse 48% 36% at 62% 32%, color-mix(in srgb, var(--brand-cta) 22%, transparent), transparent 50%),
+    radial-gradient(ellipse 42% 34% at 32% 82%, color-mix(in srgb, var(--brand-cta-hot) 20%, transparent), transparent 48%),
+    linear-gradient(158deg, #0e261a 0%, #163528 28%, #1a2a48 55%, #1e3224 78%, #102016 100%);
+  /* Trip section boards */
+  --trip-peaks-bg: #7eb8e8;
+  --trip-peaks-ink: #1e3a5f;
+  --trip-sky-bg: #c5d94a;
+  --trip-sky-ink: #4a5c1a;
+  --trip-highs-bg: #f0c4a0;
+  --trip-highs-ink: #c45c12;
+  --trip-emerald-bg: #b8d9c4;
+  --trip-emerald-ink: #1f5f2f;
+  --trip-coastal-bg: #5a9a9e;
+  --trip-coastal-ink: #1a2f3a;
 }
 
 html {
   scroll-behavior: smooth;
+  background-color: var(--background-deep);
 }
 
 body {
   color: var(--foreground);
-  background: var(--background);
+  background-color: var(--background-deep);
+  background-image: var(--atmosphere);
+  background-attachment: fixed;
+  background-size: cover;
+}
+
+/* Transparent page shells — let the blended atmosphere show through */
+.bg-page {
+  background-color: transparent;
+}
+
+.bg-panel {
+  background:
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--brand-green) 14%, transparent),
+      transparent 45%
+    ),
+    color-mix(in srgb, var(--panel) 88%, var(--brand-navy));
+}
+
+.bg-atmosphere {
+  background-color: var(--background-deep);
+  background-image: var(--atmosphere);
+  background-attachment: fixed;
+  background-size: cover;
+}
+
+.border-theme {
+  border-color: var(--border);
 }
 
 /* Prefer intrinsic ratio; framed photos set explicit h/w via utilities */
@@ -37,11 +100,11 @@ img {
 }
 
 .apple-glass {
-  background: rgba(30, 30, 30, 0.4);
-  backdrop-filter: blur(25px) saturate(180%);
-  -webkit-backdrop-filter: blur(25px) saturate(180%);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  box-shadow: 0 4px 24px -1px rgba(0, 0, 0, 0.2);
+  background: color-mix(in srgb, var(--brand-green-deep) 42%, rgba(11, 26, 18, 0.55));
+  backdrop-filter: blur(25px) saturate(160%);
+  -webkit-backdrop-filter: blur(25px) saturate(160%);
+  border: 1px solid color-mix(in srgb, var(--brand-green-bright) 28%, transparent);
+  box-shadow: 0 4px 24px -1px rgba(8, 24, 14, 0.35);
 }
 
 .nav-pill-active {
@@ -132,7 +195,7 @@ img {
 
 .page-stack-layer {
   width: 100%;
-  background: var(--background);
+  background-color: transparent;
 }
 
 .page-stack-active[data-direction="forward"] .page-stack-under {
@@ -213,4 +276,200 @@ img {
   #home .hero-photo-marquee img {
     transition: none !important;
   }
+}
+
+/* Trips — blended section boards (soft washes + neighbor fades, not flat fills) */
+.trips-intro-fade {
+  background:
+    /* Left seam: cool teal bridge (green→blue) spread wider / softer */
+    radial-gradient(
+      ellipse 110% 140% at -5% 110%,
+      color-mix(in srgb, var(--trip-peaks-bg) 80%, #6a9aaa),
+      transparent 72%
+    ),
+    radial-gradient(
+      ellipse 75% 120% at 22% 100%,
+      color-mix(in srgb, var(--trip-peaks-bg) 62%, transparent),
+      transparent 74%
+    ),
+    radial-gradient(
+      ellipse 55% 95% at 72% 100%,
+      color-mix(in srgb, var(--trip-peaks-bg) 50%, transparent),
+      transparent 75%
+    ),
+    linear-gradient(
+      180deg,
+      transparent 0%,
+      color-mix(in srgb, var(--trip-peaks-bg) 22%, transparent) 35%,
+      color-mix(in srgb, var(--trip-peaks-bg) 68%, transparent) 100%
+    );
+}
+
+.trip-band {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border: none;
+  margin-top: -2.5rem;
+  padding-top: calc(5rem + 2.5rem);
+}
+
+@media (min-width: 768px) {
+  .trip-band {
+    margin-top: -3.5rem;
+    padding-top: calc(6rem + 3.5rem);
+  }
+}
+
+.trip-band--peaks {
+  color: var(--trip-peaks-ink);
+  margin-top: 0;
+  padding-top: 5rem;
+  background:
+    /* Soft left crown — cool wash, no hard green blob */
+    radial-gradient(ellipse 105% 62% at 0% -8%, color-mix(in srgb, #c5e6f0 75%, transparent), transparent 68%),
+    radial-gradient(ellipse 80% 52% at 18% 0%, color-mix(in srgb, #8eb8c8 42%, transparent), transparent 62%),
+    radial-gradient(ellipse 95% 70% at 90% 12%, color-mix(in srgb, #d6eefc 65%, transparent), transparent 58%),
+    radial-gradient(ellipse 75% 60% at 6% 68%, color-mix(in srgb, #3d7fb8 40%, transparent), transparent 55%),
+    radial-gradient(ellipse 50% 40% at 50% 45%, color-mix(in srgb, #9ec9ea 35%, transparent), transparent 60%),
+    linear-gradient(
+      100deg,
+      color-mix(in srgb, var(--trip-peaks-bg) 12%, transparent) 0%,
+      color-mix(in srgb, var(--trip-peaks-bg) 48%, transparent) 18%,
+      color-mix(in srgb, var(--trip-peaks-bg) 85%, #a8d4f0) 42%,
+      color-mix(in srgb, var(--trip-peaks-bg) 92%, #a8d4f0) 100%
+    ),
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--trip-peaks-bg) 22%, transparent) 0%,
+      color-mix(in srgb, var(--trip-peaks-bg) 78%, #a8d4f0) 24%,
+      color-mix(in srgb, var(--trip-peaks-bg) 95%, white) 50%,
+      color-mix(in srgb, var(--trip-sky-bg) 35%, var(--trip-peaks-bg)) 82%,
+      color-mix(in srgb, var(--trip-sky-bg) 72%, var(--trip-peaks-bg)) 100%
+    );
+}
+
+@media (min-width: 768px) {
+  .trip-band--peaks {
+    padding-top: 6rem;
+  }
+}
+
+.trip-band--sky {
+  color: var(--trip-sky-ink);
+  background:
+    radial-gradient(ellipse 90% 65% at 10% 18%, color-mix(in srgb, #eef6a0 58%, transparent), transparent 55%),
+    radial-gradient(ellipse 70% 55% at 94% 75%, color-mix(in srgb, #8a9a28 42%, transparent), transparent 52%),
+    radial-gradient(ellipse 45% 35% at 55% 50%, color-mix(in srgb, #d4e85c 30%, transparent), transparent 58%),
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--trip-peaks-bg) 55%, var(--trip-sky-bg)) 0%,
+      color-mix(in srgb, var(--trip-sky-bg) 90%, #d4e85c) 20%,
+      color-mix(in srgb, var(--trip-sky-bg) 95%, white) 50%,
+      color-mix(in srgb, var(--trip-highs-bg) 40%, var(--trip-sky-bg)) 82%,
+      color-mix(in srgb, var(--trip-highs-bg) 70%, var(--trip-sky-bg)) 100%
+    );
+}
+
+.trip-band--highs {
+  color: var(--trip-highs-ink);
+  background:
+    radial-gradient(ellipse 85% 62% at 82% 16%, color-mix(in srgb, #fbe6d4 58%, transparent), transparent 56%),
+    radial-gradient(ellipse 65% 52% at 8% 82%, color-mix(in srgb, var(--brand-cta-hot) 34%, transparent), transparent 50%),
+    radial-gradient(ellipse 48% 38% at 48% 48%, color-mix(in srgb, #f0c4a0 32%, transparent), transparent 58%),
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--trip-sky-bg) 55%, var(--trip-highs-bg)) 0%,
+      color-mix(in srgb, var(--trip-highs-bg) 90%, #f5d0b0) 20%,
+      color-mix(in srgb, var(--trip-highs-bg) 95%, white) 50%,
+      color-mix(in srgb, var(--trip-emerald-bg) 38%, var(--trip-highs-bg)) 82%,
+      color-mix(in srgb, var(--trip-emerald-bg) 68%, var(--trip-highs-bg)) 100%
+    );
+}
+
+.trip-band--emerald {
+  color: var(--trip-emerald-ink);
+  background:
+    radial-gradient(ellipse 90% 65% at 12% 20%, color-mix(in srgb, #e2f4ea 55%, transparent), transparent 55%),
+    radial-gradient(ellipse 70% 55% at 92% 72%, color-mix(in srgb, var(--brand-green) 38%, transparent), transparent 52%),
+    radial-gradient(ellipse 45% 35% at 50% 48%, color-mix(in srgb, #c8e6d4 30%, transparent), transparent 58%),
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--trip-highs-bg) 50%, var(--trip-emerald-bg)) 0%,
+      color-mix(in srgb, var(--trip-emerald-bg) 90%, #c8e6d4) 20%,
+      color-mix(in srgb, var(--trip-emerald-bg) 95%, white) 50%,
+      color-mix(in srgb, var(--trip-coastal-bg) 40%, var(--trip-emerald-bg)) 82%,
+      color-mix(in srgb, var(--trip-coastal-bg) 68%, var(--trip-emerald-bg)) 100%
+    );
+}
+
+.trip-band--coastal {
+  color: var(--trip-coastal-ink);
+  background:
+    radial-gradient(ellipse 92% 68% at 85% 18%, color-mix(in srgb, #9ed0d4 55%, transparent), transparent 56%),
+    radial-gradient(ellipse 75% 58% at 6% 78%, color-mix(in srgb, var(--brand-navy) 42%, transparent), transparent 52%),
+    radial-gradient(ellipse 48% 38% at 45% 45%, color-mix(in srgb, #7eb0b4 28%, transparent), transparent 58%),
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--trip-emerald-bg) 52%, var(--trip-coastal-bg)) 0%,
+      color-mix(in srgb, var(--trip-coastal-bg) 90%, #7eb8bc) 20%,
+      color-mix(in srgb, var(--trip-coastal-bg) 95%, white) 48%,
+      color-mix(in srgb, var(--trip-coastal-bg) 55%, transparent) 82%,
+      color-mix(in srgb, var(--trip-coastal-bg) 12%, transparent) 100%
+    );
+}
+
+.trip-section-title {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.15rem;
+  line-height: 0.95;
+}
+
+.trip-script {
+  font-family: var(--font-script), cursive;
+  font-size: clamp(1.75rem, 4vw, 2.75rem);
+  font-weight: 400;
+  font-style: italic;
+}
+
+.trip-keyword {
+  font-family: var(--font-display), sans-serif;
+  font-size: clamp(2.75rem, 8vw, 5.5rem);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  line-height: 0.9;
+}
+
+.trip-section-body {
+  opacity: 0.85;
+  font-size: 1rem;
+}
+
+.trip-chip {
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #e8eee6;
+  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+.trip-chip:hover { color: #fff; border-color: rgba(255, 255, 255, 0.45); }
+.trip-chip--peaks:hover { background: color-mix(in srgb, var(--trip-peaks-bg) 35%, transparent); }
+.trip-chip--sky:hover { background: color-mix(in srgb, var(--trip-sky-bg) 35%, transparent); }
+.trip-chip--highs:hover { background: color-mix(in srgb, var(--trip-highs-bg) 35%, transparent); }
+.trip-chip--emerald:hover { background: color-mix(in srgb, var(--trip-emerald-bg) 35%, transparent); }
+.trip-chip--coastal:hover { background: color-mix(in srgb, var(--trip-coastal-bg) 35%, transparent); }
+
+.btn-brand {
+  background: var(--brand-cta);
+  color: #111;
+  font-weight: 700;
+}
+.btn-brand:hover { filter: brightness(1.08); }
+
+.btn-brand-hot {
+  background: var(--brand-cta-hot);
+  color: #111;
+  font-weight: 700;
 }

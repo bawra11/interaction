@@ -5,23 +5,6 @@ import { ArrowRight } from "lucide-react";
 import type { Program } from "@/lib/types";
 import { useFormModals } from "@/components/FormModalsProvider";
 
-export function OpenDistinctionApplyButton({
-  className,
-  typeSlug,
-  children,
-}: {
-  className?: string;
-  typeSlug?: string;
-  children: React.ReactNode;
-}) {
-  const { openDistinctionApply } = useFormModals();
-  return (
-    <button type="button" onClick={() => openDistinctionApply(typeSlug)} className={className}>
-      {children}
-    </button>
-  );
-}
-
 export function OpenProgramRegisterButton({
   slug,
   className,

@@ -2,18 +2,16 @@
 
 import { ArrowRight } from "lucide-react";
 import type { Program } from "@/lib/types";
-import { PAGE_COPY } from "@/lib/content";
 import { useFormModals } from "@/components/FormModalsProvider";
 import { Photo } from "@/components/Photo";
 import { EventCard } from "@/components/EventsCatalog";
+import { TripSectionShell } from "@/components/TripSection";
 
 function ProgramRow({ program, index }: { program: Program; index: number }) {
   const { openProgramDetail } = useFormModals();
 
   return (
-    <article
-      className="group relative border border-zinc-900 bg-zinc-950/40 p-8 rounded-2xl hover:border-zinc-700 transition-colors"
-    >
+    <article className="group relative border border-black/10 bg-black/5 p-8 rounded-2xl hover:border-black/25 transition-colors">
       <div
         className={`flex flex-col gap-8 items-center ${
           index % 2 === 0 ? "md:flex-row" : "md:flex-row-reverse"
@@ -21,26 +19,26 @@ function ProgramRow({ program, index }: { program: Program; index: number }) {
       >
         <div className="flex-1">
           {program.level && (
-            <div className="inline-block px-3 py-1 bg-zinc-900 text-zinc-300 text-[10px] font-bold uppercase tracking-widest rounded-full mb-4">
+            <div className="inline-block px-3 py-1 bg-black/10 text-[10px] font-bold uppercase tracking-widest rounded-full mb-4">
               {program.level}
             </div>
           )}
-          <h3 className="text-2xl font-bold text-white mb-3">{program.title}</h3>
-          <p className="text-zinc-400 mb-4 max-w-xl">{program.description}</p>
-          <p className="text-zinc-500 text-sm mb-8">
+          <h3 className="text-2xl font-bold text-zinc-900 mb-3">{program.title}</h3>
+          <p className="text-zinc-700 mb-4 max-w-xl">{program.description}</p>
+          <p className="text-zinc-600 text-sm mb-8">
             {program.location}
             {program.price_inr === 0 ? " · Free" : ` · ₹${program.price_inr.toLocaleString("en-IN")}`}
           </p>
           <button
             type="button"
             onClick={() => openProgramDetail(program)}
-            className="tap-area inline-flex items-center px-8 py-3 text-sm font-bold tracking-widest uppercase rounded-md border border-zinc-800 bg-zinc-900 text-zinc-300 group-hover:bg-zinc-800 group-hover:text-white"
+            className="tap-area inline-flex items-center px-8 py-3 text-sm font-bold tracking-widest uppercase rounded-md bg-[var(--brand-cta)] text-black hover:brightness-110"
           >
             {program.price_inr === 0 ? "Register free" : "Register"}{" "}
             <ArrowRight className="ml-2 w-4 h-4" />
           </button>
         </div>
-        <div className="relative w-full md:w-1/3 h-64 md:h-72 rounded-xl overflow-hidden bg-zinc-900 grayscale group-hover:grayscale-0 transition-all duration-500">
+        <div className="relative w-full md:w-1/3 h-64 md:h-72 rounded-xl overflow-hidden bg-black/10">
           <Photo
             src={program.image_url}
             alt={program.title}
@@ -53,84 +51,80 @@ function ProgramRow({ program, index }: { program: Program; index: number }) {
   );
 }
 
+/** Peaks — former courses */
 export function CoursesListSection({ programs }: { programs: Program[] }) {
   const items = programs.filter((p) => p.kind === "course" && p.active);
-  const copy = PAGE_COPY.learn.courses;
 
   return (
-    <section id="courses" className="py-16 bg-black border-b border-zinc-900">
-      <div className="container mx-auto px-6 mb-10">
-        <span className="block text-xs font-bold tracking-[0.2em] text-zinc-500 mb-2 uppercase">
-          {copy.eyebrow}
-        </span>
-        <h2 className="text-3xl md:text-4xl font-bold uppercase tracking-wide text-white leading-tight">
-          {copy.title}
-        </h2>
-        <p className="text-zinc-400 mt-4 max-w-2xl">{copy.body}</p>
-      </div>
-      <div className="container mx-auto px-6 space-y-8">
-        {items.map((program, index) => (
-          <ProgramRow key={program.id} program={program} index={index} />
-        ))}
-      </div>
-    </section>
-  );
-}
-
-export function SessionsListSection({ programs }: { programs: Program[] }) {
-  const items = programs.filter((p) => {
-    if (!p.active) return false;
-    if (p.kind === "session") return true;
-    return p.kind === "event" && (p.event_category === "other" || !p.event_category);
-  });
-  const copy = PAGE_COPY.learn.sessions;
-
-  return (
-    <section id="sessions" className="py-16 bg-black border-b border-zinc-900">
-      <div className="container mx-auto px-6 mb-10">
-        <span className="block text-xs font-bold tracking-[0.2em] text-zinc-500 mb-2 uppercase">
-          {copy.eyebrow}
-        </span>
-        <h2 className="text-3xl md:text-4xl font-bold uppercase tracking-wide text-white leading-tight">
-          {copy.title}
-        </h2>
-        <p className="text-zinc-400 mt-4 max-w-2xl">{copy.body}</p>
-      </div>
-      <div className="container mx-auto px-6 grid md:grid-cols-2 gap-8">
+    <TripSectionShell id="peaks" theme="peaks">
+      <div className="space-y-8">
         {items.length === 0 ? (
-          <p className="text-zinc-600">No Services available yet.</p>
-        ) : (
-          items.map((program) => <EventCard key={program.id} program={program} />)
-        )}
-      </div>
-    </section>
-  );
-}
-
-export function ToursListSection({ programs }: { programs: Program[] }) {
-  const items = programs.filter((p) => p.kind === "camp" && p.active);
-  const copy = PAGE_COPY.programs.tours;
-
-  return (
-    <section id="tours" className="py-16 bg-black border-b border-zinc-900">
-      <div className="container mx-auto px-6 mb-10">
-        <span className="block text-xs font-bold tracking-[0.2em] text-zinc-500 mb-2 uppercase">
-          {copy.eyebrow}
-        </span>
-        <h2 className="text-3xl md:text-4xl font-bold uppercase tracking-wide text-white leading-tight">
-          {copy.title}
-        </h2>
-        <p className="text-zinc-400 mt-4 max-w-2xl">{copy.body}</p>
-      </div>
-      <div className="container mx-auto px-6 space-y-8">
-        {items.length === 0 ? (
-          <p className="text-zinc-600">No tours scheduled yet.</p>
+          <p className="text-zinc-600">No peak trips listed yet.</p>
         ) : (
           items.map((program, index) => (
             <ProgramRow key={program.id} program={program} index={index} />
           ))
         )}
       </div>
-    </section>
+    </TripSectionShell>
+  );
+}
+
+/** Sky — former services / sessions */
+export function SessionsListSection({ programs }: { programs: Program[] }) {
+  const items = programs.filter((p) => {
+    if (!p.active) return false;
+    if (p.kind === "session") return true;
+    return p.kind === "event" && (p.event_category === "other" || !p.event_category);
+  });
+
+  return (
+    <TripSectionShell id="sky" theme="sky">
+      <div className="grid md:grid-cols-2 gap-8">
+        {items.length === 0 ? (
+          <p className="text-zinc-600">No sky trips listed yet.</p>
+        ) : (
+          items.map((program) => <EventCard key={program.id} program={program} />)
+        )}
+      </div>
+    </TripSectionShell>
+  );
+}
+
+/** Highs — former tours & walk */
+export function ToursListSection({ programs }: { programs: Program[] }) {
+  const items = programs.filter((p) => p.kind === "camp" && p.active);
+
+  return (
+    <TripSectionShell id="highs" theme="highs">
+      <div className="space-y-8">
+        {items.length === 0 ? (
+          <p className="text-zinc-600">No highs scheduled yet.</p>
+        ) : (
+          items.map((program, index) => (
+            <ProgramRow key={program.id} program={program} index={index} />
+          ))
+        )}
+      </div>
+    </TripSectionShell>
+  );
+}
+
+/** Coastal — new */
+export function CoastalListSection({ programs }: { programs: Program[] }) {
+  const items = programs.filter(
+    (p) => p.kind === "event" && p.active && p.event_category === "coastal",
+  );
+
+  return (
+    <TripSectionShell id="coastal" theme="coastal">
+      <div className="grid md:grid-cols-2 gap-8">
+        {items.length === 0 ? (
+          <p className="text-zinc-600">No coastal trips listed yet.</p>
+        ) : (
+          items.map((program) => <EventCard key={program.id} program={program} />)
+        )}
+      </div>
+    </TripSectionShell>
   );
 }

@@ -24,7 +24,7 @@ export default async function RegistrationSuccessPage({
   return (
     <>
       <PageHero eyebrow={copy.eyebrow} title={copy.title} description={copy.description} />
-      <section className="py-16 bg-black">
+      <section className="py-16 bg-page">
         <div className="container mx-auto px-6 max-w-xl border border-zinc-900 rounded-2xl p-8">
           {reg && program ? (
             <>

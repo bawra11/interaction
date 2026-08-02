@@ -35,7 +35,6 @@ import {
   Field,
   fieldClass,
 } from "@/components/forms/EntityFormShell";
-import { DistinctionBadgeIcon, DistinctionTagsInput } from "@/components/DistinctionTags";
 import { PhotoPlacementsControl } from "@/components/PhotoPlacementsControl";
 
 async function saveItem(collection: string, item: Record<string, unknown>, isNew: boolean) {
@@ -680,74 +679,7 @@ export function MemberEntityForm({
           onChange={(e) => state.setDraft({ ...state.draft, full_name: e.target.value })}
         />
       </Field>
-      {awardsLocked ? (
-        <p className="text-xs text-zinc-500">
-          Kind: {MEMBER_KIND_LABELS[state.draft.kind]} · IVAF awards are managed from Applications
-          {ownerAudience ? "" : " / Admin → Members"}.
-        </p>
-      ) : (
-        <Field label="Kind">
-          <select
-            className={fieldClass}
-            value={state.draft.kind}
-            onChange={(e) => setKind(e.target.value as CommunityMemberKind)}
-          >
-            {MEMBER_KINDS.map((kind) => (
-              <option key={kind} value={kind}>
-                {MEMBER_KIND_LABELS[kind]}
-              </option>
-            ))}
-          </select>
-          <p className="text-[10px] text-zinc-600">
-            IVAF awards set kind to Distinguished. External tags do not. Clearing IVAF awards sets kind
-            to Member.
-          </p>
-        </Field>
-      )}
-      <Field label={awardsLocked ? "External distinctions" : "Awards"} asDiv>
-        <div className="space-y-3">
-          {awardsLocked ? null : (
-            <div className="flex flex-wrap gap-2">
-              {CANONICAL_DISTINCTION_IDS.map((awardId) => {
-                const selected = selectedAwards.has(awardId);
-                return (
-                  <button
-                    key={awardId}
-                    type="button"
-                    disabled={state.currentMode !== "edit"}
-                    aria-pressed={selected}
-                    aria-label={CANONICAL_DISTINCTION_LABELS[awardId]}
-                    title={CANONICAL_DISTINCTION_LABELS[awardId]}
-                    onClick={() => toggleAward(awardId)}
-                    className={`rounded-md border p-1 disabled:opacity-50 ${
-                      selected
-                        ? "bg-zinc-100 border-white"
-                        : "border-zinc-800 opacity-40 hover:opacity-80"
-                    }`}
-                  >
-                    <DistinctionBadgeIcon tagOrId={awardId} className="h-9 w-9" />
-                  </button>
-                );
-              })}
-            </div>
-          )}
-          <div className="space-y-2">
-            {awardsLocked ? null : (
-              <p className="text-[10px] uppercase tracking-widest text-zinc-500">
-                External distinctions
-              </p>
-            )}
-            <DistinctionTagsInput
-              value={externalTags}
-              suggestions={externalSuggestions}
-              onChange={setExternal}
-              disabled={state.currentMode !== "edit"}
-              placeholder="Add AFIAP, EFIAP, or other forum tags…"
-              hint="Free-text only - not linked to IVAF awards or Applications. Shown at reduced opacity on public badges."
-            />
-          </div>
-        </div>
-      </Field>
+      <p className="text-xs text-zinc-500">Traveler profile — awards / distinctions removed.</p>
       <Field label="Location">
         <input
           className={fieldClass}
@@ -1311,14 +1243,14 @@ export function ProgramEntityForm({
             })
           }
         >
-          <option value="course">Course</option>
-          <option value="session">Session</option>
-          <option value="event">Event</option>
-          <option value="camp">Tour / camp</option>
+          <option value="course">Peaks</option>
+          <option value="session">Sky</option>
+          <option value="event">Event (Emerald / Coastal / other)</option>
+          <option value="camp">Highs</option>
         </select>
       </Field>
       {state.draft.kind === "event" ? (
-        <Field label="Event category">
+        <Field label="Trip category">
           <select
             className={fieldClass}
             value={state.draft.event_category ?? "other"}
@@ -1329,8 +1261,9 @@ export function ProgramEntityForm({
               })
             }
           >
-            <option value="exhibition">Exhibition</option>
-            <option value="other">Other</option>
+            <option value="exhibition">Emerald</option>
+            <option value="coastal">Coastal</option>
+            <option value="other">Sky (other)</option>
           </select>
         </Field>
       ) : null}
@@ -1389,167 +1322,8 @@ export function ProgramEntityForm({
   );
 }
 
-export function DistinctionTypeEntityForm({
-  item,
-  mode = "view",
-  isNew = false,
-  onSaved,
-  onDeleted,
-}: CommonProps & { item: DistinctionType }) {
-  const state = useEntityFormState(
-    {
-      ...item,
-      format: item.format ?? "",
-      certificate_url: item.certificate_url ?? "",
-      badge_url: item.badge_url ?? "",
-    },
-    isNew ? "edit" : mode,
-  );
-  const [criteriaText, setCriteriaText] = useState(item.criteria.join("\n"));
-  const [rewardsText, setRewardsText] = useState(item.rewards.join("\n"));
-
-  useEffect(() => {
-    setCriteriaText(item.criteria.join("\n"));
-    setRewardsText(item.rewards.join("\n"));
-  }, [item]);
-
-  async function onSave() {
-    state.setSaving(true);
-    state.setError(null);
-    try {
-      const payload: DistinctionType = {
-        ...state.draft,
-        format: state.draft.format ?? "",
-        certificate_url: state.draft.certificate_url ?? "",
-        badge_url: state.draft.badge_url ?? "",
-        criteria: linesToList(criteriaText),
-        rewards: linesToList(rewardsText),
-      };
-      await saveItem("distinctionTypes", payload as unknown as Record<string, unknown>, isNew);
-      state.setDraft(payload);
-      state.setCurrentMode("view");
-      onSaved?.();
-    } catch (err) {
-      state.setError(err instanceof Error ? err.message : "Save failed");
-    } finally {
-      state.setSaving(false);
-    }
-  }
-
-  async function onDelete() {
-    if (!confirm("Delete this distinction type?")) return;
-    state.setDeleting(true);
-    try {
-      await deleteItem("distinctionTypes", state.draft.id);
-      onDeleted?.();
-    } catch (err) {
-      state.setError(err instanceof Error ? err.message : "Delete failed");
-    } finally {
-      state.setDeleting(false);
-    }
-  }
-
-  return (
-    <EntityFormShell
-      mode={state.currentMode}
-      onModeChange={state.setCurrentMode}
-      onSave={onSave}
-      onDelete={isNew ? undefined : onDelete}
-      allowDelete={!isNew}
-      saving={state.saving}
-      deleting={state.deleting}
-      error={state.error}
-    >
-      <Field label="Name">
-        <input
-          className={fieldClass}
-          value={state.draft.name}
-          onChange={(e) => state.setDraft({ ...state.draft, name: e.target.value })}
-        />
-      </Field>
-      <Field label="Slug">
-        <input
-          className={fieldClass}
-          value={state.draft.slug}
-          onChange={(e) => state.setDraft({ ...state.draft, slug: e.target.value })}
-        />
-      </Field>
-      <Field label="Description">
-        <textarea
-          className={`${fieldClass} min-h-24`}
-          value={state.draft.description}
-          onChange={(e) => state.setDraft({ ...state.draft, description: e.target.value })}
-        />
-      </Field>
-      <Field label="Basic format">
-        <textarea
-          className={`${fieldClass} min-h-20`}
-          value={state.draft.format ?? ""}
-          onChange={(e) => state.setDraft({ ...state.draft, format: e.target.value })}
-          placeholder="Portfolio size, naming, certificate layout…"
-        />
-      </Field>
-      <Field label="Price (USD)">
-        <input
-          type="number"
-          min={0}
-          className={fieldClass}
-          value={state.draft.fee_usd}
-          onChange={(e) => state.setDraft({ ...state.draft, fee_usd: Number(e.target.value) })}
-        />
-      </Field>
-      <Field label="Reapply fee (USD)">
-        <input
-          type="number"
-          min={0}
-          step="0.01"
-          className={fieldClass}
-          value={state.draft.reapply_fee_usd ?? 0}
-          onChange={(e) =>
-            state.setDraft({ ...state.draft, reapply_fee_usd: Number(e.target.value) })
-          }
-        />
-      </Field>
-      <Field label="Certificate URL">
-        <ImageUrlField
-          value={state.draft.certificate_url ?? ""}
-          onChange={(certificate_url) => state.setDraft({ ...state.draft, certificate_url })}
-        />
-      </Field>
-      <Field label="Badge URL">
-        <ImageUrlField
-          value={state.draft.badge_url ?? ""}
-          onChange={(badge_url) => state.setDraft({ ...state.draft, badge_url })}
-        />
-      </Field>
-      <Field label="Criteria (one per line)">
-        <textarea
-          className={`${fieldClass} min-h-24`}
-          value={criteriaText}
-          onChange={(e) => setCriteriaText(e.target.value)}
-        />
-      </Field>
-      <Field label="Rewards (one per line)">
-        <textarea
-          className={`${fieldClass} min-h-24`}
-          value={rewardsText}
-          onChange={(e) => setRewardsText(e.target.value)}
-        />
-      </Field>
-      <label className="flex items-center gap-2 text-sm text-zinc-300">
-        <input
-          type="checkbox"
-          checked={state.draft.active}
-          onChange={(e) => state.setDraft({ ...state.draft, active: e.target.checked })}
-        />
-        Active (open for applications)
-      </label>
-      <p className="text-xs text-zinc-600">
-        Applicant lifecycle (draft → applied → paid → awarded) lives on each application, not on
-        this type.
-      </p>
-    </EntityFormShell>
-  );
+export function DistinctionTypeEntityForm(_props: CommonProps & { item: unknown }) {
+  return null;
 }
 
 export function FaqEntityForm({

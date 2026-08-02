@@ -28,6 +28,26 @@ const nextConfig: NextConfig = {
       { source: "/about", destination: "/", permanent: true },
       { source: "/admin/users", destination: "/admin/members", permanent: true },
       { source: "/api/admin/users", destination: "/api/admin/members", permanent: false },
+      // Goonj Gufa renames
+      { source: "/programs", destination: "/trips", permanent: true },
+      { source: "/programs/:path*", destination: "/trips", permanent: true },
+      { source: "/learn", destination: "/trips", permanent: true },
+      { source: "/learn/:path*", destination: "/trips", permanent: true },
+      { source: "/events", destination: "/trips", permanent: true },
+      { source: "/events/:path*", destination: "/trips", permanent: true },
+      { source: "/members", destination: "/travelers", permanent: false },
+      { source: "/members/:path*", destination: "/travelers/:path*", permanent: false },
+      { source: "/members-gallery", destination: "/travelers", permanent: true },
+      { source: "/gallery", destination: "/journal", permanent: true },
+      { source: "/gallery/:path*", destination: "/journal", permanent: true },
+      { source: "/behind-the-scenes", destination: "/moments", permanent: true },
+      { source: "/behind-the-scenes/:path*", destination: "/moments", permanent: true },
+      // Distinctions removed
+      { source: "/distinctions", destination: "/", permanent: true },
+      { source: "/distinctions/:path*", destination: "/", permanent: true },
+      { source: "/distinguished", destination: "/travelers", permanent: true },
+      { source: "/distinguished/:path*", destination: "/travelers", permanent: true },
+      { source: "/admin/applications", destination: "/admin/registrations", permanent: true },
     ];
   },
 };

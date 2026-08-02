@@ -7,11 +7,10 @@ import { Loader2 } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
 
 const adminLinks = [
-  { href: "/admin/applications", label: "Applications" },
   { href: "/admin/registrations", label: "Registrations" },
   { href: "/admin/content", label: "Content" },
-  { href: "/admin/galleries", label: "BTS" },
-  { href: "/admin/members", label: "Members" },
+  { href: "/admin/galleries", label: "Moments" },
+  { href: "/admin/members", label: "Travelers" },
 ];
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
@@ -40,7 +39,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   if (loading || !user || !profile || profile.role !== "admin") {
     return (
-      <div className="min-h-screen bg-black flex items-center justify-center text-zinc-500">
+      <div className="min-h-screen bg-page flex items-center justify-center text-zinc-500">
         Checking access…
       </div>
     );
@@ -63,8 +62,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   }
 
   return (
-    <div className="min-h-screen bg-black">
-      <div className="sticky top-0 z-40 border-b border-zinc-900 bg-black">
+    <div className="min-h-screen bg-page">
+      <div className="sticky top-0 z-40 border-b border-theme bg-[color-mix(in_srgb,var(--panel)_92%,transparent)] backdrop-blur-md">
         <div className="container mx-auto px-6 py-4 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           <div>
             <p className="text-xs uppercase tracking-widest text-zinc-500">Admin panel</p>

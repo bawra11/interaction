@@ -2,7 +2,6 @@ import { openDB, type DBSchema, type IDBPDatabase } from "idb";
 import type {
   AboutAccordionItem,
   CommunityMember,
-  DistinctionType,
   FaqItem,
   GalleryItem,
   Program,
@@ -15,7 +14,6 @@ export type CatalogSnapshot = {
   members: CommunityMember[];
   gallery: GalleryItem[];
   programs: Program[];
-  distinctionTypes: DistinctionType[];
   faqs: FaqItem[];
   about: AboutAccordionItem[];
   site: SiteInfo;
@@ -32,8 +30,8 @@ interface CatalogDb extends DBSchema {
   };
 }
 
-const DB_NAME = "ivaf-catalog";
-const DB_VERSION = 1;
+const DB_NAME = "goonj-gufa-catalog";
+const DB_VERSION = 2;
 
 let dbPromise: Promise<IDBPDatabase<CatalogDb>> | null = null;
 
