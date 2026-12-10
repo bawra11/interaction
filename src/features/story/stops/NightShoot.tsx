@@ -8,6 +8,8 @@ import { Hero } from "../Hero";
 import { Lamp } from "../Lamps";
 import { live, onAct, onRewind, say, useStage } from "../live";
 import { canvasTexture, paint } from "../materials";
+import { RIDES } from "../rides/garage";
+import { useGarage } from "../rides/store";
 import { legAt } from "../route";
 
 const W = 1600, H = 900;
@@ -132,13 +134,12 @@ function BusLights() {
   const ref = useRef<THREE.Group>(null!);
   const beam = useMemo(() => new THREE.MeshBasicMaterial({ color: "#ffe7b0", map: canvasTexture(8, 128, (c) => { const g = c.createLinearGradient(0, 0, 0, 128); g.addColorStop(0, "#777"); g.addColorStop(0.9, "#000"); c.fillStyle = g; c.fillRect(0, 0, 8, 128); }), transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }), []);
   const pool = useMemo(() => canvasTexture(128, 128, (c) => { const g = c.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, "#fff"); g.addColorStop(1, "#000"); c.fillStyle = g; c.fillRect(0, 0, 128, 128); }), []);
+  const { nose, lampY, lamps } = RIDES[useGarage().driving];
   useStage(4, () => { ref.current.position.x = live.pose.x - (legX() + 10); });
   return (
     <group ref={ref}>
-      {[0.66, -0.66].map((z) => <mesh key={z} material={beam} position={[4.6, 0.8, z]} rotation-z={Math.PI / 2}><coneGeometry args={[0.95, 4.6, 24, 1, true]} /></mesh>)}
+      {lamps.map((z) => <mesh key={z} material={beam} position={[nose + 2.2, lampY - 0.04, z]} rotation-z={Math.PI / 2}><coneGeometry args={[0.95, 4.6, 24, 1, true]} /></mesh>)}
       <mesh position={[4.8, 0.03, 0]} rotation-x={-Math.PI / 2} scale={[1.7, 1, 1]}><circleGeometry args={[2.1, 32]} /><meshBasicMaterial map={pool} color="#ffdf9a" transparent opacity={0.5} blending={THREE.AdditiveBlending} depthWrite={false} /></mesh>
-      <mesh position={[2.42, 0.84, 0.66]} rotation-y={Math.PI / 2}><circleGeometry args={[0.17, 16]} /><meshBasicMaterial color="#fffbe0" toneMapped={false} /></mesh>
-      <mesh position={[2.42, 0.84, -0.66]} rotation-y={Math.PI / 2}><circleGeometry args={[0.17, 16]} /><meshBasicMaterial color="#fffbe0" toneMapped={false} /></mesh>
     </group>
   );
 }

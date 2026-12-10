@@ -10,7 +10,9 @@
   --night: #0c1030;
   --line: 2rem;
   --display: var(--font-display), "Arial Black", sans-serif;
-  --hand: var(--font-hand), var(--font-text), cursive;
+  --headline: "Samarkan", var(--display);
+  --creative: "Please Show Me Love", var(--font-hand), var(--font-text), cursive;
+  --hand: "Lights Out", var(--font-hand), var(--font-text), cursive;
   --text: var(--font-text), "Noto Sans Bengali", system-ui, sans-serif;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -56,6 +58,7 @@ img, svg, canvas { display: block; max-width: 100%; }
 }
 
 /* Headings take whole or half lines, so the handwriting under them lands on the ruling. */
+.khata > :is(h1, h2), .headline { font-family: var(--headline); }
 .khata > :is(h1, h2) { line-height: round(up, 1.04em, calc(var(--line) / 2)); }
 @media (max-width: 600px) { .khata > :is(h1, h2) { font-size: 1.95rem; line-height: var(--line); } }
 .khata .hand { position: relative; top: 0.3rem; }

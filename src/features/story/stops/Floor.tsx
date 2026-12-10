@@ -44,7 +44,7 @@ export function Floor() {
 
   return (
     <group>
-      <Cat stop={0} at={[-3.5, 3.8, -4.4]} turn={0.4} />
+      <Cat stop={0} at={[-3.5, 3.8, -4.4]} turn={0.4} posto={[-4.6, 0, 2.2]} />
       <Hero at={[0.9, 0, -4.1]} turn={0.5} age={0} pose="sit" scale={1.4} />
       {blocks.map((b, i) => <mesh key={i} geometry={blockGeo} material={b.m} position={b.at} rotation-y={b.spin} castShadow receiveShadow />)}
 

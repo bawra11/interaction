@@ -36,7 +36,7 @@ export const DEFAULTS: Remix = {
   colours: {},
   scenes: {},
   hero: { gender: "he", hair: "curly", glasses: true, beard: true, skin: "#b9774a", hairColour: "#1d1716", shirt: "#2f7de1" },
-  bus: { number: "bWr", body: "#d7263d", stripe: "#f9c80e" },
+  bus: { number: "11", body: "#d7263d", stripe: "#f9c80e" },
 };
 
 /** Where each gender starts; every part can still be changed on its own. */

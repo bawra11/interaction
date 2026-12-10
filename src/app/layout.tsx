@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Bowlby_One, Hind_Siliguri, Kalam } from "next/font/google";
 import { RemixPanel } from "@/features/remix";
+import { chosenFonts } from "./fonts";
 import "./globals.css";
 
 const display = Bowlby_One({ weight: "400", subsets: ["latin"], variable: "--font-display" });
@@ -19,6 +20,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" className={`${display.variable} ${text.variable} ${hand.variable}`}>
       <body>
+        <style dangerouslySetInnerHTML={{ __html: chosenFonts() }} />
         {children}
         <RemixPanel />
       </body>

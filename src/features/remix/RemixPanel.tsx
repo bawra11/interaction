@@ -106,7 +106,7 @@ export function RemixPanel() {
 
             {tab === "Bus" && (
               <>
-                <label className={css.text}>Sign on the bus<input value={r.bus.number} maxLength={4} onChange={(e) => set({ bus: { ...r.bus, number: e.target.value || " " } })} onFocus={(e) => e.target.select()} /></label>
+                <label className={css.text}>Route number<input value={r.bus.number} maxLength={4} onChange={(e) => set({ bus: { ...r.bus, number: e.target.value || " " } })} onFocus={(e) => e.target.select()} /></label>
                 <div className={css.swatches}>
                   <Swatch label="Paint" value={r.bus.body} onChange={(body) => set({ bus: { ...r.bus, body } })} />
                   <Swatch label="Stripe" value={r.bus.stripe} onChange={(stripe) => set({ bus: { ...r.bus, stripe } })} />

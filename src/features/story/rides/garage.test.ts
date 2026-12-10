@@ -1,0 +1,24 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { onTable, turnTo } from "./garage.ts";
+
+test("four rides always wait on the turntable, and never the one you are driving", () => {
+  for (const now of ["bus", "roadster", "tourer", "boxy", "climber"] as const) {
+    const four = onTable(now);
+    assert.equal(new Set(four).size, 4);
+    assert.ok(!four.includes(now));
+  }
+});
+
+test("the bus takes the empty place, so you can always go back to it", () => {
+  assert.deepEqual(onTable("bus"), ["roadster", "tourer", "boxy", "climber"]);
+  assert.deepEqual(onTable("boxy"), ["roadster", "tourer", "bus", "climber"]);
+});
+
+test("the turntable takes the short way round and ends on the ride you picked", () => {
+  for (let from = -9; from < 9; from++) for (let pick = 0; pick < 4; pick++) {
+    const to = turnTo(from, pick);
+    assert.ok(Math.abs(to - from) <= 2);
+    assert.equal(((to % 4) + 4) % 4, pick);
+  }
+});

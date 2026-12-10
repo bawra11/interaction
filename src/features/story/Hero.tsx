@@ -17,6 +17,8 @@ export const POSES = {
   hold: { armL: [1.35, -0.25], armR: [1.35, -0.25] },
   shrug: { armL: [0.7, 0.9], armR: [0.7, 0.9], nod: 0.1 },
   ride: { legs: 1.15, armL: [1.15, 0.12], armR: [1.15, 0.12], lean: 0.18 },
+  drive: { legs: 1.5, armL: [1.2, -0.05], armR: [1.2, -0.05], nod: 0.05 },
+  moto: { legs: 1.1, armL: [1.2, 0.3], armR: [1.2, 0.3], lean: 0.28, nod: -0.2 },
   hips: { armL: [-0.15, 0.75], armR: [-0.15, 0.75] },
 } satisfies Record<string, HeroPose>;
 

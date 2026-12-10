@@ -54,4 +54,4 @@ test("it knows when a visitor has changed something, and when it's all back", ()
   assert.equal(isChanged(clean({ words: {}, inks: {}, name: DEFAULTS.name })), false);
 });
 
-test("the bus says bWr, not 11", () => assert.equal(DEFAULTS.bus.number, "bWr"));
+test("the bus runs on route 11", () => assert.equal(DEFAULTS.bus.number, "11"));

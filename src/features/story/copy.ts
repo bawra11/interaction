@@ -18,5 +18,5 @@ export const STOPS: StopText[] = [
   { name: "The Windmills", line: "I predicted when windmills would break. Your deadline is easier.", action: "Show me the sick one", dark: true },
   { name: "The Loading Bar", line: "It took 10 seconds to load. I took it personally.", action: "Ram it" },
   { name: "The Robots", line: "Now the toys do what I say. Mostly.", action: "Give an order" },
-  { name: "The Garage", line: "Pick my next ride. You're paying for it.", action: "Switch the ride", dark: true },
+  { name: "The Garage", line: "Pick my next ride. You're paying for it.", action: "Drive this one", dark: true },
 ];

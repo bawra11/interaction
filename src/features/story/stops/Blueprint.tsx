@@ -34,7 +34,7 @@ export function Blueprint() {
   const pile = useRef({ count: 0, falling: [] as { n: number; y: number; v: number }[], shake: 0 });
   const busGeo = useMemo(() => [new RoundedBoxGeometry(1.6, 0.62, 0.8, 2, 0.1), new THREE.CylinderGeometry(0.17, 0.17, 0.9, 14).rotateX(Math.PI / 2)], []);
   const white = paint("#e9f0ff"), mid = paint("#9db8ee");
-  const notes = useMemo(() => ({ load: note("LOAD: YOUR WORST IDEA"), span: note("14 m"), fig: note("FIG. bWr: TRUST, IN STEEL"), safe: note("FACTOR OF SAFETY: bWr") }), []);
+  const notes = useMemo(() => ({ load: note("LOAD: YOUR WORST IDEA"), span: note("14 m"), fig: note("FIG. 11: TRUST, IN STEEL"), safe: note("FACTOR OF SAFETY: 11") }), []);
 
   useEffect(() => onAct(5, () => {
     const p = pile.current;
@@ -71,7 +71,7 @@ export function Blueprint() {
 
   return (
     <group>
-      <Cat stop={5} at={[-5.2, 2.8, -4.3]} turn={-0.3} />
+      <Cat stop={5} at={[-5.2, 2.8, -4.3]} turn={-0.3} posto={[-3.6, 0, -1.6]} />
       <group position={[2.2, 0, -5.2]}>
         <group ref={bridge}>
           <mesh material={white} position-y={3}><boxGeometry args={[14.6, 0.36, 2.2]} /></mesh>

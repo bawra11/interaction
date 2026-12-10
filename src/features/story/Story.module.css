@@ -29,8 +29,14 @@
 .panel[data-dark] .stop b { background: var(--yellow); color: #16205c; }
 .line { max-width: 11.5ch; font-size: clamp(1.9rem, 4.5vw, 4.1rem); }
 .line[data-long] { max-width: 15ch; font-size: clamp(1.6rem, 3.5vw, 3.2rem); }
+.rides { display: flex; flex-wrap: wrap; gap: 0.5rem; max-width: 34rem; }
+.rides button { min-height: 2.75rem; padding: 0 1rem; border: 2px solid #ffffff8c; border-radius: 6px; background: #12131acc; color: #fff; font-weight: 700; }
+.rides button:hover { border-color: #fff; }
+.rides [aria-pressed="true"] { background: var(--yellow); border-color: var(--yellow); color: #16205c; }
+.world, .window { transition: opacity 0.4s; }
+.story[data-leaving] :is(.world, .window) { opacity: 0; }
 .exits { display: flex; flex-wrap: wrap; gap: 0.75rem; }
-.said { min-height: calc(var(--line) * 2); max-width: 30ch; font-weight: 700; }
+.said { min-height: calc(var(--line) * 2); max-width: 30ch; font-family: var(--creative); font-weight: 700; font-size: 1.2rem; }
 
 .score { position: absolute; left: clamp(0.75rem, 2.4vw, 1.75rem); bottom: 1.1rem; display: flex; gap: 0.5rem; pointer-events: auto; }
 .count, .sound { min-height: 2.5rem; padding: 0 0.8rem; border: 0; border-radius: 6px; background: #14151d; color: var(--yellow); font: 700 0.9rem / 2.5rem var(--text); font-variant-numeric: tabular-nums; }

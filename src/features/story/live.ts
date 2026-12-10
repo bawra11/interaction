@@ -3,12 +3,15 @@ import { useFrame } from "@react-three/fiber";
 import { Color } from "three";
 import { LOOKS, type LookNumbers } from "./looks";
 import { makeRewinder } from "./rewind";
-import { poseAt, type Pose } from "./route";
+import { catSays } from "./cats";
+import { poseAt, STOP_COUNT, type Pose } from "./route";
 
 /** What the 3D world is doing right now. Written once a frame by Director, read by everything else. */
 export const live = {
   target: 0,
   progress: 0,
+  /** Set while a button drives the story: exactly where it is, with nothing to catch up on. */
+  driven: null as number | null,
   pose: poseAt(0) as Pose,
   look: { ...LOOKS[0] } as LookNumbers,
   paper: new Color(LOOKS[0].paper),
@@ -18,8 +21,6 @@ export const live = {
   /** How far the bus is pulled back at the start, 0 to 1. */
   pull: 0,
   dpr: 1,
-  /** The bus swerving off the road to hit something: how far it has turned, and how far it has gone. */
-  swerve: { turn: 0, out: 0 },
 };
 
 /** Runs every frame, only while this stop is on stage. */
@@ -59,12 +60,13 @@ export function rewindIfNeeded() {
   say(stop, "");
 }
 
-/** The cat hunt. */
-const found = new Set<number>();
-export function findCat(stop: number) {
-  const fresh = !found.has(stop);
-  found.add(stop);
-  play("meow");
-  const n = found.size;
-  say(stop, !fresh ? "Quality Assurance has already seen you." : n === 11 ? "Eleven out of eleven. Quality Assurance approves of you. So do I. We won't say it twice." : n === 1 ? "You found Quality Assurance. She's at every stop. 1 of 11." : `Quality Assurance, ${n} of 11.`);
+/** The cat hunt: Posto and Sorse, at every stop. */
+const found = new Set<string>();
+export const hasFound = (stop: number, cat: Cat) => found.has(cat + stop);
+export type Cat = "posto" | "sorse";
+export function findCat(stop: number, cat: Cat) {
+  const fresh = !hasFound(stop, cat);
+  found.add(cat + stop);
+  play(cat === "posto" ? "meow" : "hiss");
+  say(stop, catSays(cat, fresh, found.size, STOP_COUNT * 2));
 }

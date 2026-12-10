@@ -1,0 +1,20 @@
+/** Everything you can drive through the story. The bus is the one you start in. */
+export const RIDES = {
+  bus: { name: "Old bus", say: "The bus. Slow, loyal, already paid for.", nose: 2.42, lampY: 0.84, lamps: [0.66, -0.66] },
+  roadster: { name: "Roadster", say: "Two seats and no roof. That's about 22 websites.", nose: 2.2, lampY: 0.66, lamps: [0.62, -0.62] },
+  tourer: { name: "Big tourer", say: "Goes anywhere on earth. Mostly to coffee shops. 18 websites.", nose: 1.72, lampY: 1.62, lamps: [0] },
+  boxy: { name: "Little 4x4", say: "A shoebox with ambition. 9 websites.", nose: 1.98, lampY: 1.02, lamps: [0.56, -0.56] },
+  climber: { name: "Hill bike", say: "Likes bad roads. Must be why it likes your website. 4 websites.", nose: 1.52, lampY: 1.64, lamps: [0] },
+} as const;
+export type RideName = keyof typeof RIDES;
+
+const PLACES = ["roadster", "tourer", "boxy", "climber"] as const;
+
+/** The four rides on the turntable. The one you are driving is out, so the bus has its place. */
+export const onTable = (driving: RideName): RideName[] => PLACES.map((r) => (r === driving ? "bus" : r));
+
+/** Quarter turns of the table that bring a place to the front, going the short way round. */
+export function turnTo(from: number, place: number) {
+  const apart = (((place - from) % 4) + 4) % 4;
+  return from + (apart > 2 ? apart - 4 : apart);
+}

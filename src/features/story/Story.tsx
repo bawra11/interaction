@@ -5,7 +5,11 @@ import { Component, useEffect, useRef, useState } from "react";
 import { Word } from "@/features/remix";
 import { play, SoundButton } from "@/features/sound";
 import { STOPS } from "./copy";
-import { emitAct, findCat, live, onSay } from "./live";
+import { emitAct, findCat, hasFound, live, onSay, say } from "./live";
+import { CRASH, CRASH_STOP } from "./crash";
+import { reading } from "./glide";
+import { onTable, RIDES } from "./rides/garage";
+import { garage, setGarage, useGarage } from "./rides/store";
 import { roll, stopRolling } from "./roll";
 import { STOP_COUNT } from "./route";
 import { Stills } from "./Stills";
@@ -15,9 +19,10 @@ const World = dynamic(() => import("./World"), { ssr: false });
 const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
 const ACT_SOUNDS = ["crash", "pop", "bell", "shutter", "shutter", "pop", "ding", "ding", "pop", "pop", "ding"] as const;
 
-/** Where in each stop the story rests when it drives itself, and how long a button's trick gets before it drives on. */
-const REST = [0.42, 0.62, 0.5, 0.6, 0.5, 0.5, 0.55, 0.5, 0.4, 0.5, 0.75];
-const WATCH = [1600, 1800, 1600, 1600, 1800, 2200, 2200, 2800, 2600, 3200];
+/** Where in each stop the story rests when it drives itself, and how long each button's trick takes to finish. */
+const REST = [0.45, 0.7, 0.5, 0.68, 0.55, 0.5, 0.55, 0.5, 0.38, 0.5, 0.75];
+const TRICK = [3200, 1700, 1700, 2000, 2000, 2400, 1900, 2000, 0, 3200];
+const LAST = STOP_COUNT - 1;
 
 const canDo3D = () => {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return false;
@@ -36,12 +41,12 @@ export function Story() {
   const root = useRef<HTMLElement>(null);
   const road = useRef<HTMLDivElement>(null);
   const bumps = useRef<HTMLSpanElement>(null);
+  const told = useRef<Record<number, string>>({});
   const [mode, setMode] = useState<"deciding" | "3d" | "still">("deciding");
   const [awake, setAwake] = useState(true);
-  const [said, setSaid] = useState<Record<number, string>>({});
 
   useEffect(() => setMode(canDo3D() ? "3d" : "still"), []);
-  useEffect(() => onSay((stop, text) => setSaid((s) => ({ ...s, [stop]: text }))), []);
+  useEffect(() => onSay((stop, text) => { told.current[stop] = text; }), []);
 
   // Scroll position is the whole timeline.
   useEffect(() => {
@@ -54,7 +59,7 @@ export function Story() {
       live.target = clamp01(-box.top / (box.height - innerHeight));
       const { stop, local } = live.pose;
       panels.forEach((panel, i) => {
-        const show = i === stop ? clamp01((local - (i ? 0.05 : -0.1)) / 0.1) * (i === STOP_COUNT - 1 ? 1 : 1 - clamp01((local - 0.8) / 0.08)) : 0;
+        const show = i === stop ? clamp01((local - (i ? 0.05 : -0.1)) / 0.1) * (i === LAST ? 1 : 1 - clamp01((local - 0.8) / 0.08)) : 0;
         panel.style.opacity = String(box.top > innerHeight * 0.5 ? 0 : show);
         panel.style.visibility = show > 0.02 ? "visible" : "hidden";
       });
@@ -76,17 +81,30 @@ export function Story() {
 
   useEffect(() => stopRolling, []);
 
-  const restAt = (stop: number) => {
-    const box = road.current!.getBoundingClientRect();
-    return scrollY + box.top + (box.height - innerHeight) * ((stop + REST[stop]) / STOP_COUNT);
-  };
+  const driveTo = (stop: number, wait = 0) => roll(road.current!, STOP_COUNT, stop + REST[stop], wait);
   const act = (i: number) => {
     play(ACT_SOUNDS[i]);
     emitAct(i);
-    if (i < STOP_COUNT - 1) roll(() => restAt(i + 1), { wait: WATCH[i] });
+    if (i === LAST) return takeItOut();
+    // Let the trick finish and the joke land. The ram is part of the drive, so it goes straight away.
+    const ram = i === CRASH_STOP && live.pose.local < CRASH;
+    driveTo(i + 1, ram ? 0 : Math.max(TRICK[i], reading(told.current[i] ?? "")));
+  };
+  /** The whole journey again, in the ride on the turntable. */
+  const takeItOut = () => {
+    const page = root.current!.dataset;
+    page.leaving = "";
+    setTimeout(() => {
+      const { driving, place } = garage();
+      setGarage({ driving: onTable(driving)[place], place: 0 });
+      scrollTo({ top: scrollY + road.current!.getBoundingClientRect().top, behavior: "instant" });
+      live.progress = live.target = 0;
+      delete page.leaving;
+      driveTo(0, 500);
+    }, 500);
   };
   const start = () => {
-    if (mode === "3d") roll(() => restAt(0), { seconds: 1.6 });
+    if (mode === "3d") driveTo(0);
     else road.current!.scrollIntoView();
   };
 
@@ -108,15 +126,16 @@ export function Story() {
               <section key={s.name} data-panel className={css.panel} data-dark={s.dark || undefined}>
                 <p className={css.stop}><b>{i + 1}</b> <Word k={`stop${i + 1}.name`}>{s.name}</Word></p>
                 <h2 className={css.line} data-long={s.line.length > 55 || undefined}><Word k={`stop${i + 1}.line`}>{s.line}</Word></h2>
-                <button className="ticket" data-tone={i === STOP_COUNT - 1 ? "paper" : s.dark ? "yellow" : "red"} onClick={() => act(i)}><Word k={`stop${i + 1}.action`}>{s.action}</Word></button>
-                <button className={css.catButton} onClick={() => findCat(i)}>Find the cat</button>
-                {i === STOP_COUNT - 1 && (
+                {i === LAST && <Rides />}
+                <button className="ticket" data-tone={i === LAST ? "paper" : s.dark ? "yellow" : "red"} onClick={() => act(i)}><Word k={`stop${i + 1}.action`}>{s.action}</Word></button>
+                <button className={css.catButton} onClick={() => findCat(i, hasFound(i, "posto") ? "sorse" : "posto")}>Find the cats</button>
+                {i === LAST && (
                   <p className={css.exits}>
                     <a className="ticket" href="#toys"><Word k="stop11.play">Play with my toys</Word></a>
                     <a className="ticket" data-tone="red" href="#hire"><Word k="stop11.hire">Fine, hire me</Word></a>
                   </p>
                 )}
-                <p className={css.said} aria-live="polite">{said[i]}</p>
+                <Said stop={i} />
               </section>
             ))}
             <p className={css.score}>
@@ -127,6 +146,25 @@ export function Story() {
         )}
       </div>
     </main>
+  );
+}
+
+/** What a stop says back. On its own, so that a joke never redraws the world. */
+function Said({ stop }: { stop: number }) {
+  const [text, setText] = useState("");
+  useEffect(() => onSay((at, said) => { if (at === stop) setText(said); }), [stop]);
+  return <p className={css.said} aria-live="polite">{text}</p>;
+}
+
+/** Pick what the turntable shows. */
+function Rides() {
+  const { driving, place } = useGarage();
+  return (
+    <div className={css.rides} role="group" aria-label="Pick a ride">
+      {onTable(driving).map((name, i) => (
+        <button key={name} aria-pressed={i === place} onClick={() => { setGarage({ place: i }); say(LAST, RIDES[name].say); play("ding"); }}><Word k={`ride.${name}`}>{RIDES[name].name}</Word></button>
+      ))}
+    </div>
   );
 }
 
@@ -153,7 +191,7 @@ function Opening({ start }: { start: () => void }) {
       onPointerUp={() => { if (drag.current !== null && live.pull > 0.15) go(); else live.pull = 0; drag.current = null; }}
       onPointerCancel={() => { drag.current = null; live.pull = 0; }}
     >
-      <h1 className={css.title}><Word k="opening.title">Some assembly required.</Word></h1>
+      <h1 className={`headline ${css.title}`}><Word k="opening.title">Some assembly required.</Word></h1>
       <p className={`hand ${css.intro}`}><Word k="opening.intro">{"I'm {name}. I build websites and apps, and I'm better at it than I am at being modest. This toy bus will explain."}</Word></p>
       <button className="ticket" data-tone="red" onClick={() => { live.pull = 1; setTimeout(go, 320); }}><Word k="opening.pull">Pull me back. It only makes me faster.</Word></button>
     </section>

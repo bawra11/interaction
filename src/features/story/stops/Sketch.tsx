@@ -41,7 +41,7 @@ export function Sketch() {
 
   return (
     <group>
-      <Cat stop={1} at={[-4.1, 0, 3.6]} turn={0.2} />
+      <Cat stop={1} at={[-4.1, 0, 3.6]} turn={0.2} posto={[-2.9, 0, 3.9]} />
       <group position={[1.4, 0, -5.4]} rotation-y={-0.16} scale={0.86}>
         <group position-y={4.5} rotation-x={-0.1}>
           <mesh onPointerMove={move} onPointerDown={move}>

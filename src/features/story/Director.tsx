@@ -28,7 +28,8 @@ export function Director() {
       if (p.seconds > 60 / 40 && viewport.dpr > 0.8) setDpr(Math.max(0.75, viewport.dpr * 0.8));
       p.frames = 0; p.seconds = 0;
     }
-    live.progress += (live.target - live.progress) * (1 - Math.exp(-Math.min(dt, 0.1) * 9));
+    if (live.driven !== null) live.progress = Math.min(1, live.driven);
+    else live.progress += (live.target - live.progress) * (1 - Math.exp(-Math.min(dt, 0.1) * 9));
     const pose = (live.pose = poseAt(live.progress));
     rewindIfNeeded();
     const { stop, local } = pose;

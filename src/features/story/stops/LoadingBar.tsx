@@ -5,7 +5,8 @@ import * as THREE from "three";
 import { Cat } from "../Cat";
 import { Hero } from "../Hero";
 import { play } from "@/features/sound";
-import { live, onAct, onRewind, say, touched, useStage } from "../live";
+import { CRASH, CRASH_STOP, fall } from "../crash";
+import { onAct, onRewind, say, useStage } from "../live";
 import { boardTexture, displayFont, pageFont, paint } from "../materials";
 
 const CW = 1000, CH = 560, COLS = 9, ROWS = 5, WIDE = 11, TALL = 6.2;
@@ -14,7 +15,7 @@ const AFTER = ["Fixed. I invoice by the crash.", "It's already broken. Leave it.
 /** A page that takes ten seconds to load, until something red takes it personally. */
 export function LoadingBar() {
   const pieces = useRef<THREE.Group>(null!);
-  const state = useRef({ phase: "waiting" as "waiting" | "ramming" | "smashed" | "rewinding", t: 0, seconds: 0, drawn: "", byHand: false });
+  const state = useRef({ seconds: 0, drawn: "", byHand: false, smashed: false });
 
   const page = useMemo(() => {
     const el = document.createElement("canvas");
@@ -33,24 +34,15 @@ export function LoadingBar() {
   const done = useMemo(() => boardTexture("DONE.", "#14784f", "#ffffff", 512, 180), []);
   useEffect(() => () => { page.texture.dispose(); page.material.dispose(); done.dispose(); }, [page, done]);
 
-  const bits = useMemo(() => Array.from({ length: COLS * ROWS }, () => ({ p: new THREE.Vector3(), v: new THREE.Vector3(), r: new THREE.Vector3(), s: new THREE.Vector3() })), []);
-  const home = (i: number) => new THREE.Vector3(-WIDE / 2 + (WIDE / COLS) * ((i % COLS) + 0.5), 0.5 + (TALL / ROWS) * (Math.floor(i / COLS) + 0.5), 0);
-  const reset = () => { bits.forEach((b, i) => { b.p.copy(home(i)); b.r.set(0, 0, 0); b.v.set(0, 0, 0); b.s.set(0, 0, 0); }); state.current = { phase: "waiting", t: 0, seconds: 0, drawn: "", byHand: false }; live.swerve = { turn: 0, out: 0 }; };
-  useEffect(() => { reset(); return () => { live.swerve = { turn: 0, out: 0 }; }; }, []);
-  // Scroll back and the page puts itself together again. Leave, and it's as if nothing happened.
-  useEffect(() => onRewind(8, () => {
-    const s = state.current;
-    if (live.pose.stop !== 8 || s.phase !== "smashed") { reset(); return; }
-    s.phase = "rewinding"; s.t = 0;
-    live.swerve = { turn: 0, out: 0 };
+  // Where every piece hangs, how the crash throws it, and how it tumbles.
+  const bits = useMemo(() => Array.from({ length: COLS * ROWS }, (_, i) => {
+    const home = new THREE.Vector3(-WIDE / 2 + (WIDE / COLS) * ((i % COLS) + 0.5), 0.5 + (TALL / ROWS) * (Math.floor(i / COLS) + 0.5), 0);
+    const x = home.x, y = home.y - 1.4, far = Math.hypot(x, y) + 0.6;
+    return { home, push: new THREE.Vector3((x / far) * 7 + Math.sin(i * 3.1) * 1.5, 4 + (y / far) * 5 + (i % 3), -3 - 9 / far + Math.cos(i * 1.7) * 2.5), spin: new THREE.Vector3(Math.sin(i * 5) * 6, Math.cos(i * 4) * 6, Math.sin(i * 2) * 5) };
   }), []);
 
-  const ram = () => { const s = state.current; if (s.phase === "waiting") { s.phase = "ramming"; s.t = 0; touched(8); } };
-  useEffect(() => onAct(8, () => {
-    const s = state.current;
-    if (s.phase === "waiting") s.byHand = true; else say(8, AFTER[1]);
-    ram();
-  }), []);
+  useEffect(() => onAct(CRASH_STOP, () => { const s = state.current; s.byHand = true; if (s.smashed) say(CRASH_STOP, AFTER[1]); }), []);
+  useEffect(() => onRewind(CRASH_STOP, () => { state.current = { seconds: 0, drawn: "", byHand: false, smashed: false }; }), []);
 
   const drawPage = (seconds: number) => {
     const { c } = page, part = Math.min(0.97, seconds / 10.4);
@@ -67,52 +59,28 @@ export function LoadingBar() {
     page.texture.needsUpdate = true;
   };
 
-  useStage(8, (local, dt, time) => {
-    const s = state.current;
-    if (s.phase === "waiting") {
+  useStage(CRASH_STOP, (local, dt, time) => {
+    const s = state.current, after = Math.max(0, local - CRASH) * 7.5;
+    if (after > 0 && !s.smashed) { s.smashed = true; play("crash"); say(CRASH_STOP, s.byHand ? AFTER[0] : "I couldn't watch any longer."); }
+    if (after === 0) {
+      if (s.smashed) { s.smashed = s.byHand = false; say(CRASH_STOP, ""); }
       s.seconds += dt;
       const key = s.seconds.toFixed(1);
       if (key !== s.drawn) { s.drawn = key; drawPage(s.seconds); }
-      if (local > 0.52) ram();
-    } else if (s.phase === "ramming") {
-      s.t += dt;
-      const turn = Math.min(1, s.t / 0.3), go = Math.max(0, Math.min(1, (s.t - 0.3) / 0.28));
-      live.swerve = { turn: turn * turn * (3 - 2 * turn), out: go * go * 3 };
-      if (go >= 1) {
-        s.phase = "smashed"; s.t = 0;
-        play("crash");
-        say(8, s.byHand ? AFTER[0] : "I couldn't watch any longer.");
-        bits.forEach((b, i) => {
-          const from = new THREE.Vector3(b.p.x, b.p.y - 1.4, 0), far = from.length() + 0.6;
-          b.v.set((from.x / far) * 7 + Math.sin(i * 3.1) * 1.5, 4 + (from.y / far) * 5 + (i % 3), -3 - 9 / far + Math.cos(i * 1.7) * 2.5);
-          b.s.set(Math.sin(i * 5) * 6, Math.cos(i * 4) * 6, Math.sin(i * 2) * 5);
-        });
-      }
-    } else if (s.phase === "rewinding") {
-      s.t += dt;
-      const pull = 1 - Math.exp(-dt * 9);
-      bits.forEach((b, i) => { b.p.lerp(home(i), pull); b.r.multiplyScalar(1 - pull); });
-      if (s.t > 0.7) reset();
-    } else {
-      s.t += dt;
-      const back = Math.max(0, 1 - s.t / 0.9);
-      live.swerve = { turn: back, out: 3 * back };
-      for (const b of bits) {
-        if (b.p.y < 0.08 && b.v.y <= 0) { b.v.multiplyScalar(0.0); b.s.multiplyScalar(0.0); b.p.y = 0.06; b.r.x = -Math.PI / 2; b.r.y = 0; continue; }
-        b.v.y -= 16 * dt;
-        b.p.addScaledVector(b.v, dt);
-        b.r.addScaledVector(b.s, dt);
-      }
     }
-    pieces.current.children.forEach((m, i) => { const b = bits[i]; m.position.copy(b.p); m.rotation.set(b.r.x, b.r.y, b.r.z); });
-    if (s.phase === "waiting") pieces.current.position.x = Math.sin(time * 40) * 0.012;
+    pieces.current.children.forEach((m, i) => {
+      const { home, push, spin } = bits[i], { at, time: t, flat } = fall(home, push, after);
+      m.position.set(at.x, at.y, at.z);
+      m.rotation.set(THREE.MathUtils.lerp(spin.x * t, -Math.PI / 2, flat), spin.y * t * (1 - flat), spin.z * t);
+    });
+    pieces.current.position.x = after ? 0 : Math.sin(time * 40) * 0.012;
   });
 
   return (
     <group>
       <Cat stop={8} at={[2.8, 4, -7.4]} turn={0.2} />
       <group position={[0.6, 0, -4.8]}>
-        <group ref={pieces}>{page.geos.map((g, i) => <mesh key={i} geometry={g} material={page.material} position={home(i)} castShadow />)}</group>
+        <group ref={pieces}>{page.geos.map((g, i) => <mesh key={i} geometry={g} material={page.material} position={bits[i].home} castShadow />)}</group>
         <group position={[0, 0, -2.6]}>
           <mesh position={[0, 2.7, 0]} castShadow><boxGeometry args={[7.2, 2.6, 0.3]} /><meshBasicMaterial map={done} toneMapped={false} /></mesh>
           {[-2.6, 2.6].map((x) => <mesh key={x} material={paint("#3a3d45")} position={[x, 0.7, 0]} castShadow><boxGeometry args={[0.3, 1.4, 0.3]} /></mesh>)}

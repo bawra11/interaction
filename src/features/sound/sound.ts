@@ -1,6 +1,6 @@
 "use client";
 
-/** Seven tiny sounds, made on the spot so there is nothing to download. Silent until switched on. */
+/** Eight tiny sounds, made on the spot so there is nothing to download. Silent until switched on. */
 let on = false;
 let audio: AudioContext | null = null;
 
@@ -37,6 +37,7 @@ const SOUNDS = {
   shutter: () => { noise(0.04, 5200, 0.35); noise(0.06, 3000, 0.3, 0.09); },
   pop: () => tone("sine", [280, 720], 0.09, 0.2),
   ding: () => { tone("sine", [880, 880], 0.3, 0.14); tone("sine", [1320, 1320], 0.5, 0.12, 0.09); },
+  hiss: () => { noise(0.5, 7000, 0.22); tone("sawtooth", [240, 150], 0.4, 0.03); },
   meow: () => { tone("sawtooth", [520, 880, 560], 0.45, 0.05); tone("triangle", [530, 890, 570], 0.45, 0.1); },
 };
 export type Sound = keyof typeof SOUNDS;

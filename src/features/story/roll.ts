@@ -1,22 +1,32 @@
+import { glide } from "./glide";
+import { live } from "./live";
+
 let current: AbortController | undefined;
 
 export const stopRolling = () => current?.abort();
 
-/** Rolls the page to a place by itself. Touch the wheel, the screen or a key and you're driving again. */
-export function roll(place: () => number, { wait = 0, seconds = 2.2 } = {}) {
+/**
+ * Drives the page to a place by itself. Touch the wheel, the screen or a key and you're driving again.
+ * While it drives, the 3D follows the drive itself and not the scroll bar, which only moves in whole dots.
+ */
+export function roll(road: HTMLElement, stops: number, to: number, wait = 0) {
   stopRolling();
   const mine = (current = new AbortController()), { signal } = mine;
   for (const e of ["wheel", "pointerdown", "touchmove", "keydown"]) addEventListener(e, () => mine.abort(), { signal, passive: true });
 
   const timer = setTimeout(() => {
-    const from = scrollY, to = place(), start = performance.now();
+    const top = () => scrollY + road.getBoundingClientRect().top, stopLength = () => (road.offsetHeight - innerHeight) / stops;
+    const trip = glide((scrollY - top()) / stopLength(), to);
+    let start: number | undefined;
     const step = (now: number) => {
       if (signal.aborted) return;
-      const t = Math.min(1, Math.max(0, (now - start) / (seconds * 1000))), eased = t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2;
-      scrollTo({ top: from + (to - from) * eased, behavior: "instant" });
-      if (t < 1) requestAnimationFrame(step); else mine.abort();
+      start ??= now;
+      const part = Math.min(1, (now - start) / (trip.seconds * 1000 || 1)), at = trip.at(part);
+      live.driven = Math.max(0, at / stops);
+      scrollTo({ top: top() + at * stopLength(), behavior: "instant" });
+      if (part < 1) requestAnimationFrame(step); else mine.abort();
     };
     requestAnimationFrame(step);
   }, wait);
-  signal.addEventListener("abort", () => clearTimeout(timer));
+  signal.addEventListener("abort", () => { clearTimeout(timer); live.driven = null; });
 }

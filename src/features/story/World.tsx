@@ -3,12 +3,12 @@
 import { Canvas, useFrame } from "@react-three/fiber";
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
-import { Bus } from "./Bus";
 import { Director } from "./Director";
 import { Ground } from "./Ground";
 import { Lamps } from "./Lamps";
 import { live } from "./live";
 import { LookPass } from "./LookPass";
+import { Ride } from "./Ride";
 import { Stages } from "./Stage";
 
 function Lights() {
@@ -58,7 +58,7 @@ export default function World({ page, awake, onLost }: { page: React.RefObject<H
       <Lights />
       <Lamps />
       <Ground />
-      <Bus />
+      <Ride />
       <Stages />
       <LookPass />
     </Canvas>
