@@ -9,5 +9,5 @@ export const DEMOS: Demo[] = [
   { slug: "receipt-press", name: "Receipt Press", hook: "Print nonsense on a real receipt printer.", colour: "#f9c80e", ready: false },
   { slug: "overnight-success", name: "Overnight Success", hook: "A film poster, starring you. You're welcome.", colour: "#d7263d", ready: false },
   { slug: "shaadi-seating", name: "Shaadi Seating", hook: "24 guests, 24 grudges, 4 tables.", colour: "#e0457b", ready: false },
-  { slug: "roast", name: "Roast as a Service", hook: "An API that insults your startup idea.", colour: "#2b3a8f", ready: false },
+  { slug: "roast", name: "Roast as a Service", hook: "An API that insults your startup idea.", colour: "#2b3a8f", ready: true },
 ];
