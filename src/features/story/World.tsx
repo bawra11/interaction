@@ -1,11 +1,12 @@
 "use client";
 
 import { Canvas, useFrame } from "@react-three/fiber";
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { Bus } from "./Bus";
 import { Director } from "./Director";
 import { Ground } from "./Ground";
+import { Lamps } from "./Lamps";
 import { live } from "./live";
 import { LookPass } from "./LookPass";
 import { Stages } from "./Stage";
@@ -31,13 +32,23 @@ function Lights() {
   );
 }
 
+/** Sharp, but never more dots than a laptop can redraw smoothly: a huge screen gets bigger dots, not a slower bus. */
+const DOTS = 2_800_000;
+const sharpest = () => Math.min(devicePixelRatio, 1.75, Math.sqrt(DOTS / (innerWidth * innerHeight)));
+
 export default function World({ page, awake, onLost }: { page: React.RefObject<HTMLElement | null>; awake: boolean; onLost: () => void }) {
+  const [sharpness, setSharpness] = useState(sharpest);
+  useEffect(() => {
+    const resized = () => setSharpness(sharpest());
+    addEventListener("resize", resized);
+    return () => removeEventListener("resize", resized);
+  }, []);
   return (
     <Canvas
       eventSource={page as React.RefObject<HTMLElement>}
       eventPrefix="client"
       frameloop={awake ? "always" : "never"}
-      dpr={[1, 1.75]}
+      dpr={sharpness}
       shadows="percentage"
       gl={{ antialias: false, powerPreference: "high-performance" }}
       camera={{ near: 4, far: 160, fov: 30 }}
@@ -45,6 +56,7 @@ export default function World({ page, awake, onLost }: { page: React.RefObject<H
     >
       <Director />
       <Lights />
+      <Lamps />
       <Ground />
       <Bus />
       <Stages />

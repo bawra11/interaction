@@ -47,7 +47,7 @@ export function FirstCamera() {
     s.now = t;
     const zoom = smooth(clamp01((local - 0.26) / 0.22));
     const out = smooth(clamp01((local - 0.7) / 0.14));
-    inner.current.position.z = zoom * 1.5;
+    inner.current.position.z = zoom * 1.1;
     barrel.current.rotation.z = clamp01((local - 0.5) / 0.16) * 2.2;
     if (local > 0.9) return;
     live.fx.fov = 33 - 9 * zoom * (1 - out);
@@ -59,13 +59,13 @@ export function FirstCamera() {
   const body = paint("#26262a", 0.45), trim = paint("#4a4a50", 0.3), glass = paint("#0d1526", 0.05);
   return (
     <group>
-      <Cat stop={3} at={[1.5, 5.5, -4.8]} turn={-0.3} />
+      <Cat stop={3} at={[1.5, 5.5, -6.2]} turn={-0.3} />
       {houses.map((h) => <mesh key={h.x} material={h.m} position={[h.x, h.h / 2, -9.6]} receiveShadow><boxGeometry args={[h.w, h.h, 3]} /></mesh>)}
       {wires.map((g, i) => <mesh key={i} geometry={g} material={body} />)}
       {[-1.1, 1.1].map((z) => <mesh key={z} rotation-x={-Math.PI / 2} position={[0, 0.02, z * 0.8]}><planeGeometry args={[34, 0.12]} /><meshBasicMaterial color="#5b5b5b" /></mesh>)}
 
       {/* the superzoom on its tripod */}
-      <group position={[1.2, 3.4, -4.6]} rotation={[0.06, -0.28, 0]}>
+      <group position={[1.2, 3.4, -6]} rotation={[0.06, -0.28, 0]}>
         <mesh material={body} castShadow><boxGeometry args={[4.6, 2.7, 1.9]} /></mesh>
         <mesh material={body} position={[-1.95, -0.1, 0.5]} castShadow><cylinderGeometry args={[0.62, 0.7, 2.9, 20]} /></mesh>
         <mesh material={body} position={[0.5, 1.6, 0]} castShadow><boxGeometry args={[1.7, 0.8, 1.6]} /></mesh>

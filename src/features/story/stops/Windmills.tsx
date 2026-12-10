@@ -6,6 +6,7 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { Cat } from "../Cat";
 import { Hero } from "../Hero";
+import { Lamp } from "../Lamps";
 import { onAct, say, useStage } from "../live";
 import { paint } from "../materials";
 
@@ -91,8 +92,8 @@ export function Windmills() {
         <mesh position-y={4}><boxGeometry args={[0.06, 6, 0.06]} /><meshBasicMaterial color="#ff3347" toneMapped={false} /></mesh>
       </group>
 
-      <Hero at={[7.2, 0, 0.8]} turn={-0.6} age={0.78} pose="hips" scale={1.25} />
-      <pointLight position={[5, 5, 5]} intensity={90} color="#b8fff0" distance={22} />
+      <Hero at={[6.2, 0, -2.6]} turn={-0.6} age={0.78} pose="hips" scale={1.25} />
+      <Lamp stop={7} at={[5, 5, 5]} power={90} colour="#b8fff0" reach={22} />
 
       {/* the wall: a rack of servers that has read everything */}
       <group position={[12.6, 1.6, 0]}>

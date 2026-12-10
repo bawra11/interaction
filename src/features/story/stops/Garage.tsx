@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { Cat } from "../Cat";
 import { Hero } from "../Hero";
+import { Lamp } from "../Lamps";
 import { onAct, say, useStage } from "../live";
 import { canvasTexture } from "../materials";
 
@@ -131,11 +132,11 @@ export function Garage() {
 
   return (
     <group>
-      <Cat stop={10} at={[-4.4, 0, 2]} turn={0.5} />
-      <mesh position={[0.5, 4, -12.4]}><planeGeometry args={[30, 8]} /><meshStandardMaterial map={shutter} roughness={0.8} /></mesh>
-      {[-5.5, 0.5, 6.5].map((x) => <mesh key={x} position={[x, 7.6, -12]} rotation-z={Math.PI / 2}><cylinderGeometry args={[0.09, 0.09, 4.2, 10]} /><meshBasicMaterial color={x === 0.5 ? "#ffffff" : "#ff3b5c"} toneMapped={false} /></mesh>)}
+      <Cat stop={10} at={[4.6, 0, 2.6]} turn={-0.2} />
+      <mesh position={[0.5, 4, -14]}><planeGeometry args={[30, 8]} /><meshStandardMaterial map={shutter} roughness={0.8} /></mesh>
+      {[-5.5, 0.5, 6.5].map((x) => <mesh key={x} position={[x, 7.6, -13.6]} rotation-z={Math.PI / 2}><cylinderGeometry args={[0.09, 0.09, 4.2, 10]} /><meshBasicMaterial color={x === 0.5 ? "#ffffff" : "#ff3b5c"} toneMapped={false} /></mesh>)}
 
-      <group position={[0.6, 1.5, -6.2]}>
+      <group position={[0.6, 1.5, -7.6]}>
         <mesh position-y={-0.65} receiveShadow castShadow><cylinderGeometry args={[5.4, 5.7, 1.7, 60]} /><meshStandardMaterial color="#2a2c38" roughness={0.35} metalness={0.4} /></mesh>
         <mesh position-y={0.21} rotation-x={Math.PI / 2}><torusGeometry args={[5.3, 0.05, 8, 80]} /><meshBasicMaterial color="#f9c80e" toneMapped={false} /></mesh>
         <group ref={table} position-y={0.2}>
@@ -152,9 +153,9 @@ export function Garage() {
         </group>
       </group>
 
-      <spotLight position={[-3, 10, 4]} angle={0.5} penumbra={0.8} intensity={900} color="#ffffff" target-position={[1, 0, -4]} />
-      <pointLight position={[4, 5, -2]} intensity={40} color="#ffd9c0" distance={14} />
-      <pointLight position={[-4, 4, 2]} intensity={60} color="#9fb8ff" distance={14} />
+      <Lamp stop={10} at={[0.6, 8.5, -8.4]} power={320} colour="#ffffff" reach={13} />
+      <Lamp stop={10} at={[4, 5, -2]} power={40} colour="#ffd9c0" reach={14} />
+      <Lamp stop={10} at={[-4, 4, 2]} power={60} colour="#9fb8ff" reach={14} />
       <Hero at={[7.6, 0, -4]} turn={-0.4} age={1} pose="hips" scale={1.25} />
     </group>
   );

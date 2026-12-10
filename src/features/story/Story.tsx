@@ -50,7 +50,7 @@ export function Story() {
       live.target = clamp01(-box.top / (box.height - innerHeight));
       const { stop, local } = live.pose;
       panels.forEach((panel, i) => {
-        const show = i === stop ? clamp01((local - (i ? 0.08 : -0.1)) / 0.08) * (i === STOP_COUNT - 1 ? 1 : 1 - clamp01((local - 0.82) / 0.09)) : 0;
+        const show = i === stop ? clamp01((local - (i ? 0.05 : -0.1)) / 0.1) * (i === STOP_COUNT - 1 ? 1 : 1 - clamp01((local - 0.8) / 0.08)) : 0;
         panel.style.opacity = String(box.top > innerHeight * 0.5 ? 0 : show);
         panel.style.visibility = show > 0.02 ? "visible" : "hidden";
       });
@@ -79,7 +79,7 @@ export function Story() {
       )}
       <Opening road={road} />
 
-      <div ref={road} className={mode === "still" ? undefined : css.road} style={mode === "still" ? undefined : { height: `${STOP_COUNT * 170}svh` }}>
+      <div ref={road} className={mode === "still" ? undefined : css.road} style={mode === "still" ? undefined : { height: `${STOP_COUNT * 110}svh` }}>
         {mode === "still" ? <Stills /> : (
           <div className={css.window}>
             {STOPS.map((s, i) => (

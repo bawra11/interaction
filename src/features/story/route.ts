@@ -1,6 +1,6 @@
 /**
  * The road of Bus No. 11, as pure maths.
- * Each stop is one straight leg: arrive, dawdle at the stop, run into a wall, turn a quarter.
+ * Each stop is one straight leg: dawdle past the stop, run into a wall, turn a quarter.
  * Legs alternate between +x and -z, so seen from the (+x, +z) corner the bus always travels to the right.
  */
 export const STOP_COUNT = 11;
@@ -8,18 +8,15 @@ export const LEG = 19;
 /** Where along a leg the stop's scene stands. */
 export const STAGE = 10;
 
-const ARRIVED = 0.24;
-const LEAVING = 0.72;
-export const BUMP = 0.92;
+export const BUMP = 0.88;
+/** How much slower the bus goes past a stop than between stops: 0 is steady, 1 stands still. */
+const BUS_EASE = 0.5;
+const VIEW_EASE = 0.3;
 
 const clamp = (n: number, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, n));
 const smooth = (t: number) => t * t * (3 - 2 * t);
-
-function alongLeg(local: number): number {
-  if (local < ARRIVED) return (STAGE - 1) * (1 - (1 - local / ARRIVED) ** 2);
-  if (local < LEAVING) return STAGE - 1 + (2 * (local - ARRIVED)) / (LEAVING - ARRIVED);
-  return STAGE + 1 + (LEG - STAGE - 1) * clamp((local - LEAVING) / (BUMP - LEAVING)) ** 1.8;
-}
+/** 0 to 1, slowest in the middle, with no sudden changes of speed. */
+const dawdle = (t: number, ease: number) => t + (ease * Math.sin(2 * Math.PI * t)) / (2 * Math.PI);
 
 /** Corner where a leg begins, and the way it points. Heading 0 faces +x; a quarter turn left faces -z. */
 export function legAt(stop: number) {
@@ -35,7 +32,7 @@ export function poseAt(progress: number): Pose {
 
   const leg = legAt(stop);
   const turn = clamp((local - BUMP) / (1 - BUMP));
-  const distance = alongLeg(local);
+  const distance = LEG * dawdle(clamp(local / BUMP), BUS_EASE);
   return {
     x: leg.x + Math.cos(leg.heading) * distance,
     z: leg.z - Math.sin(leg.heading) * distance,
@@ -45,4 +42,22 @@ export function poseAt(progress: number): Pose {
     wheelSpin: turn * Math.PI * 5,
     bumps: stop + (local >= BUMP ? 1 : 0),
   };
+}
+
+/** The camera glides through these: each corner of the road, and each stop in between. */
+function viewpoint(n: number, shift: number) {
+  const i = clamp(n, 0, STOP_COUNT * 2), stop = Math.floor(i / 2), leg = legAt(stop), along = { x: Math.cos(leg.heading), z: -Math.sin(leg.heading) };
+  if (i === STOP_COUNT * 2) return { x: leg.x - 2, y: 1.8, z: leg.z - 1 }; // the end of the road: back far enough to see the last stop too
+  if (i % 2 === 0) return { x: leg.x, y: 1.4, z: leg.z };
+  // Beside the road rather than on it, because that is where the stop stands.
+  return { x: leg.x + along.x * (STAGE + shift) + along.z * 2.2, y: 2.2, z: leg.z + along.z * (STAGE + shift) - along.x * 2.2 };
+}
+
+/** Where the camera looks: one smooth curve from the first stop to the last. */
+export function aimAt(progress: number, shift = 0) {
+  const along = clamp(progress) * STOP_COUNT, stop = Math.min(STOP_COUNT - 1, Math.floor(along + 1e-9));
+  const at = (stop + dawdle(clamp(along - stop), VIEW_EASE)) * 2, i = Math.min(STOP_COUNT * 2 - 1, Math.floor(at)), t = at - i;
+  const [a, b, c, d] = [-1, 0, 1, 2].map((k) => viewpoint(i + k, shift));
+  const bend = (k: "x" | "y" | "z") => b[k] + 0.5 * t * (c[k] - a[k] + t * (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k] + t * (3 * (b[k] - c[k]) + d[k] - a[k])));
+  return { x: bend("x"), y: bend("y"), z: bend("z") };
 }

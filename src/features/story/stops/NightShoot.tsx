@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { Cat } from "../Cat";
 import { Hero } from "../Hero";
+import { Lamp } from "../Lamps";
 import { live, onAct, say, useStage } from "../live";
 import { canvasTexture, paint } from "../materials";
 import { legAt } from "../route";
@@ -91,7 +92,7 @@ export function NightShoot() {
 
   return (
     <group>
-      <Cat stop={4} at={[6.6, 0, 1.4]} turn={0.2} />
+      <Cat stop={4} at={[5.4, 0, 2.5]} turn={0.2} />
       {bokeh.map((b, i) => <sprite key={i} position={b.at} scale={b.size} material={b.m} />)}
       <group ref={streaks}>
         {trails.map((t, i) => <mesh key={i} geometry={t.geo}><meshBasicMaterial color={t.colour} toneMapped={false} /></mesh>)}
@@ -112,8 +113,8 @@ export function NightShoot() {
         <mesh position={[0.45, 2.85, 0.31]}><circleGeometry args={[0.06, 12]} /><meshBasicMaterial color="#ff3b3b" /></mesh>
       </group>
       <Hero at={[5.3, 0, -4]} turn={-0.5} age={0.48} pose="point" scale={1.25} />
-      <pointLight position={[7, 5, 1]} intensity={60} color="#8fa8ff" distance={16} />
-      <pointLight position={[-2, 3, 4]} intensity={46} color="#ffb36b" distance={14} />
+      <Lamp stop={4} at={[7, 5, 1]} power={60} colour="#8fa8ff" reach={16} />
+      <Lamp stop={4} at={[-2, 3, 4]} power={46} colour="#ffb36b" reach={14} />
 
       {/* the wall: a studio flash */}
       <group position={[12.6, 0, 0]}>

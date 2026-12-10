@@ -24,7 +24,9 @@ float noise(vec2 p){
 }
 float fbm(vec2 p){ return noise(p)*.53 + noise(p*2.03+7.1)*.29 + noise(p*4.1+3.7)*.18; }
 float dist(vec2 uv){ float z = texture2D(tDepth, uv).r*2.-1.; return 2.*uNear*uFar / (uFar+uNear - z*(uFar-uNear)); }
-vec3 scene(vec2 uv){ return texture2D(tColor, uv).rgb; }
+vec3 scene(vec2 uv){ return textureLod(tColor, uv, 0.).rgb; }
+/** A smaller, softer copy of the picture: each step up halves it. */
+vec3 soft(vec2 uv, float step){ return textureLod(tColor, uv, step).rgb; }
 float luma(vec3 c){ return dot(c, vec3(.2126,.7152,.0722)); }
 
 float outline(vec2 uv, float px){
@@ -39,22 +41,22 @@ float outline(vec2 uv, float px){
 vec3 film(vec3 x){ return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14), 0., 1.); }
 
 void main(){
-  float beat = floor(uTime*7.);
+  float drift = uTime*.45;
   vec2 px = vUv*uRes;
-  vec2 shake = vec2(noise(px/34.+beat*3.1), noise(px/34.+beat*5.7+40.)) - .5;
+  vec2 shake = vec2(noise(px/34.+vec2(drift, -drift*.6)), noise(px/34.+vec2(40.-drift*.7, drift))) - .5;
   vec2 uv = vUv + shake*u_wobble*2./uRes;
 
   vec3 col;
   if (u_blur > .4) {
     vec3 sum = vec3(0.); float n = 0.;
-    for (int i=0;i<22;i++){ float a = float(i)*2.39996, r = sqrt(float(i)/22.); sum += scene(uv + vec2(cos(a),sin(a))*r*u_blur/uRes); n += 1.; }
+    for (int i=0;i<22;i++){ float a = float(i)*2.39996, r = sqrt(float(i)/22.); sum += soft(uv + vec2(cos(a),sin(a))*r*u_blur/uRes, 1.5); n += 1.; }
     col = sum/n;
   } else col = scene(uv);
 
   if (u_glow > .01) {
-    vec3 g = vec3(0.); float spin = hash(px)*6.283;
-    for (int i=0;i<20;i++){ float a = float(i)*2.39996 + spin, r = sqrt(float(i)+.5+spin*.15)*5.6*uRes.y/900.; vec3 s = scene(uv + vec2(cos(a),sin(a))*r/uRes); g += max(s-.75, 0.); }
-    col += g/20.*u_glow*2.2;
+    vec3 g = vec3(0.); float near = log2(max(uRes.y/60., 1.));
+    for (int i=0;i<12;i++){ float a = float(i)*2.39996, r = sqrt(float(i)+.5)*7.*uRes.y/900.; g += max(soft(uv + vec2(cos(a),sin(a))*r/uRes, near) - .3, 0.); }
+    col += g/12.*u_glow*1.5;
   }
 
   float l = luma(col);
@@ -78,7 +80,7 @@ void main(){
   }
   if (u_streak > .01) {
     vec2 q = mat2(.79,-.61,.61,.79)*px + shake*3.;
-    float stroke = fbm(vec2(q.x/120., q.y/3.4) + beat*.0);
+    float stroke = fbm(vec2(q.x/120., q.y/3.4));
     float cover = smoothstep(.3,.56, stroke*.62 + tooth*.42 + (1.-l)*.16);
     col = mix(col, mix(uPaper, col, cover), u_streak*.85);
   }
@@ -110,7 +112,7 @@ export function LookPass() {
   const { gl, scene, camera, size, viewport } = useThree();
 
   const pass = useMemo(() => {
-    const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
+    const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
     target.depthTexture = new THREE.DepthTexture(1, 1);
     const uniforms: Record<string, THREE.IUniform> = {
       tColor: { value: target.texture }, tDepth: { value: target.depthTexture },
@@ -139,6 +141,7 @@ export function LookPass() {
     u.uNear.value = cam.near;
     u.uFar.value = cam.far;
     for (const k of SHADER_KEYS) u["u_" + k].value = live.look[k];
+    pass.target.texture.generateMipmaps = live.look.glow > 0.01 || live.look.blur > 0.4;
     gl.setRenderTarget(pass.target);
     gl.render(scene, camera);
     gl.setRenderTarget(null);

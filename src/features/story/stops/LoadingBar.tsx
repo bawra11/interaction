@@ -67,7 +67,7 @@ export function LoadingBar() {
       s.seconds += dt;
       const key = s.seconds.toFixed(1);
       if (key !== s.drawn) { s.drawn = key; drawPage(s.seconds); }
-      if (local > 0.6) ram();
+      if (local > 0.52) ram();
     } else if (s.phase === "ramming") {
       s.t += dt;
       const turn = Math.min(1, s.t / 0.3), go = Math.max(0, Math.min(1, (s.t - 0.3) / 0.28));
