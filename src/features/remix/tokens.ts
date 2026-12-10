@@ -36,7 +36,7 @@ export const DEFAULTS: Remix = {
   colours: {},
   scenes: {},
   hero: { gender: "he", hair: "curly", glasses: true, beard: true, skin: "#b9774a", hairColour: "#1d1716", shirt: "#2f7de1" },
-  bus: { number: "11", body: "#d7263d", stripe: "#f9c80e" },
+  bus: { number: "bWr", body: "#d7263d", stripe: "#f9c80e" },
 };
 
 /** Where each gender starts; every part can still be changed on its own. */
@@ -45,6 +45,9 @@ export const PRESETS: Record<Hero["gender"], Partial<Hero>> = {
   she: { hair: "long", beard: false },
   they: { hair: "bun", beard: false },
 };
+
+/** Has the visitor changed anything? Takes a tidy Remix, as `clean` returns it. */
+export const isChanged = (r: Remix) => JSON.stringify(r) !== JSON.stringify(DEFAULTS);
 
 const isRecord = (x: unknown): x is Record<string, unknown> => typeof x === "object" && x !== null && !Array.isArray(x);
 const isColour = (x: unknown): x is string => typeof x === "string" && /^#[0-9a-f]{6}$/i.test(x);

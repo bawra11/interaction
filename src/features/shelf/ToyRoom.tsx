@@ -7,7 +7,7 @@ export function ToyRoom({ as: Main = "section", heading: Heading = "h2" }: { as?
   return (
     <Main id="toys" className={`khata ${css.room}`}>
       <Heading className={css.title}><Word k="play.title">My toys. Wash your hands first.</Word></Heading>
-      <p className={css.intro}><Word k="play.intro">I built these ideas for real businesses, then rebuilt them from scratch so you could break them for free.</Word></p>
+      <p className={`hand ${css.intro}`}><Word k="play.intro">I built these ideas for real businesses, then rebuilt them from scratch so you could break them for free.</Word></p>
       <Shelf />
     </Main>
   );

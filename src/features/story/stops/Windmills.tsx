@@ -7,7 +7,7 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { Cat } from "../Cat";
 import { Hero } from "../Hero";
 import { Lamp } from "../Lamps";
-import { onAct, say, useStage } from "../live";
+import { onAct, onRewind, say, useStage } from "../live";
 import { paint } from "../materials";
 
 const COUNT = 200;
@@ -53,6 +53,7 @@ export function Windmills() {
     reveal();
     say(7, `Number ${sick()}. It fails in 11 days. You were about to say that.`);
   }));
+  useEffect(() => onRewind(7, () => { game.current.shown = false; }), []);
   const nextRound = () => { game.current.round += 1; game.current.shown = false; say(7, "Another one is sick. Find it before my machine does."); };
 
   const click = (e: ThreeEvent<MouseEvent>) => {

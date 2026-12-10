@@ -2,6 +2,7 @@ import { play } from "@/features/sound";
 import { useFrame } from "@react-three/fiber";
 import { Color } from "three";
 import { LOOKS, type LookNumbers } from "./looks";
+import { makeRewinder } from "./rewind";
 import { poseAt, type Pose } from "./route";
 
 /** What the 3D world is doing right now. Written once a frame by Director, read by everything else. */
@@ -28,7 +29,10 @@ export function useStage(stop: number, fn: (local: number, dt: number, time: num
 
 /** Buttons in the page talk to the 3D stops through these. */
 const bus = new EventTarget();
-export const emitAct = (stop: number) => bus.dispatchEvent(new CustomEvent(`act${stop}`));
+export function emitAct(stop: number) {
+  touched(stop);
+  bus.dispatchEvent(new CustomEvent(`act${stop}`));
+}
 export function onAct(stop: number, fn: () => void) {
   bus.addEventListener(`act${stop}`, fn);
   return () => bus.removeEventListener(`act${stop}`, fn);
@@ -38,6 +42,21 @@ export function onSay(fn: (stop: number, text: string) => void) {
   const listener = (e: Event) => { const d = (e as CustomEvent<{ stop: number; text: string }>).detail; fn(d.stop, d.text); };
   bus.addEventListener("say", listener);
   return () => bus.removeEventListener("say", listener);
+}
+
+/** Scroll back, or leave, and a stop goes back to how you found it. */
+const rewinder = makeRewinder();
+export const touched = (stop: number) => rewinder.touched(stop, live.pose.local);
+export function onRewind(stop: number, fn: () => void) {
+  bus.addEventListener(`rewind${stop}`, fn);
+  return () => bus.removeEventListener(`rewind${stop}`, fn);
+}
+/** Called once a frame by Director. */
+export function rewindIfNeeded() {
+  const stop = rewinder.step(live.pose.stop, live.pose.local);
+  if (stop === null) return;
+  bus.dispatchEvent(new CustomEvent(`rewind${stop}`));
+  say(stop, "");
 }
 
 /** The cat hunt. */

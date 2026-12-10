@@ -14,7 +14,7 @@ export function ToyPage({ slug, children }: { slug: string; children: React.Reac
       <main style={{ "--toy": toy.colour } as React.CSSProperties}>
         <div className={`khata ${css.head}`}>
           <h1 className={css.title}><Word k={`toy.${slug}`}>{toy.name}</Word></h1>
-          <p className={css.hook}><Word k={`toy.${slug}.hook`}>{toy.hook}</Word></p>
+          <p className={`hand ${css.hook}`}><Word k={`toy.${slug}.hook`}>{toy.hook}</Word></p>
         </div>
         {children}
       </main>

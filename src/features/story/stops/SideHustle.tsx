@@ -5,7 +5,7 @@ import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { Cat } from "../Cat";
 import { Hero } from "../Hero";
-import { live, onAct, say, useStage } from "../live";
+import { live, onAct, onRewind, say, useStage } from "../live";
 import { displayFont, pageFont, paint } from "../materials";
 
 const W = 420, H = 860, GOAL = 10000;
@@ -53,6 +53,8 @@ export function SideHustle() {
     for (let i = 0; i < 3; i++) pop();
     say(6, THANKS[(extra.current - 1) % THANKS.length].replace("{n}", (GOAL + extra.current).toLocaleString("en-IN")));
   }), []);
+
+  useEffect(() => onRewind(6, () => { extra.current = 0; }), []);
 
   useStage(6, (local, dt) => {
     const t = clamp01((local - 0.1) / 0.38);

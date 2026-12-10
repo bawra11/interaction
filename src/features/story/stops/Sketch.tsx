@@ -3,7 +3,7 @@
 import type { ThreeEvent } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import { live, onAct, useStage } from "../live";
+import { live, onAct, onRewind, useStage } from "../live";
 import { Cat } from "../Cat";
 import { Hero } from "../Hero";
 import { paint } from "../materials";
@@ -23,6 +23,7 @@ export function Sketch() {
   useEffect(() => onAct(1, () => {
     for (let i = 0; i < 7; i++) { dab.current.hue += 1; splash(W * (0.12 + Math.random() * 0.76), H * (0.12 + Math.random() * 0.76), 60 + Math.random() * 110); }
   }));
+  useEffect(() => onRewind(1, page.wipe), [page]);
   useEffect(() => () => page.texture.dispose(), [page]);
 
   useStage(1, (local) => {

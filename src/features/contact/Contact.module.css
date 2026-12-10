@@ -7,7 +7,7 @@
   max-width: 72rem; margin: calc(var(--line) * 2) 0 calc(var(--line) * 2);
 }
 .services dt { font: 400 1.3rem / var(--line) var(--display); }
-.services dd { margin: 0; max-width: 30ch; color: var(--ink-soft); }
+.services dd { margin: 0; max-width: 30ch; }
 
 .buttons { display: flex; flex-wrap: wrap; gap: 0.85rem; }
 .buttons [data-tone="paper"] { background: var(--rule); }

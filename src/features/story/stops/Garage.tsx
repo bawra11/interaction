@@ -5,7 +5,7 @@ import * as THREE from "three";
 import { Cat } from "../Cat";
 import { Hero } from "../Hero";
 import { Lamp } from "../Lamps";
-import { onAct, say, useStage } from "../live";
+import { onAct, onRewind, say, useStage } from "../live";
 import { canvasTexture } from "../materials";
 
 const SAY = ["The dream: a roadster and a tourer. That's about 40 websites.", "The honest one: a box on wheels and a bike that likes bad roads. 12 websites."];
@@ -117,6 +117,7 @@ export function Garage() {
   const beams = useRef<THREE.Group>(null!);
   const pick = useRef({ side: 0, turn: 0 });
   useEffect(() => onAct(10, () => { const p = pick.current; p.side += 1; say(10, SAY[p.side % 2]); }), []);
+  useEffect(() => onRewind(10, () => { pick.current.side = 0; }), []);
 
   const beam = useMemo(() => new THREE.MeshBasicMaterial({ color: "#ffeab8", map: canvasTexture(8, 128, (c) => { const g = c.createLinearGradient(0, 0, 0, 128); g.addColorStop(0, "#888"); g.addColorStop(1, "#000"); c.fillStyle = g; c.fillRect(0, 0, 8, 128); }), transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }), []);
   const shutter = useMemo(() => canvasTexture(64, 256, (c) => { for (let y = 0; y < 256; y += 16) { const g = c.createLinearGradient(0, y, 0, y + 16); g.addColorStop(0, "#3b3f4f"); g.addColorStop(1, "#1c1e28"); c.fillStyle = g; c.fillRect(0, y, 64, 16); } }), []);

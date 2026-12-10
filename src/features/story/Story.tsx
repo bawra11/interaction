@@ -6,6 +6,7 @@ import { Word } from "@/features/remix";
 import { play, SoundButton } from "@/features/sound";
 import { STOPS } from "./copy";
 import { emitAct, findCat, live, onSay } from "./live";
+import { roll, stopRolling } from "./roll";
 import { STOP_COUNT } from "./route";
 import { Stills } from "./Stills";
 import css from "./Story.module.css";
@@ -13,6 +14,10 @@ import css from "./Story.module.css";
 const World = dynamic(() => import("./World"), { ssr: false });
 const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
 const ACT_SOUNDS = ["crash", "pop", "bell", "shutter", "shutter", "pop", "ding", "ding", "pop", "pop", "ding"] as const;
+
+/** Where in each stop the story rests when it drives itself, and how long a button's trick gets before it drives on. */
+const REST = [0.42, 0.62, 0.5, 0.6, 0.5, 0.5, 0.55, 0.5, 0.4, 0.5, 0.75];
+const WATCH = [1600, 1800, 1600, 1600, 1800, 2200, 2200, 2800, 2600, 3200];
 
 const canDo3D = () => {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return false;
@@ -69,6 +74,22 @@ export function Story() {
     return () => watch.disconnect();
   }, []);
 
+  useEffect(() => stopRolling, []);
+
+  const restAt = (stop: number) => {
+    const box = road.current!.getBoundingClientRect();
+    return scrollY + box.top + (box.height - innerHeight) * ((stop + REST[stop]) / STOP_COUNT);
+  };
+  const act = (i: number) => {
+    play(ACT_SOUNDS[i]);
+    emitAct(i);
+    if (i < STOP_COUNT - 1) roll(() => restAt(i + 1), { wait: WATCH[i] });
+  };
+  const start = () => {
+    if (mode === "3d") roll(() => restAt(0), { seconds: 1.6 });
+    else road.current!.scrollIntoView();
+  };
+
   return (
     <main ref={root} className={css.story}>
       {mode === "3d" && (
@@ -78,7 +99,7 @@ export function Story() {
           </div>
         </div>
       )}
-      <Opening road={road} />
+      <Opening start={start} />
 
       <div ref={road} className={mode === "still" ? undefined : css.road} style={mode === "still" ? undefined : { height: `${STOP_COUNT * 110}svh` }}>
         {mode === "still" ? <Stills /> : (
@@ -87,7 +108,7 @@ export function Story() {
               <section key={s.name} data-panel className={css.panel} data-dark={s.dark || undefined}>
                 <p className={css.stop}><b>{i + 1}</b> <Word k={`stop${i + 1}.name`}>{s.name}</Word></p>
                 <h2 className={css.line} data-long={s.line.length > 55 || undefined}><Word k={`stop${i + 1}.line`}>{s.line}</Word></h2>
-                <button className="ticket" data-tone={i === STOP_COUNT - 1 ? "paper" : s.dark ? "yellow" : "red"} onClick={() => { play(ACT_SOUNDS[i]); emitAct(i); }}><Word k={`stop${i + 1}.action`}>{s.action}</Word></button>
+                <button className="ticket" data-tone={i === STOP_COUNT - 1 ? "paper" : s.dark ? "yellow" : "red"} onClick={() => act(i)}><Word k={`stop${i + 1}.action`}>{s.action}</Word></button>
                 <button className={css.catButton} onClick={() => findCat(i)}>Find the cat</button>
                 {i === STOP_COUNT - 1 && (
                   <p className={css.exits}>
@@ -110,20 +131,18 @@ export function Story() {
 }
 
 /** Pull the toy back and let go. */
-function Opening({ road }: { road: React.RefObject<HTMLDivElement | null> }) {
+function Opening({ start }: { start: () => void }) {
   const drag = useRef<number | null>(null);
 
   const go = () => {
-    const from = live.pull, start = performance.now();
+    const from = live.pull, letGo = performance.now();
     const unwind = (now: number) => {
-      const t = Math.min(1, (now - start) / 260);
+      const t = Math.min(1, (now - letGo) / 260);
       live.pull = from * (1 - t * t);
       if (t < 1) requestAnimationFrame(unwind);
     };
     requestAnimationFrame(unwind);
-    const box = road.current!.getBoundingClientRect();
-    const first = getComputedStyle(road.current!).pointerEvents === "none" ? ((box.height - innerHeight) / STOP_COUNT) * 0.42 : 0;
-    scrollTo({ top: scrollY + box.top + first, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    start();
   };
 
   return (
@@ -135,7 +154,7 @@ function Opening({ road }: { road: React.RefObject<HTMLDivElement | null> }) {
       onPointerCancel={() => { drag.current = null; live.pull = 0; }}
     >
       <h1 className={css.title}><Word k="opening.title">Some assembly required.</Word></h1>
-      <p className={css.intro}><Word k="opening.intro">{"I'm {name}. I build websites and apps, and I'm better at it than I am at being modest. This toy bus will explain."}</Word></p>
+      <p className={`hand ${css.intro}`}><Word k="opening.intro">{"I'm {name}. I build websites and apps, and I'm better at it than I am at being modest. This toy bus will explain."}</Word></p>
       <button className="ticket" data-tone="red" onClick={() => { live.pull = 1; setTimeout(go, 320); }}><Word k="opening.pull">Pull me back. It only makes me faster.</Word></button>
     </section>
   );

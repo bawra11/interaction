@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { clean, DEFAULTS, GENDERS } from "./tokens.ts";
+import { clean, DEFAULTS, GENDERS, isChanged } from "./tokens.ts";
 
 test("nothing saved gives the site as baWra made it", () => {
   assert.deepEqual(clean(undefined), DEFAULTS);
@@ -44,3 +44,14 @@ test("an empty text is allowed, an empty name is not", () => {
 test("the hero can be he, she or they", () => {
   assert.deepEqual(GENDERS, ["he", "she", "they"]);
 });
+
+test("it knows when a visitor has changed something, and when it's all back", () => {
+  assert.equal(isChanged(DEFAULTS), false);
+  assert.equal(isChanged(clean(undefined)), false);
+  assert.equal(isChanged(clean({ words: { a: "mine" } })), true);
+  assert.equal(isChanged(clean({ hero: { beard: false } })), true);
+  assert.equal(isChanged(clean({ bus: { number: "47" } })), true);
+  assert.equal(isChanged(clean({ words: {}, inks: {}, name: DEFAULTS.name })), false);
+});
+
+test("the bus says bWr, not 11", () => assert.equal(DEFAULTS.bus.number, "bWr"));

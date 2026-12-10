@@ -74,6 +74,11 @@ export function makePainting() {
       dabs.c.fill();
       dirty = true;
     },
+    /** Takes every splash off again. */
+    wipe() {
+      dabs.c.clearRect(0, 0, W, H);
+      dirty = true;
+    },
     /** pencil and wash both run 0 to 1. */
     show(pencil: number, wash: number) {
       const key = pencil.toFixed(3) + wash.toFixed(3);

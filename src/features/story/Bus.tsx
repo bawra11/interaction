@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { useRemix } from "@/features/remix";
-import { live, onAct } from "./live";
+import { live, onAct, onRewind } from "./live";
 import { boardTexture, paint } from "./materials";
 import { BUMP } from "./route";
 
@@ -66,6 +66,7 @@ export function Bus() {
 
   const breakIt = () => { burst.current.want = 1; burst.current.until = performance.now() + 2600; };
   useEffect(() => onAct(0, breakIt), []);
+  useEffect(() => onRewind(0, () => { burst.current.want = 0; }), []);
 
   useFrame((_, rawDt) => {
     const dt = Math.min(rawDt, 0.05);

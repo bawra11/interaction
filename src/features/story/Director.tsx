@@ -4,7 +4,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { useRef } from "react";
 import * as THREE from "three";
 import { remix } from "@/features/remix";
-import { live } from "./live";
+import { live, rewindIfNeeded } from "./live";
 import { LOOKS, NUMBER_KEYS } from "./looks";
 import { aimAt, poseAt, STOP_COUNT } from "./route";
 
@@ -30,6 +30,7 @@ export function Director() {
     }
     live.progress += (live.target - live.progress) * (1 - Math.exp(-Math.min(dt, 0.1) * 9));
     const pose = (live.pose = poseAt(live.progress));
+    rewindIfNeeded();
     const { stop, local } = pose;
 
     const a = LOOKS[stop], b = LOOKS[Math.min(stop + 1, LOOKS.length - 1)];

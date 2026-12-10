@@ -2,6 +2,9 @@
 :global([data-busy]) .dock { display: none; }
 .toggle { min-height: 2.5rem; padding: 0.2rem 0.95rem; border: 0; border-radius: 6px; background: #fff; color: #16205c; font-weight: 700; font-size: 0.95rem; box-shadow: 0 1px 6px #0c103033; }
 .toggle:hover { background: #16205c; color: #fff; }
+.toggle[data-restore] { background: #d7263d; color: #fff; }
+.toggle[data-restore]:hover { background: #b01c30; }
+.buttons { display: flex; gap: 0.4rem; }
 
 .panel { width: min(22rem, calc(100vw - 1.5rem)); max-height: min(34rem, calc(100svh - 9rem)); display: flex; flex-direction: column; background: #fff; border-radius: 12px; box-shadow: 0 12px 40px #0c103040; overflow: hidden; }
 .top { display: flex; align-items: center; justify-content: space-between; padding: 0.9rem 0.6rem 0.5rem 1.1rem; }

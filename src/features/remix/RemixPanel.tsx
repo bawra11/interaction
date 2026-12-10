@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { HeroFace } from "./HeroFace";
 import { change, startOver, useRemix } from "./store";
-import { COLOURS, GENDERS, HAIRS, PRESETS, SCENE_COLOURS, type ColourName, type Hero, type Remix } from "./tokens";
+import { COLOURS, GENDERS, HAIRS, isChanged, PRESETS, SCENE_COLOURS, type ColourName, type Hero, type Remix } from "./tokens";
 import { originals } from "./Word";
 import css from "./RemixPanel.module.css";
 
@@ -16,6 +16,7 @@ export function RemixPanel() {
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<(typeof TABS)[number]>("Hero");
   const [picked, setPicked] = useState<{ k: string; ink: string } | null>(null);
+  const changed = isChanged(r);
   const rewriting = open && tab === "Words";
   const toggle = useRef<HTMLButtonElement>(null);
 
@@ -105,7 +106,7 @@ export function RemixPanel() {
 
             {tab === "Bus" && (
               <>
-                <label className={css.text}>Route number<input value={r.bus.number} maxLength={4} onChange={(e) => set({ bus: { ...r.bus, number: e.target.value || " " } })} onFocus={(e) => e.target.select()} /></label>
+                <label className={css.text}>Sign on the bus<input value={r.bus.number} maxLength={4} onChange={(e) => set({ bus: { ...r.bus, number: e.target.value || " " } })} onFocus={(e) => e.target.select()} /></label>
                 <div className={css.swatches}>
                   <Swatch label="Paint" value={r.bus.body} onChange={(body) => set({ bus: { ...r.bus, body } })} />
                   <Swatch label="Stripe" value={r.bus.stripe} onChange={(stripe) => set({ bus: { ...r.bus, stripe } })} />
@@ -115,12 +116,16 @@ export function RemixPanel() {
           </div>
 
           <div className={css.foot}>
-            <button className={css.reset} onClick={() => { startOver(); setPicked(null); }}>Put it all back. I had taste.</button>
             <p>Gone when you close this tab.</p>
           </div>
         </div>
       )}
-      <button ref={toggle} className={css.toggle} aria-expanded={open} onClick={() => (open ? close() : setOpen(true))}>Make it yours</button>
+      <div className={css.buttons}>
+        {changed && !open && <button className={css.toggle} onClick={() => setOpen(true)}>Edit</button>}
+        {changed
+          ? <button ref={toggle} className={css.toggle} data-restore onClick={() => { startOver(); setPicked(null); }}>Restore original</button>
+          : <button ref={toggle} className={css.toggle} aria-expanded={open} onClick={() => (open ? close() : setOpen(true))}>Make it yours</button>}
+      </div>
     </aside>
   );
 }

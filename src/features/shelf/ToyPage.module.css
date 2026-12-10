@@ -1,12 +1,10 @@
-.head { padding-top: 5.5rem; padding-bottom: 1.75rem; }
+.head { padding-top: 6rem; padding-bottom: 1.75rem; }
 .title { font-size: clamp(2.2rem, 6vw, 4.4rem); }
-.hook { margin-top: 0.6rem; font-size: 1.2rem; }
 
 /* On a laptop the toy needs the height more than its name does. */
 @media (min-width: 861px) {
   .head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 1.5rem; padding-top: 4.6rem; padding-bottom: 0.9rem; }
   .title { font-size: clamp(2rem, 3.6vw, 3.2rem); }
-  .hook { margin: 0; }
 }
 
 /* While a game is on, the title would sit half hidden behind the logo. */

@@ -5,7 +5,7 @@ import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { Cat } from "../Cat";
 import { Hero } from "../Hero";
-import { onAct, say, useStage } from "../live";
+import { onAct, onRewind, say, useStage } from "../live";
 import { boardTexture, paint } from "../materials";
 
 const ORDERS = [
@@ -36,6 +36,8 @@ export function Robots() {
     o.at = o.now;
     say(9, ORDERS[o.n].join(" "));
   }), []);
+
+  useEffect(() => onRewind(9, () => { order.current.n = -1; order.current.at = -9; }), []);
 
   useStage(9, (_, __, t) => {
     const o = order.current;

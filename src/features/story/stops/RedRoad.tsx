@@ -81,7 +81,7 @@ export function RedRoad() {
     poster("#7a1f5c", "#ffd23f", "LOUD", (c) => { for (const [x, y] of [[104, 150], [196, 150], [150, 236]]) { c.lineWidth = 16; c.beginPath(); c.arc(x, y, 38, 0, 7); c.stroke(); c.beginPath(); c.arc(x, y, 16, 0, 7); c.fill(); } }),
     poster("#f4efe2", "#d7263d", "300", (c) => { c.lineWidth = 14; c.beginPath(); c.arc(150, 210, 98, Math.PI * 0.8, Math.PI * 2.2); c.stroke(); for (let i = 0; i < 9; i++) { const a = Math.PI * (0.8 + i * 0.175); c.lineWidth = 8; c.beginPath(); c.moveTo(150 + 84 * Math.cos(a), 210 + 84 * Math.sin(a)); c.lineTo(150 + 66 * Math.cos(a), 210 + 66 * Math.sin(a)); c.stroke(); } path(c, "M150 210l70-38", 14); }),
   ].map((map) => new THREE.MeshStandardMaterial({ map, roughness: 0.9 })), []);
-  const stone = useMemo(() => boardTexture("11 km", "#f6f3ea", "#1c1c24", 256, 256), []);
+  const stone = useMemo(() => boardTexture("bWr", "#f6f3ea", "#1c1c24", 256, 256), []);
 
   useEffect(() => onAct(2, () => { const r = rung.current; r.at = r.now; say(2, BELLS[r.count++ % BELLS.length]); }), []);
   useStage(2, (_, __, t) => {

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRemix, Word } from "@/features/remix";
 import css from "./TopBar.module.css";
 
-/** The destination board on the front of Bus No. 11. */
+/** The destination board on the front of the bus. */
 export function TopBar({ children }: { children?: React.ReactNode }) {
   const { name } = useRemix();
   return (

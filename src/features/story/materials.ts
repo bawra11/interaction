@@ -30,6 +30,7 @@ export function boardTexture(text: string, back: string, front: string, w = 256,
     c.fillRect(0, 0, w, h);
     c.fillStyle = front;
     c.font = `${h * 0.78}px ${displayFont()}`;
+    c.font = `${h * 0.78 * Math.min(1, (w * 0.86) / c.measureText(text).width)}px ${displayFont()}`;
     c.textAlign = "center";
     c.textBaseline = "middle";
     c.fillText(text, w / 2, h * 0.54);

@@ -16,7 +16,7 @@ export function Contact() {
         {SERVICES.map((s) => (
           <div key={s.name}>
             <dt><Word k={`hire.${s.name}`}>{s.name}</Word></dt>
-            <dd><Word k={`hire.${s.name}.line`}>{s.line}</Word></dd>
+            <dd className="hand"><Word k={`hire.${s.name}.line`}>{s.line}</Word></dd>
           </div>
         ))}
       </dl>

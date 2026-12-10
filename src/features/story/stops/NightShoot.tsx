@@ -6,7 +6,7 @@ import * as THREE from "three";
 import { Cat } from "../Cat";
 import { Hero } from "../Hero";
 import { Lamp } from "../Lamps";
-import { live, onAct, say, useStage } from "../live";
+import { live, onAct, onRewind, say, useStage } from "../live";
 import { canvasTexture, paint } from "../materials";
 import { legAt } from "../route";
 
@@ -48,6 +48,8 @@ export function NightShoot() {
     wantsPhoto.current = true;
     say(4, drawing.current.strokes ? "Saved. Frame it. Credit me." : "Saved. You photographed nothing. Very modern.");
   }), []);
+
+  useEffect(() => onRewind(4, () => { film.c.clearRect(0, 0, W, H); film.texture.needsUpdate = true; drawing.current.strokes = 0; }), [film]);
 
   // After the picture is fully drawn (LookPass runs at 1), keep a copy of that exact frame.
   useFrame(() => {

@@ -5,7 +5,7 @@ import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { Cat } from "../Cat";
 import { Hero } from "../Hero";
-import { onAct, say, useStage } from "../live";
+import { onAct, onRewind, say, useStage } from "../live";
 import { canvasTexture, paint, pageFont } from "../materials";
 
 const MAX = 24;
@@ -34,7 +34,7 @@ export function Blueprint() {
   const pile = useRef({ count: 0, falling: [] as { n: number; y: number; v: number }[], shake: 0 });
   const busGeo = useMemo(() => [new RoundedBoxGeometry(1.6, 0.62, 0.8, 2, 0.1), new THREE.CylinderGeometry(0.17, 0.17, 0.9, 14).rotateX(Math.PI / 2)], []);
   const white = paint("#e9f0ff"), mid = paint("#9db8ee");
-  const notes = useMemo(() => ({ load: note("LOAD: YOUR WORST IDEA"), span: note("14 m"), fig: note("FIG. 11: TRUST, IN STEEL"), safe: note("FACTOR OF SAFETY: 11") }), []);
+  const notes = useMemo(() => ({ load: note("LOAD: YOUR WORST IDEA"), span: note("14 m"), fig: note("FIG. bWr: TRUST, IN STEEL"), safe: note("FACTOR OF SAFETY: bWr") }), []);
 
   useEffect(() => onAct(5, () => {
     const p = pile.current;
@@ -43,6 +43,8 @@ export function Blueprint() {
     p.count += 1;
     if (LINES[p.count]) say(5, LINES[p.count]);
   }), []);
+
+  useEffect(() => onRewind(5, () => { pile.current = { count: 0, falling: [], shake: 0 }; }), []);
 
   useStage(5, (_, dt) => {
     const p = pile.current;

@@ -5,7 +5,7 @@ import * as THREE from "three";
 import { Cat } from "../Cat";
 import { Hero } from "../Hero";
 import { play } from "@/features/sound";
-import { live, onAct, say, useStage } from "../live";
+import { live, onAct, onRewind, say, touched, useStage } from "../live";
 import { boardTexture, displayFont, pageFont, paint } from "../materials";
 
 const CW = 1000, CH = 560, COLS = 9, ROWS = 5, WIDE = 11, TALL = 6.2;
@@ -14,7 +14,7 @@ const AFTER = ["Fixed. I invoice by the crash.", "It's already broken. Leave it.
 /** A page that takes ten seconds to load, until something red takes it personally. */
 export function LoadingBar() {
   const pieces = useRef<THREE.Group>(null!);
-  const state = useRef({ phase: "waiting" as "waiting" | "ramming" | "smashed", t: 0, seconds: 0, drawn: "", byHand: false });
+  const state = useRef({ phase: "waiting" as "waiting" | "ramming" | "smashed" | "rewinding", t: 0, seconds: 0, drawn: "", byHand: false });
 
   const page = useMemo(() => {
     const el = document.createElement("canvas");
@@ -37,8 +37,15 @@ export function LoadingBar() {
   const home = (i: number) => new THREE.Vector3(-WIDE / 2 + (WIDE / COLS) * ((i % COLS) + 0.5), 0.5 + (TALL / ROWS) * (Math.floor(i / COLS) + 0.5), 0);
   const reset = () => { bits.forEach((b, i) => { b.p.copy(home(i)); b.r.set(0, 0, 0); b.v.set(0, 0, 0); b.s.set(0, 0, 0); }); state.current = { phase: "waiting", t: 0, seconds: 0, drawn: "", byHand: false }; live.swerve = { turn: 0, out: 0 }; };
   useEffect(() => { reset(); return () => { live.swerve = { turn: 0, out: 0 }; }; }, []);
+  // Scroll back and the page puts itself together again. Leave, and it's as if nothing happened.
+  useEffect(() => onRewind(8, () => {
+    const s = state.current;
+    if (live.pose.stop !== 8 || s.phase !== "smashed") { reset(); return; }
+    s.phase = "rewinding"; s.t = 0;
+    live.swerve = { turn: 0, out: 0 };
+  }), []);
 
-  const ram = () => { const s = state.current; if (s.phase === "waiting") { s.phase = "ramming"; s.t = 0; } };
+  const ram = () => { const s = state.current; if (s.phase === "waiting") { s.phase = "ramming"; s.t = 0; touched(8); } };
   useEffect(() => onAct(8, () => {
     const s = state.current;
     if (s.phase === "waiting") s.byHand = true; else say(8, AFTER[1]);
@@ -62,7 +69,6 @@ export function LoadingBar() {
 
   useStage(8, (local, dt, time) => {
     const s = state.current;
-    if (local < 0.06 && s.phase === "smashed") reset();
     if (s.phase === "waiting") {
       s.seconds += dt;
       const key = s.seconds.toFixed(1);
@@ -82,6 +88,11 @@ export function LoadingBar() {
           b.s.set(Math.sin(i * 5) * 6, Math.cos(i * 4) * 6, Math.sin(i * 2) * 5);
         });
       }
+    } else if (s.phase === "rewinding") {
+      s.t += dt;
+      const pull = 1 - Math.exp(-dt * 9);
+      bits.forEach((b, i) => { b.p.lerp(home(i), pull); b.r.multiplyScalar(1 - pull); });
+      if (s.t > 0.7) reset();
     } else {
       s.t += dt;
       const back = Math.max(0, 1 - s.t / 0.9);
