@@ -11,7 +11,7 @@ export const STOPS: StopText[] = [
   { name: "The Floor", line: "I broke every toy I owned. For research.", action: "Break it" },
   { name: "The Sketch", line: "They said colour inside the lines. I moved the lines.", action: "Splash some paint" },
   { name: "The Red Road", line: "Other kids had film stars on the wall. I had exhaust pipes.", action: "Ring the bell", dark: true },
-  { name: "The First Camera", line: "Good light is free. Good taste is not.", action: "Take a picture" },
+  { name: "The First Camera", line: "Good light is free. Good taste is not.", action: "Take a picture", dark: true },
   { name: "The Night Shoot", line: "Give me darkness and thirty seconds.", action: "Save my photo", dark: true },
   { name: "The Blueprint", line: "Four years of civil engineering. My work still doesn't collapse.", action: "Drop a bus on it", dark: true },
   { name: "The Side Hustle", line: "10,000 people downloaded an app I designed. I was still studying concrete.", action: "Download it too" },

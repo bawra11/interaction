@@ -3,7 +3,7 @@ export const COLOURS = { paper: "#f7f9fc", rule: "#b9d3f0", margin: "#e8626c", i
 export type ColourName = keyof typeof COLOURS;
 
 /** Background of each story stop, in order. */
-export const SCENE_COLOURS = ["#f7f9fc", "#fffdf6", "#c9512b", "#c4c4c2", "#060a1f", "#1746a2", "#ffd23f", "#04191c", "#eef0f2", "#d8e2ea", "#12131a"];
+export const SCENE_COLOURS = ["#f7f9fc", "#fffdf6", "#b5482a", "#6b6b69", "#060a1f", "#1746a2", "#ffd23f", "#04191c", "#eef0f2", "#d8e2ea", "#12131a"];
 
 export const GENDERS = ["he", "she", "they"] as const;
 export const HAIRS = ["curly", "long", "bun", "short", "none"] as const;

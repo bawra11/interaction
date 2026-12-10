@@ -52,8 +52,8 @@ void main(){
   } else col = scene(uv);
 
   if (u_glow > .01) {
-    vec3 g = vec3(0.);
-    for (int i=0;i<20;i++){ float a = float(i)*2.39996, r = sqrt(float(i)+.5)*5.2*uRes.y/900.; vec3 s = scene(uv + vec2(cos(a),sin(a))*r/uRes); g += max(s-.75, 0.); }
+    vec3 g = vec3(0.); float spin = hash(px)*6.283;
+    for (int i=0;i<20;i++){ float a = float(i)*2.39996 + spin, r = sqrt(float(i)+.5+spin*.15)*5.6*uRes.y/900.; vec3 s = scene(uv + vec2(cos(a),sin(a))*r/uRes); g += max(s-.75, 0.); }
     col += g/20.*u_glow*2.2;
   }
 
@@ -87,14 +87,15 @@ void main(){
     e *= mix(1., smoothstep(.22,.5,tooth), u_streak*.8);
     col = mix(col, mix(uPaper, uInk, 1.), e*u_edge*(1.-u_blue));
     if (u_blue > .01) {
-      vec3 bp = mix(uPaper, vec3(1.), e*.92);
-      bp = mix(bp, vec3(1.), smoothstep(.25,.9,l-luma(uPaper))*.05);
+      vec3 bp = mix(uPaper, vec3(1.), clamp(l-luma(uPaper), 0., 1.)*.22);
+      bp = mix(bp, vec3(1.), e*.92);
       col = mix(col, bp, u_blue);
     }
   }
   vec2 v = vUv-.5;
   col *= 1. - u_vig*smoothstep(.18,.95, dot(v,v)*2.1);
   col += (hash(px + fract(uTime)*61.) - .5) * u_grain * (.12 + .3*l);
+  col = mix(col, vec3(1.), u_flash);
   float bar = u_bars*.105;
   if (vUv.y < bar || vUv.y > 1.-bar) col = vec3(0.);
 

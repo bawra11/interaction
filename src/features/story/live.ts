@@ -1,3 +1,4 @@
+import { useFrame } from "@react-three/fiber";
 import { Color } from "three";
 import { LOOKS, type LookNumbers } from "./looks";
 import { poseAt, type Pose } from "./route";
@@ -15,7 +16,14 @@ export const live = {
   /** How far the bus is pulled back at the start, 0 to 1. */
   pull: 0,
   dpr: 1,
+  /** The bus swerving off the road to hit something: how far it has turned, and how far it has gone. */
+  swerve: { turn: 0, out: 0 },
 };
+
+/** Runs every frame, only while this stop is on stage. */
+export function useStage(stop: number, fn: (local: number, dt: number, time: number) => void) {
+  useFrame(({ clock }, dt) => { if (live.pose.stop === stop) fn(live.pose.local, Math.min(dt, 0.05), clock.elapsedTime); });
+}
 
 /** Buttons in the page talk to the 3D stops through these. */
 const bus = new EventTarget();

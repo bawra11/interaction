@@ -1,9 +1,9 @@
 "use client";
 
-import { useFrame, type ThreeEvent } from "@react-three/fiber";
+import type { ThreeEvent } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import { live, onAct } from "../live";
+import { live, onAct, useStage } from "../live";
 import { Hero } from "../Hero";
 import { paint } from "../materials";
 import { W, H, makePainting } from "./painting";
@@ -22,14 +22,11 @@ export function Sketch() {
   useEffect(() => onAct(1, () => {
     for (let i = 0; i < 7; i++) { dab.current.hue += 1; splash(W * (0.12 + Math.random() * 0.76), H * (0.12 + Math.random() * 0.76), 60 + Math.random() * 110); }
   }));
-  useEffect(() => () => { delete live.fx.fill; page.texture.dispose(); }, [page]);
+  useEffect(() => () => page.texture.dispose(), [page]);
 
-  useFrame(() => {
-    if (live.pose.stop !== 1) { delete live.fx.fill; return; }
-    const { local } = live.pose;
+  useStage(1, (local) => {
     page.show(clamp01((local - 0.1) / 0.28), clamp01((local - 0.4) / 0.26));
-    live.fx.fill = 0.06 + 1.1 * clamp01((local - 0.4) / 0.3) ** 1.4;
-    if (local > 0.97) delete live.fx.fill;
+    if (local < 0.97) live.fx.fill = 0.06 + 1.1 * clamp01((local - 0.4) / 0.3) ** 1.4;
   });
 
   const move = (e: ThreeEvent<PointerEvent>) => {

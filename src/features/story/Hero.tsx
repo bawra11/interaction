@@ -21,7 +21,7 @@ export const POSES = {
 } satisfies Record<string, HeroPose>;
 
 /** The toy who lives the story. Visitors choose who it is; `age` runs from 0 (toddler) to 1 (now). Tap it and it waves. */
-export function Hero({ at, turn = 0, age, pose = "stand", scale = 1 }: { at: [number, number, number]; turn?: number; age: number; pose?: keyof typeof POSES; scale?: number }) {
+export function Hero({ at, turn = 0, age, pose = "stand", scale = 1, hat }: { at: [number, number, number]; turn?: number; age: number; pose?: keyof typeof POSES; scale?: number; hat?: boolean }) {
   const { hero } = useRemix();
   const root = useRef<THREE.Group>(null!);
   const head = useRef<THREE.Group>(null!);
@@ -88,7 +88,12 @@ export function Hero({ at, turn = 0, age, pose = "stand", scale = 1 }: { at: [nu
               <mesh material={m.hair} position={[0, -0.16, r * 0.97]} rotation-z={Math.PI / 2}><capsuleGeometry args={[0.05, 0.28, 4, 8]} /></mesh>
             </>
           )}
-          <Hair style={hero.hair} r={r} material={m.hair} />
+          {hat ? (
+            <>
+              <mesh material={paint("#f9c80e")} position-y={r * 0.2} castShadow><sphereGeometry args={[r * 1.14, 28, 14, 0, Math.PI * 2, 0, Math.PI / 2]} /></mesh>
+              <mesh material={paint("#f9c80e")} position={[0, r * 0.22, 0.12]}><cylinderGeometry args={[r * 1.32, r * 1.32, 0.07, 28]} /></mesh>
+            </>
+          ) : <Hair style={hero.hair} r={r} material={m.hair} />}
         </group>
       </group>
     </group>

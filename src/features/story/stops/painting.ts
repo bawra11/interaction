@@ -70,7 +70,7 @@ export function makePainting() {
       g.addColorStop(0, hue + "cc"); g.addColorStop(0.75, hue + "b0"); g.addColorStop(0.92, hue + "e0"); g.addColorStop(1, hue + "00");
       dabs.c.fillStyle = g;
       dabs.c.beginPath();
-      for (let i = 0; i <= 18; i++) { const a = (i / 18) * Math.PI * 2, r = size * (0.82 + 0.18 * Math.sin(i * 2.3 + x)); dabs.c.lineTo(x + r * Math.cos(a), y + r * Math.sin(a)); }
+      for (let i = 0; i <= 40; i++) { const a = (i / 40) * Math.PI * 2, r = size * (0.86 + 0.09 * Math.sin(a * 3 + x) + 0.05 * Math.sin(a * 5 + y)); dabs.c.lineTo(x + r * Math.cos(a), y + r * Math.sin(a)); }
       dabs.c.fill();
       dirty = true;
     },
@@ -91,9 +91,7 @@ export function makePainting() {
         c.drawImage(colour.el, 0, 0);
         c.restore();
       }
-      c.globalCompositeOperation = "multiply";
       c.drawImage(dabs.el, 0, 0);
-      c.globalCompositeOperation = "source-over";
       c.strokeStyle = "#3a3a46";
       c.lineWidth = 5;
       c.lineCap = c.lineJoin = "round";

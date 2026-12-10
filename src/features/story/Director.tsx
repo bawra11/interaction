@@ -30,6 +30,7 @@ export function Director() {
     for (const k of NUMBER_KEYS) live.look[k] = live.fx[k] ?? a[k] + (b[k] - a[k]) * t;
     const { scenes } = remix();
     live.paper.set(scenes[stop] ?? a.paper).lerp(paperA.set(scenes[stop + 1] ?? b.paper), t);
+    live.fx = {}; // stops refill this every frame they are on stage
     live.ink.set(a.ink).lerp(inkA.set(b.ink), t);
     scene.background = live.paper;
 

@@ -24,8 +24,9 @@
 .panel :is(button, a) { pointer-events: auto; }
 .stop { display: inline-flex; align-items: center; gap: 0.6rem; font-weight: 700; }
 .stop b { display: grid; place-items: center; min-width: 2.2rem; height: 2.2rem; padding: 0 0.5rem; background: var(--red); color: #fff; border-radius: 6px; font: 400 1.05rem/1 var(--display); }
+.panel[data-dark] .stop b { background: var(--yellow); color: #16205c; }
 .line { max-width: 11.5ch; font-size: clamp(1.9rem, 4.5vw, 4.1rem); }
-.said { min-height: 1.5rem; max-width: 30ch; font-weight: 700; }
+.said { min-height: calc(var(--line) * 2); max-width: 30ch; font-weight: 700; }
 
 .score {
   position: absolute; left: clamp(0.75rem, 2.4vw, 1.75rem); bottom: 1.1rem;
@@ -36,5 +37,6 @@
 @media (max-width: 799px) {
   .opening, .panel { justify-content: flex-start; padding-top: 5.5rem; gap: 1rem; }
   .title { font-size: clamp(2.6rem, 13.5vw, 4.4rem); }
-  .line { max-width: 14ch; font-size: clamp(1.6rem, 7.4vw, 2.6rem); }
+  .panel[data-dark] .stop b { background: var(--yellow); color: #16205c; }
+.line { max-width: 14ch; font-size: clamp(1.6rem, 7.4vw, 2.6rem); }
 }

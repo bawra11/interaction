@@ -13,7 +13,7 @@ void main(){
   vec3 c = uPaper;
   c = mix(c, vec3(.60,.77,.94), ruler(vW.z+.6, 1.5, .016)*uRuled*.55*(1.-smoothstep(30.,60.,distance(vW,cameraPosition))));
   float fine = max(ruler(vW.x,1.,.008), ruler(vW.z,1.,.008)), bold = max(ruler(vW.x,5.,.02), ruler(vW.z,5.,.02));
-  c = mix(c, vec3(1.), (fine*.1 + bold*.18)*uGrid);
+  c = mix(c, vec3(1.), max(fine*.05, bold*.1)*uGrid*(1.-smoothstep(28.,55.,distance(vW,cameraPosition))));
   gl_FragColor = vec4(c, 1.);
 }`;
 

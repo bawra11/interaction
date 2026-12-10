@@ -72,7 +72,10 @@ export function Bus() {
     const { pose } = live;
     const back = live.pull * 4;
     root.current.position.set(pose.x - Math.cos(pose.heading) * back, 0, pose.z + Math.sin(pose.heading) * back);
-    root.current.rotation.y = pose.heading;
+    const { turn, out } = live.swerve;
+    root.current.position.x -= Math.sin(pose.heading) * out;
+    root.current.position.z -= Math.cos(pose.heading) * out;
+    root.current.rotation.y = pose.heading + turn * (Math.PI / 2);
 
     // Squash against the wall, then hop back.
     const hit = Math.max(0, 1 - Math.abs(pose.local - BUMP - 0.012) / 0.022);
