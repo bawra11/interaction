@@ -112,6 +112,7 @@ export function LookPass() {
   const { gl, scene, camera, size, viewport } = useThree();
 
   const pass = useMemo(() => {
+    // Every frame needs its smaller copies, even where nothing glows: without them the card shows black.
     const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
     target.depthTexture = new THREE.DepthTexture(1, 1);
     const uniforms: Record<string, THREE.IUniform> = {
@@ -141,7 +142,6 @@ export function LookPass() {
     u.uNear.value = cam.near;
     u.uFar.value = cam.far;
     for (const k of SHADER_KEYS) u["u_" + k].value = live.look[k];
-    pass.target.texture.generateMipmaps = live.look.glow > 0.01 || live.look.blur > 0.4;
     gl.setRenderTarget(pass.target);
     gl.render(scene, camera);
     gl.setRenderTarget(null);
