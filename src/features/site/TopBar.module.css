@@ -18,7 +18,7 @@
 .links { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
 .links a {
   display: inline-grid; place-items: center; min-height: 2.5rem; padding: 0.2rem 0.95rem;
-  border: 0; border-radius: 6px; background: #fff; color: var(--ink);
+  border: 0; border-radius: 6px; background: #fff; box-shadow: 0 1px 6px #0c103033; color: var(--ink);
   font: 700 0.95rem / 1.15 var(--text); text-decoration: none; text-align: center;
 }
 .links .hire { background: var(--yellow); }

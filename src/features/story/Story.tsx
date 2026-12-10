@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Word } from "@/features/remix";
 import { emitAct, live, onSay } from "./live";
@@ -56,8 +57,14 @@ export function Story() {
           {STOPS.map((s, i) => (
             <section key={s.name} data-panel className={css.panel} data-dark={s.dark || undefined}>
               <p className={css.stop}><b>{i + 1}</b> <Word k={`stop${i + 1}.name`}>{s.name}</Word></p>
-              <h2 className={css.line}><Word k={`stop${i + 1}.line`}>{s.line}</Word></h2>
-              <button className="ticket" data-tone={s.dark ? "yellow" : "red"} onClick={() => emitAct(i)}><Word k={`stop${i + 1}.action`}>{s.action}</Word></button>
+              <h2 className={css.line} data-long={s.line.length > 55 || undefined}><Word k={`stop${i + 1}.line`}>{s.line}</Word></h2>
+              <button className="ticket" data-tone={i === STOP_COUNT - 1 ? "paper" : s.dark ? "yellow" : "red"} onClick={() => emitAct(i)}><Word k={`stop${i + 1}.action`}>{s.action}</Word></button>
+              {i === STOP_COUNT - 1 && (
+                <p className={css.exits}>
+                  <Link className="ticket" href="/play/"><Word k="stop11.play">Play with my toys</Word></Link>
+                  <a className="ticket" data-tone="red" href="#hire"><Word k="stop11.hire">Fine, hire me</Word></a>
+                </p>
+              )}
               <p className={css.said} aria-live="polite">{said[i]}</p>
             </section>
           ))}

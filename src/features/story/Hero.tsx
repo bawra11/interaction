@@ -76,7 +76,7 @@ export function Hero({ at, turn = 0, age, pose = "stand", scale = 1, hat }: { at
               <mesh material={m.skin} position={[s * r, -0.02, 0]}><sphereGeometry args={[0.13, 14, 10]} /></mesh>
               <mesh material={black} position={[s * 0.22, 0.03, r * 0.93]} scale={[1, 1.25, 0.6]}><sphereGeometry args={[0.07, 12, 12]} /></mesh>
               {hero.glasses && <mesh material={black} position={[s * 0.23, 0.03, r * 0.99]}><torusGeometry args={[0.19, 0.032, 8, 26]} /></mesh>}
-              {hero.hair !== "none" && <mesh material={m.hair} position={[s * 0.22, 0.24, r * 0.93]} rotation-z={-s * 0.12}><boxGeometry args={[0.2, 0.045, 0.05]} /></mesh>}
+              {hero.hair !== "none" && !hat && <mesh material={m.hair} position={[s * 0.22, 0.24, r * 0.93]} rotation-z={-s * 0.12}><boxGeometry args={[0.2, 0.045, 0.05]} /></mesh>}
             </group>
           ))}
           {hero.glasses && <mesh material={black} position={[0, 0.06, r]}><boxGeometry args={[0.1, 0.04, 0.04]} /></mesh>}
@@ -90,8 +90,8 @@ export function Hero({ at, turn = 0, age, pose = "stand", scale = 1, hat }: { at
           )}
           {hat ? (
             <>
-              <mesh material={paint("#f9c80e")} position-y={r * 0.2} castShadow><sphereGeometry args={[r * 1.14, 28, 14, 0, Math.PI * 2, 0, Math.PI / 2]} /></mesh>
-              <mesh material={paint("#f9c80e")} position={[0, r * 0.22, 0.12]}><cylinderGeometry args={[r * 1.32, r * 1.32, 0.07, 28]} /></mesh>
+              <mesh material={paint("#f9c80e")} position-y={r * 0.36} castShadow><sphereGeometry args={[r * 1.08, 28, 14, 0, Math.PI * 2, 0, Math.PI / 2]} /></mesh>
+              <mesh material={paint("#f9c80e")} position={[0, r * 0.38, 0.07]}><cylinderGeometry args={[r * 1.2, r * 1.2, 0.07, 28]} /></mesh>
             </>
           ) : <Hair style={hero.hair} r={r} material={m.hair} />}
         </group>

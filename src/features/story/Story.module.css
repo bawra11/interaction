@@ -26,6 +26,8 @@
 .stop b { display: grid; place-items: center; min-width: 2.2rem; height: 2.2rem; padding: 0 0.5rem; background: var(--red); color: #fff; border-radius: 6px; font: 400 1.05rem/1 var(--display); }
 .panel[data-dark] .stop b { background: var(--yellow); color: #16205c; }
 .line { max-width: 11.5ch; font-size: clamp(1.9rem, 4.5vw, 4.1rem); }
+.line[data-long] { max-width: 15ch; font-size: clamp(1.6rem, 3.5vw, 3.2rem); }
+.exits { display: flex; flex-wrap: wrap; gap: 0.75rem; }
 .said { min-height: calc(var(--line) * 2); max-width: 30ch; font-weight: 700; }
 
 .score {

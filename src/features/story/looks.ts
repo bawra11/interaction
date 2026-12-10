@@ -41,9 +41,9 @@ export const LOOKS: Look[] = [
   look(5, "#ffffff", { edge: 1, wobble: 0.8, blue: 1, grid: 1, shadow: 0, dist: 30 }),
   look(6, "#16205c", { sat: 1.1, sun: 2.8, sky: 1.9, shadow: 0.18 }),
   look(7, "#7dffe0", { glow: 0.9, vig: 0.5, sun: 0.7, sky: 0.5, shadow: 0.5, dist: 34, lift: 0.42 }),
-  look(8, "#101014", { edge: 1, wobble: 0, poster: 4, shadow: 0.24 }),
+  look(8, "#101014", { edge: 1, wobble: 0, poster: 7, shadow: 0.24 }),
   look(9, "#16205c", { tone: 0.8, shadow: 0.4, vig: 0.25 }),
-  look(10, "#ffffff", { tone: 1, glow: 0.55, vig: 0.6, sun: 1.3, sky: 0.7, shadow: 0.6, lift: 0.3, dist: 24 }),
+  look(10, "#ffffff", { tone: 0.7, glow: 0.35, vig: 0.45, sun: 1.9, sky: 1.1, shadow: 0.6, lift: 0.38, dist: 28 }),
 ];
 
 export const NUMBER_KEYS = Object.keys(BASE) as (keyof LookNumbers)[];
