@@ -74,3 +74,7 @@ img, svg, canvas { display: block; max-width: 100%; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }
+
+/* "Make it yours" is open on Words: every text on the page can be picked. */
+[data-rewriting] [data-word] { pointer-events: auto; cursor: text; outline: 2px dashed currentColor; outline-offset: 3px; border-radius: 2px; }
+[data-rewriting] [data-word]:empty::before { content: "..."; }

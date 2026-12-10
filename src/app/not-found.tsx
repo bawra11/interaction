@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Word } from "@/features/remix";
 import { TopBar } from "@/features/site";
 
 export default function NotFound() {
@@ -6,8 +7,8 @@ export default function NotFound() {
     <>
       <TopBar />
       <main className="khata" style={{ minHeight: "100svh", display: "grid", alignContent: "center", justifyItems: "start", gap: "2rem" }}>
-        <h1 style={{ fontSize: "clamp(2.4rem, 8vw, 6rem)", maxWidth: "14ch" }}>This page doesn&apos;t exist. Much like your budget.</h1>
-        <Link className="ticket" href="/play/">Play with something instead</Link>
+        <h1 style={{ fontSize: "clamp(2.4rem, 8vw, 6rem)", maxWidth: "14ch" }}><Word k="lost.title">This page doesn&apos;t exist. Much like your budget.</Word></h1>
+        <Link className="ticket" href="/play/"><Word k="lost.play">Play with something instead</Word></Link>
       </main>
     </>
   );
