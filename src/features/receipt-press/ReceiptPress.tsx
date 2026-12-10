@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Word } from "@/features/remix";
 import { play } from "@/features/sound";
+import { isAddress } from "./address";
 import { device } from "./bridge";
 import { drawReceipt, PAD, pen } from "./draw";
 import { toBase64, toEscPos } from "./escpos";
@@ -10,7 +11,6 @@ import { SAMPLE, type Receipt } from "./receipt";
 import css from "./ReceiptPress.module.css";
 
 const APK = "/receipt-press.apk";
-const ADDRESS = /^(\d{1,3}\.){3}\d{1,3}$/;
 
 export function ReceiptPress() {
   const [r, setR] = useState<Receipt>(SAMPLE);
@@ -68,7 +68,7 @@ export function ReceiptPress() {
         : "Browsers can't talk to printers. If yours could, I'd call it an insecure browser. Get the app.");
       return;
     }
-    if (!ADDRESS.test(address)) return setTold("That isn't a printer's address. It looks like 192.168.1.50. Or press Find my printer.");
+    if (!isAddress(address)) return setTold("That isn't a printer's address. It looks like 192.168.1.50. Or press Find my printer.");
     try { localStorage.setItem("printer", address); } catch { /* same as above */ }
     const c = paper.current!;
     setBusy(true);
