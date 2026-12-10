@@ -1,3 +1,0 @@
-.play { padding-block: calc(var(--line) * 4) calc(var(--line) * 2); }
-.title { max-width: 14ch; font-size: clamp(2.4rem, 8vw, 6rem); color: var(--ink); }
-.intro { max-width: 46ch; margin: var(--line) 0 calc(var(--line) * 2); }

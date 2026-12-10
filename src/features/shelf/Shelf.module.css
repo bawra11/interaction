@@ -1,3 +1,7 @@
+.room { padding-block: calc(var(--line) * 4) calc(var(--line) * 2); }
+.title { max-width: 18ch; font-size: clamp(2.2rem, 5.6vw, 4.4rem); color: var(--ink); }
+.intro { max-width: 46ch; margin: var(--line) 0 calc(var(--line) * 2); }
+
 .shelf {
   list-style: none; margin: 0; padding: 0;
   display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15.5rem), 1fr));
@@ -13,6 +17,7 @@ li:nth-child(even) > .link:hover { rotate: 2deg; }
   height: 100%; display: flex; flex-direction: column;
   border-radius: var(--toy-radius, 4px); overflow: hidden;
   background: var(--toy);
+  border: 2px solid var(--ink); box-shadow: 0 6px 0 var(--ink);
 }
 .art { width: 100%; aspect-ratio: 4 / 3; padding: 1.4rem; }
 .label { flex: 1; padding: 1rem 1.1rem 1.2rem; background: var(--toy-paper, #fff); color: var(--ink); }

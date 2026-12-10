@@ -30,7 +30,7 @@ export type Remix = {
 };
 
 export const DEFAULTS: Remix = {
-  name: "baWra",
+  name: "baWra11",
   words: {},
   inks: {},
   colours: {},

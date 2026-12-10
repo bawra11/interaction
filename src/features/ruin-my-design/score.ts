@@ -65,3 +65,12 @@ export function isMess(x: unknown): x is Mess {
     && Array.isArray(m.order) && new Set(m.order).size === m.order.length && m.order.every((i) => Number.isInteger(i) && i >= 0 && i < TOYS)
     && Array.isArray(m.sizes) && m.sizes.length === TOYS && m.sizes.every((s) => s === 1 || s === 2 || s === 3);
 }
+
+type Size = { w: number; h: number };
+
+/** How much to shrink the page so all of it shows. Past 60% of the way down, it scrolls instead. */
+export function fit(frame: Size, page: Size): number {
+  const wide = Math.min(1, frame.w / page.w) || 1;
+  const tall = page.h ? frame.h / page.h : 1;
+  return Math.max(wide * 0.6, Math.min(wide, tall));
+}

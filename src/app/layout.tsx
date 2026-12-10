@@ -7,7 +7,7 @@ const display = Bowlby_One({ weight: "400", subsets: ["latin"], variable: "--fon
 const text = Hind_Siliguri({ weight: ["500", "700"], subsets: ["latin", "bengali"], variable: "--font-text" });
 
 export const metadata: Metadata = {
-  title: { default: "baWra. Some assembly required.", template: "%s | baWra" },
+  title: { default: "baWra11. Some assembly required.", template: "%s | baWra11" },
   description: "I build websites and apps, and I have opinions about yours. Drive my life story, then play with my toys.",
 };
 

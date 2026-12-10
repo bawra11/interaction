@@ -1,5 +1,7 @@
 .story { position: relative; background: var(--paper); }
-.world { position: sticky; top: 0; height: 100svh; z-index: 0; margin-bottom: -100svh; }
+/* As tall as the whole story, so the picture inside leaves the screen exactly when the story does. */
+.sky { position: absolute; inset: 0; z-index: 0; }
+.world { position: sticky; top: 0; height: 100svh; }
 .world > * { position: absolute; inset: 0; }
 
 .opening {

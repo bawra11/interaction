@@ -6,17 +6,21 @@ import { DEMOS, ToyBox } from "@/features/shelf";
 import { CopyLink } from "@/features/site";
 import { play } from "@/features/sound";
 import { unpack } from "@/lib/share";
-import { GOOD, isMess, judge, LIMITS, type Mess } from "./score";
+import { fit, GOOD, isMess, judge, LIMITS, type Mess } from "./score";
 import css from "./RuinMyDesign.module.css";
 
 const SLIDERS = [["columns", "Columns"], ["text", "Text size"], ["round", "Round corners"], ["gap", "Empty space"]] as const;
 const COLOURS = [["paper", "Background"], ["ink", "Words"], ["logoColour", "Logo"]] as const;
 const within = (key: "split" | "logo", n: number) => Math.min(LIMITS[key][1], Math.max(LIMITS[key][0], Math.round(n)));
+/** How wide the page being ruined thinks it is. */
+const WIDTH = 1080;
 const picking = () => "rewriting" in document.documentElement.dataset;
 
 export function RuinMyDesign() {
   const [mess, setMess] = useState<Mess>(GOOD);
   const page = useRef<HTMLDivElement>(null);
+  const frame = useRef<HTMLDivElement>(null);
+  const [view, setView] = useState({ zoom: 1, height: 0 });
   const dragging = useRef<number | null>(null);
 
   useEffect(() => {
@@ -24,6 +28,19 @@ export function RuinMyDesign() {
     read();
     addEventListener("hashchange", read);
     return () => removeEventListener("hashchange", read);
+  }, []);
+
+  // Whatever happens to the page, all of it stays in the frame.
+  useEffect(() => {
+    const measure = () => {
+      const { clientWidth: w, clientHeight: h } = frame.current!, tall = page.current!.offsetHeight;
+      const zoom = fit({ w, h: innerWidth <= 860 ? Infinity : h }, { w: WIDTH, h: tall });
+      setView((v) => (v.height === tall && Math.abs(v.zoom - zoom) < 0.002 ? v : { zoom, height: tall }));
+    };
+    const watch = new ResizeObserver(measure);
+    watch.observe(frame.current!);
+    watch.observe(page.current!);
+    return () => watch.disconnect();
   }, []);
 
   const set = (change: Partial<Mess>) => setMess((m) => ({ ...m, ...change }));
@@ -72,26 +89,26 @@ export function RuinMyDesign() {
       <div className={css.controls}>
         <button className={css.bigger} onClick={() => { play("bump"); setMess((m) => ({ ...m, logo: within("logo", m.logo + 1) })); }}><Word k="rd.bigger">Make the logo bigger</Word></button>
         {SLIDERS.map(([key, label]) => (
-          <label key={key}><Word k={`rd.${key}`}>{label}</Word>
+          <label key={key} className={css.slider}><Word k={`rd.${key}`}>{label}</Word>
             <input type="range" min={LIMITS[key][0]} max={LIMITS[key][1]} step={LIMITS[key][2]} value={mess[key]} onChange={(e) => set({ [key]: +e.target.value })} />
           </label>
         ))}
         <div className={css.colours}>
           {COLOURS.map(([key, label]) => <label key={key}><input type="color" value={mess[key]} onChange={(e) => set({ [key]: e.target.value })} /> <Word k={`rd.${key}`}>{label}</Word></label>)}
         </div>
-        <p className={css.help}><Word k="rd.help">Drag a toy to move it. Pull its corner to stretch it. Drag the line in the middle. On a keyboard: arrows, plus, minus, Delete.</Word></p>
+        <p className={css.help}><Word k="rd.help">Drag the toys. Pull their corners. Move the line. On a keyboard: arrows, plus, minus, Delete.</Word></p>
         <p className={css.buttons}>
           <CopyLink k="rd.copy" data={mess}>Copy my mess</CopyLink>
           <button className="ticket" data-tone="paper" onClick={restore}><Word k="rd.restore">Restore good taste</Word></button>
         </p>
       </div>
 
-      <div className={css.frame} tabIndex={0} role="region" aria-label="The page you are ruining">
-        <div
+      <div className={css.window}><div ref={frame} className={css.frame} tabIndex={0} role="region" aria-label="The page you are ruining">
+        <div className={css.sheet} style={{ width: WIDTH * view.zoom, height: view.height * view.zoom }}><div
           ref={page} className={css.page}
-          style={{ "--paper": mess.paper, "--toy-paper": mess.paper, "--ink": mess.ink, "--ink-soft": mess.ink, "--red": mess.logoColour, "--toy-radius": `${mess.round}px`, "--toy-text": mess.text, "--gap": `${mess.gap}px`, "--columns": mess.columns, "--logo": mess.logo, gridTemplateColumns: `${mess.split}% 1.25rem minmax(0, 1fr)` } as React.CSSProperties}
+          style={{ width: WIDTH, "--zoom": view.zoom, "--paper": mess.paper, "--toy-paper": mess.paper, "--ink": mess.ink, "--ink-soft": mess.ink, "--red": mess.logoColour, "--toy-radius": `${mess.round}px`, "--toy-text": mess.text, "--gap": `${mess.gap}px`, "--columns": mess.columns, "--logo": mess.logo, gridTemplateColumns: `${mess.split}% 1.25rem minmax(0, 1fr)` } as React.CSSProperties}
         >
-          <p className={css.logo}>baWra</p>
+          <p className={css.logo}>baWra11</p>
           <div className={css.side}>
             <h2><Word k="play.title">My toys. Wash your hands first.</Word></h2>
             <p><Word k="play.intro">I built these ideas for real businesses, then rebuilt them from scratch so you could break them for free.</Word></p>
@@ -114,8 +131,8 @@ export function RuinMyDesign() {
               </li>
             ))}
           </ul>
-        </div>
-      </div>
+        </div></div>
+      </div></div>
     </div>
   );
 }
@@ -128,7 +145,7 @@ function Corner({ name, size, onSize }: { name: string; size: number; onSize: (n
       data-tool className={css.corner} aria-label={`Resize ${name}`}
       onPointerDown={(e) => {
         e.stopPropagation();
-        from.current = { x: e.clientX, size, column: e.currentTarget.parentElement!.offsetWidth / size, moved: false };
+        from.current = { x: e.clientX, size, column: e.currentTarget.parentElement!.getBoundingClientRect().width / size, moved: false };
         e.currentTarget.setPointerCapture(e.pointerId);
       }}
       onPointerMove={(e) => { const f = from.current; if (!f) return; const d = e.clientX - f.x; if (Math.abs(d) > 5) f.moved = true; if (f.moved) onSize(f.size + Math.round(d / Math.max(40, f.column))); }}

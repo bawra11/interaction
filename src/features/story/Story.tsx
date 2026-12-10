@@ -1,7 +1,6 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import Link from "next/link";
 import { Component, useEffect, useRef, useState } from "react";
 import { Word } from "@/features/remix";
 import { play, SoundButton } from "@/features/sound";
@@ -73,8 +72,10 @@ export function Story() {
   return (
     <main ref={root} className={css.story}>
       {mode === "3d" && (
-        <div className={css.world} aria-hidden>
-          <Safe onBreak={() => setMode("still")}><World page={root} awake={awake} onLost={() => setMode("still")} /></Safe>
+        <div className={css.sky} aria-hidden>
+          <div className={css.world}>
+            <Safe onBreak={() => setMode("still")}><World page={root} awake={awake} onLost={() => setMode("still")} /></Safe>
+          </div>
         </div>
       )}
       <Opening road={road} />
@@ -90,7 +91,7 @@ export function Story() {
                 <button className={css.catButton} onClick={() => findCat(i)}>Find the cat</button>
                 {i === STOP_COUNT - 1 && (
                   <p className={css.exits}>
-                    <Link className="ticket" href="/play/"><Word k="stop11.play">Play with my toys</Word></Link>
+                    <a className="ticket" href="#toys"><Word k="stop11.play">Play with my toys</Word></a>
                     <a className="ticket" data-tone="red" href="#hire"><Word k="stop11.hire">Fine, hire me</Word></a>
                   </p>
                 )}

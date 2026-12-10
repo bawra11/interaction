@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { GOOD, isMess, judge, type Mess } from "./score.ts";
+import { fit, GOOD, isMess, judge, type Mess } from "./score.ts";
 
 const score = (change: Partial<Mess>) => judge({ ...GOOD, ...change }).score;
 
@@ -41,4 +41,16 @@ test("the worst crime is named first", () => {
 test("only a real layout is accepted from a link", () => {
   assert.ok(isMess(GOOD));
   for (const bad of [null, {}, { ...GOOD, columns: 12 }, { ...GOOD, columns: "4" }, { ...GOOD, paper: "red;}" }, { ...GOOD, order: [0, 0] }, { ...GOOD, order: [9] }, { ...GOOD, sizes: [1] }, { ...GOOD, logo: NaN }, { ...GOOD, text: -1 }]) assert.ok(!isMess(bad), JSON.stringify(bad));
+});
+
+test("the page shrinks to fit the window it is shown in", () => {
+  assert.equal(fit({ w: 1080, h: 900 }, { w: 1080, h: 700 }), 1);
+  assert.equal(fit({ w: 540, h: 900 }, { w: 1080, h: 700 }), 0.5);
+  assert.equal(fit({ w: 1080, h: 560 }, { w: 1080, h: 700 }), 0.8);
+});
+
+test("it never grows past full size, and a very long mess scrolls instead of becoming a stamp", () => {
+  assert.equal(fit({ w: 3000, h: 3000 }, { w: 1080, h: 700 }), 1);
+  assert.equal(fit({ w: 1080, h: 560 }, { w: 1080, h: 9000 }), 0.6);
+  assert.equal(fit({ w: 0, h: 0 }, { w: 1080, h: 0 }), 1);
 });
