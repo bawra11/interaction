@@ -1,18 +1,19 @@
 /** The rules of Kitchen Rush. No screen, no clock of its own: give it a game and some seconds, get the next game. */
 export const DISHES: Record<string, { name: string; seconds: number; colour: string }> = {
-  chai: { name: "Cutting chai", seconds: 2, colour: "#b5651d" },
-  naan: { name: "Butter naan", seconds: 3, colour: "#f0b64a" },
-  roll: { name: "Egg roll", seconds: 3.5, colour: "#d98e2b" },
-  momo: { name: "Momos", seconds: 4, colour: "#e8ddd0" },
-  dosa: { name: "Masala dosa", seconds: 4.5, colour: "#c77a1e" },
-  paneer: { name: "Paneer tikka", seconds: 5, colour: "#e2502b" },
-  biryani: { name: "Biryani", seconds: 6, colour: "#e5c23c" },
+  chai: { name: "Cutting chai", seconds: 3, colour: "#b5651d" },
+  naan: { name: "Butter naan", seconds: 4, colour: "#f0b64a" },
+  roll: { name: "Egg roll", seconds: 4, colour: "#d98e2b" },
+  momo: { name: "Momos", seconds: 5, colour: "#e8ddd0" },
+  dosa: { name: "Masala dosa", seconds: 5, colour: "#c77a1e" },
+  paneer: { name: "Paneer tikka", seconds: 6, colour: "#e2502b" },
+  biryani: { name: "Biryani", seconds: 7, colour: "#e5c23c" },
 };
 
+/** Seconds between customers, dishes each, seconds of patience, seconds between disasters, and the most customers at once. */
 export const LEVELS = [
-  { name: "Tuesday Lunch", every: 6, size: [1, 2], patience: 36, chaos: 26 },
-  { name: "Friday Night", every: 4.2, size: [1, 3], patience: 32, chaos: 17 },
-  { name: "Valentine's Day During the IPL Final", every: 3.2, size: [1, 4], patience: 30, chaos: 12 },
+  { name: "Tuesday Lunch", every: 10, size: [1, 2], patience: 60, chaos: Infinity, most: 3 },
+  { name: "Friday Night", every: 6, size: [1, 3], patience: 45, chaos: 28, most: 5 },
+  { name: "Valentine's Day During the IPL Final", every: 4.6, size: [1, 3], patience: 38, chaos: 18, most: 7 },
 ] as const;
 
 export const CHAOS: Record<string, { say: string; seconds?: number; taps?: number }> = {
@@ -25,7 +26,7 @@ export const CHAOS: Record<string, { say: string; seconds?: number; taps?: numbe
 
 export const BURNERS = 4;
 export const SECONDS = 90;
-const BURNS_AFTER = 6;
+export const BURNS_AFTER = 10;
 const MAX_TICKETS = 10;
 
 export type Item = { dish: string; state: "raw" | "cooking" | "ready" | "plated" };
@@ -39,12 +40,13 @@ export type Game = {
   pans: [number, number, number][];
   chaos: { id: string; left: number; taps: number } | null;
   over: null | "time" | "angry";
+  /** Until the first ticket is sent, nothing runs out: there is time to find out how it works. */
+  lesson: boolean;
 };
 export type Action =
   | { type: "cook"; ticket: number; item: number }
   | { type: "cookAll"; dish: string }
   | { type: "plate"; burner: number }
-  | { type: "send"; ticket: number }
   | { type: "order"; from: string; dishes: string[] }
   | { type: "fix" };
 
@@ -58,11 +60,13 @@ function roll(g: Game): number {
 const pick = <T>(g: Game, list: readonly T[]) => list[Math.floor(roll(g) * list.length)];
 
 export function newGame(level: number, seed: number): Game {
-  return {
+  const g: Game = {
     level, dice: seed, clock: SECONDS, score: 0, streak: 0, lives: 3, sent: 0, burnt: 0, batched: 0,
     nextId: 1, nextTicket: 0.4, nextChaos: LEVELS[level].chaos, jammed: 0,
-    tickets: [], burners: Array(BURNERS).fill(null), pans: [], chaos: null, over: null,
+    tickets: [], burners: Array(BURNERS).fill(null), pans: [], chaos: null, over: null, lesson: level === 0,
   };
+  if (g.lesson) addTicket(g, "Table 1", ["naan"]);
+  return g;
 }
 
 function addTicket(g: Game, from: string, dishes: string[], worth = 1, patience: number = LEVELS[g.level].patience) {
@@ -98,9 +102,32 @@ export function startChaos(now: Game, id: string): Game {
   return g;
 }
 
+function heat(g: Game, seconds: number, burns: boolean) {
+  g.burners.forEach((b, i) => {
+    if (!b) return;
+    if (b.left > 0) {
+      b.left -= seconds;
+      if (b.left <= 0) { b.left = 0; for (const [p, t, k] of g.pans) if (p === i) { const x = itemAt(g, t, k); if (x) x.state = "ready"; } }
+    } else if (burns && (b.burn -= seconds) <= 0) { clearBurner(g, i, "raw"); g.burnt += 1; g.streak = 0; }
+  });
+}
+
+/** A ticket with nothing left to cook walks itself out of the door. */
+function sendDone(g: Game) {
+  for (const t of g.tickets.filter((x) => x.items.every((i) => i.state === "plated"))) {
+    g.tickets = g.tickets.filter((x) => x !== t);
+    g.streak += 1;
+    g.sent += 1;
+    g.score += Math.round((t.items.length * 10 + (t.left / t.limit) * 15 + Math.min(g.streak - 1, 5) * 3) * t.worth);
+    if (g.lesson) { g.lesson = false; g.nextTicket = 1.5; }
+  }
+}
+
 export function tick(now: Game, seconds: number): Game {
   if (now.over) return now;
   let g = structuredClone(now);
+
+  if (g.lesson) { heat(g, seconds, false); return g; }
 
   g.clock -= seconds;
   if (g.clock <= 0) { g.clock = 0; g.over = "time"; return g; }
@@ -110,14 +137,7 @@ export function tick(now: Game, seconds: number): Game {
     if (g.chaos.left <= 0) g.chaos = null;
   }
 
-  if (g.chaos?.id !== "power")
-    g.burners.forEach((b, i) => {
-      if (!b) return;
-      if (b.left > 0) {
-        b.left -= seconds;
-        if (b.left <= 0) { b.left = 0; for (const [p, t, k] of g.pans) if (p === i) { const x = itemAt(g, t, k); if (x) x.state = "ready"; } }
-      } else if ((b.burn -= seconds) <= 0) { clearBurner(g, i, "raw"); g.burnt += 1; g.streak = 0; }
-    });
+  if (g.chaos?.id !== "power") heat(g, seconds, true);
 
   for (const t of g.tickets) t.left -= seconds;
   const gone = g.tickets.filter((t) => t.left <= 0);
@@ -131,11 +151,13 @@ export function tick(now: Game, seconds: number): Game {
     if (!g.lives) { g.over = "angry"; return g; }
   }
 
+  const level = LEVELS[g.level];
   g.nextTicket -= seconds;
+  if (!g.tickets.length && g.chaos?.id !== "printer") g.nextTicket = Math.min(g.nextTicket, 2);
   if (g.nextTicket <= 0) {
-    g.nextTicket += LEVELS[g.level].every;
+    g.nextTicket += level.every * (0.85 + 0.45 * (g.clock / SECONDS)); // gentle at first, busier towards the end
     if (g.chaos?.id === "printer") g.jammed += 1;
-    else if (g.tickets.length < MAX_TICKETS) randomTicket(g);
+    else if (g.tickets.length < level.most) randomTicket(g);
   }
   g.nextChaos -= seconds;
   if (g.nextChaos <= 0) {
@@ -155,15 +177,7 @@ export function act(now: Game, a: Action): Game {
     light(g, a.dish, g.tickets.flatMap((t) => t.items.flatMap((x, i): [number, number][] => (x.dish === a.dish && x.state === "raw" ? [[t.id, i]] : []))));
   } else if (a.type === "plate") {
     const b = g.burners[a.burner];
-    if (b && b.left <= 0) clearBurner(g, a.burner, "plated");
-  } else if (a.type === "send") {
-    const t = g.tickets.find((x) => x.id === a.ticket);
-    if (t && t.items.every((i) => i.state === "plated")) {
-      g.tickets = g.tickets.filter((x) => x !== t);
-      g.streak += 1;
-      g.sent += 1;
-      g.score += Math.round((t.items.length * 10 + (t.left / t.limit) * 15 + Math.min(g.streak - 1, 5) * 3) * t.worth);
-    }
+    if (b && b.left <= 0) { clearBurner(g, a.burner, "plated"); sendDone(g); }
   } else if (a.type === "order") {
     const dishes = a.dishes.filter((d) => d in DISHES).slice(0, 6);
     if (dishes.length && g.tickets.length < MAX_TICKETS) addTicket(g, a.from, dishes);
@@ -176,4 +190,17 @@ export function act(now: Game, a: Action): Game {
     }
   }
   return g;
+}
+
+export type Hint = { do: "cook" | "serve"; dish: string; ticket: number; item: number } | { do: "wait" | "rest"; dish?: undefined };
+
+/** What a sensible cook would do next. */
+export function coach(g: Game): Hint {
+  const all = g.tickets.flatMap((t) => t.items.map((x, item) => ({ ...x, ticket: t.id, item })));
+  const pointAt = (what: "cook" | "serve", x: (typeof all)[number]): Hint => ({ do: what, dish: x.dish, ticket: x.ticket, item: x.item });
+  const ready = all.find((x) => x.state === "ready");
+  if (ready) return pointAt("serve", ready);
+  const raw = all.find((x) => x.state === "raw" && !(x.dish === "paneer" && g.chaos?.id === "paneer"));
+  if (raw && g.burners.includes(null)) return pointAt("cook", raw);
+  return { do: all.length ? "wait" : "rest" };
 }

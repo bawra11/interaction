@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Word } from "@/features/remix";
 import { play, SoundButton } from "@/features/sound";
 import { openChannel, type Message } from "./channel";
-import { act, BURNERS, CHAOS, DISHES, LEVELS, newGame, SECONDS, tick, type Action, type Game, type Ticket } from "./engine";
+import { act, BURNERS, BURNS_AFTER, CHAOS, coach, DISHES, LEVELS, newGame, SECONDS, tick, type Action, type Game, type Hint, type Ticket } from "./engine";
 import css from "./KitchenRush.module.css";
 
 type Style = { paper: string; text: string; header: string; size: number; corner: number };
@@ -19,7 +19,13 @@ export function KitchenRush() {
   const top = useRef<HTMLDivElement>(null);
 
   const start = (level: number) => { now.current = newGame(level, Math.floor(Math.random() * 1e9)); setGame(now.current); setPaused(false); setView("orders"); };
-  const go = useCallback((a: Action) => { if (now.current) { now.current = act(now.current, a); setGame(now.current); } }, []);
+  const go = useCallback((a: Action) => {
+    const before = now.current;
+    if (!before) return;
+    const after = (now.current = act(before, a));
+    play(after.sent > before.sent ? "ding" : "pop");
+    setGame(after);
+  }, []);
 
   const running = !!game && !game.over && !paused;
   useEffect(() => {
@@ -66,7 +72,6 @@ export function KitchenRush() {
       if ((e.target as HTMLElement).closest("input, textarea")) return;
       const n = Number(e.key);
       if (n >= 1 && n <= BURNERS) go({ type: "plate", burner: n - 1 });
-      if (e.key.toLowerCase() === "v") setView((v) => (v === "orders" ? "dishes" : "orders"));
     };
     addEventListener("keydown", onKey);
     return () => removeEventListener("keydown", onKey);
@@ -76,34 +81,38 @@ export function KitchenRush() {
   if (game.over) return <End game={game} onAgain={() => start(game.level)} onMenu={() => setGame(null)} />;
 
   const dark = game.chaos?.id === "power";
+  const easy = game.level === 0, hint = easy ? coach(game) : null;
   return (
     <div ref={top} className={css.kitchen} data-dark={dark || undefined} style={{ "--paper-t": style.paper, "--text-t": style.text, "--header-t": style.header, "--size-t": `${style.size}px`, "--corner-t": `${style.corner}px` } as React.CSSProperties}>
       <div className={css.bar}>
         <p className={css.clock} data-low={game.clock < 15 || undefined}>{Math.ceil(game.clock)}</p>
-        <p><Word k="kr.score">Score</Word> <b>{game.score}</b></p>
-        <p aria-label={`${game.lives} chances left`}>{"🌶".repeat(game.lives)}<span className={css.lost}>{"🌶".repeat(3 - game.lives)}</span></p>
-        <div className={css.switch} role="group" aria-label="View">
-          <button aria-pressed={view === "orders"} onClick={() => setView("orders")}><Word k="kr.orders">Orders</Word></button>
-          <button aria-pressed={view === "dishes"} onClick={() => setView("dishes")}><Word k="kr.dishes">Dishes</Word></button>
-        </div>
+        <p><Word k="kr.score">Score</Word> <b key={game.score} className={css.points}>{game.score}</b></p>
+        <p><Word k="kr.angry">Angry customers:</Word> <b>{3 - game.lives}/3</b></p>
         <div className={css.tools}>
           <button onClick={() => setPaused(!paused)}>{paused ? <Word k="kr.resume">Resume</Word> : <Word k="kr.pause">Pause</Word>}</button>
-          <button onClick={() => window.open("/play/kitchen-rush/waiter/", "waiter", "width=420,height=760")}><Word k="kr.waiter">Waiter window</Word></button>
           <SoundButton />
         </div>
       </div>
 
-      <div className={css.news} aria-live="polite">
-        {game.chaos && (
-          <p>
-            {CHAOS[game.chaos.id].say}
-            {game.chaos.id === "printer" && <button className="ticket" onClick={() => { play("pop"); go({ type: "fix" }); }}><Word k="kr.hit">Hit it</Word> ({CHAOS.printer.taps! - game.chaos.taps})</button>}
-          </p>
+      <div className={css.news}>
+        {easy ? <Coach game={game} hint={hint!} /> : (
+          <div className={css.switch} role="group" aria-label="How to cook">
+            <button aria-pressed={view === "orders"} onClick={() => setView("orders")}><Word k="kr.orders">One by one</Word></button>
+            <button aria-pressed={view === "dishes"} onClick={() => setView("dishes")}><Word k="kr.dishes">Same dish together</Word></button>
+          </div>
         )}
+        <div aria-live="polite">
+          {game.chaos && (
+            <p className={css.trouble}>
+              {CHAOS[game.chaos.id].say}
+              {game.chaos.id === "printer" && <button className="ticket" onClick={() => go({ type: "fix" })}><Word k="kr.hit">Hit it</Word> ({CHAOS.printer.taps! - game.chaos.taps})</button>}
+            </p>
+          )}
+        </div>
       </div>
 
       {view === "orders" ? (
-        <ol className={css.rail}>{game.tickets.map((t) => <Slip key={t.id} t={t} game={game} go={go} />)}</ol>
+        <ol className={css.rail}>{game.tickets.map((t) => <Slip key={t.id} t={t} game={game} go={go} next={hint && "item" in hint && hint.ticket === t.id ? hint.item : undefined} />)}</ol>
       ) : (
         <Dishes game={game} go={go} />
       )}
@@ -113,9 +122,9 @@ export function KitchenRush() {
           const done = b && b.left <= 0;
           return (
             <li key={i}>
-              <button className={css.burner} data-on={!!b || undefined} data-done={done || undefined} disabled={!done} onClick={() => { play("pop"); go({ type: "plate", burner: i }); }} style={{ "--food": b ? DISHES[b.dish].colour : "transparent", "--p": b ? 1 - b.left / b.total : 0, "--burn": done ? 1 - b.burn / 6 : 0 } as React.CSSProperties}>
+              <button className={css.burner} data-on={!!b || undefined} data-done={done || undefined} disabled={!done} onClick={() => go({ type: "plate", burner: i })} style={{ "--food": b ? DISHES[b.dish].colour : "transparent", "--p": b ? 1 - b.left / b.total : 0, "--burn": done ? 1 - b.burn / BURNS_AFTER : 0 } as React.CSSProperties}>
                 <span className={css.pan} />
-                <span className={css.label}>{b ? <><Word k={`dish.${b.dish}`}>{DISHES[b.dish].name}</Word> {done ? "· take it!" : ""}</> : <Word k="kr.free">Free burner</Word>}</span>
+                <span className={css.label}>{b ? <><Word k={`dish.${b.dish}`}>{DISHES[b.dish].name}</Word> {done && <b><Word k="kr.ready">Ready. Tap me.</Word></b>}</> : <Word k="kr.free">Free</Word>}</span>
               </button>
             </li>
           );
@@ -123,8 +132,9 @@ export function KitchenRush() {
       </ol>
 
       <details className={css.mine}>
-        <summary><Word k="kr.mine">My kitchen, my colours</Word></summary>
+        <summary><Word k="kr.mine">More: a waiter window, and your own colours</Word></summary>
         <div>
+          <button onClick={() => window.open("/play/kitchen-rush/waiter/", "waiter", "width=420,height=760")}><Word k="kr.waiter">Open the waiter window</Word></button>
           {([["paper", "Ticket"], ["text", "Words"], ["header", "Top strip"]] as const).map(([k, label]) => <label key={k}><input type="color" value={style[k]} onChange={(e) => setStyle({ ...style, [k]: e.target.value })} /> {label}</label>)}
           <label>Text size <input type="range" min={13} max={24} value={style.size} onChange={(e) => setStyle({ ...style, size: +e.target.value })} /></label>
           <label>Corners <input type="range" min={0} max={28} value={style.corner} onChange={(e) => setStyle({ ...style, corner: +e.target.value })} /></label>
@@ -141,11 +151,28 @@ export function KitchenRush() {
   );
 }
 
-function Slip({ t, game, go }: { t: Ticket; game: Game; go: (a: Action) => void }) {
-  const part = t.left / t.limit, ready = t.items.every((i) => i.state === "plated");
+/** One line that says what to do next, and nothing else. */
+function Coach({ game, hint }: { game: Game; hint: Hint }) {
+  const dish = hint.dish ? DISHES[hint.dish].name : "";
+  const fresh = game.sent === 1 && game.clock > SECONDS - 4;
+  return (
+    <p className={css.coach} aria-live="polite">
+      {fresh ? <Word k="kr.c.that">That's the whole job. Now do it for 90 seconds.</Word>
+        : hint.do === "cook" ? <Word k="kr.c.cook" values={{ dish }}>{"Tap {dish} to cook it."}</Word>
+        : hint.do === "serve" ? <Word k="kr.c.serve" values={{ dish }}>{"{dish} is ready. Tap it again to serve."}</Word>
+        : hint.do === "wait" ? <Word k="kr.c.wait">It's cooking. Wait for the ring to fill.</Word>
+        : <Word k="kr.c.rest">Nobody's hungry. Enjoy it. It won't last.</Word>}
+    </p>
+  );
+}
+
+const DOING = { raw: "Cook", cooking: "Cooking", ready: "Serve", plated: "Done" } as const;
+
+function Slip({ t, game, go, next }: { t: Ticket; game: Game; go: (a: Action) => void; next?: number }) {
+  const part = t.left / t.limit;
   return (
     <li className={css.slip} data-late={part < 0.3 || undefined} data-vip={t.worth > 1 || undefined}>
-      <p className={css.from}>{t.from}<span>{Math.ceil(t.left)}s</span></p>
+      <p className={css.from}>{t.from}<span role="img" aria-label={part > 0.6 ? "Happy" : part > 0.3 ? "Bored" : "Furious"}>{part > 0.6 ? "😀" : part > 0.3 ? "😐" : "😡"}</span></p>
       <div className={css.time}><i style={{ scale: `${part} 1` }} /></div>
       <ul>
         {t.items.map((x, i) => {
@@ -154,19 +181,18 @@ function Slip({ t, game, go }: { t: Ticket; game: Game; go: (a: Action) => void 
           return (
             <li key={i}>
               <button
-                data-state={x.state}
+                data-state={x.state} data-next={next === i || undefined}
                 disabled={x.state === "plated" || x.state === "cooking"}
                 style={{ "--p": b ? 1 - b.left / b.total : 0 } as React.CSSProperties}
-                onClick={() => { play("pop"); go(x.state === "ready" ? { type: "plate", burner: burner! } : { type: "cook", ticket: t.id, item: i }); }}
+                onClick={() => go(x.state === "ready" ? { type: "plate", burner: burner! } : { type: "cook", ticket: t.id, item: i })}
               >
                 <Word k={`dish.${x.dish}`}>{DISHES[x.dish].name}</Word>
-                <em>{x.state === "raw" ? "cook" : x.state === "cooking" ? "cooking" : x.state === "ready" ? "plate it" : "done"}</em>
+                <em><Word k={`kr.${x.state}`}>{DOING[x.state]}</Word></em>
               </button>
             </li>
           );
         })}
       </ul>
-      <button className={css.send} disabled={!ready} onClick={() => { play("ding"); go({ type: "send", ticket: t.id }); }}><Word k="kr.send">Send it</Word></button>
     </li>
   );
 }
@@ -175,21 +201,19 @@ function Slip({ t, game, go }: { t: Ticket; game: Game; go: (a: Action) => void 
 function Dishes({ game, go }: { game: Game; go: (a: Action) => void }) {
   const list = Object.entries(DISHES).map(([id, d]) => ({ id, ...d, waiting: game.tickets.flatMap((t) => t.items.filter((i) => i.dish === id && i.state === "raw").map(() => t.from)) })).filter((d) => d.waiting.length);
   const full = !game.burners.includes(null);
-  const done = game.tickets.filter((t) => t.items.every((i) => i.state === "plated"));
   return (
     <div className={css.dishes}>
       {list.map((d) => {
         const out = d.id === "paneer" && game.chaos?.id === "paneer";
         return (
-          <button key={d.id} className={css.dish} disabled={full || out} onClick={() => { play("pop"); go({ type: "cookAll", dish: d.id }); }} style={{ "--food": d.colour } as React.CSSProperties}>
+          <button key={d.id} className={css.dish} disabled={full || out} onClick={() => go({ type: "cookAll", dish: d.id })} style={{ "--food": d.colour } as React.CSSProperties}>
             <b>{d.waiting.length}</b>
             <span><Word k={`dish.${d.id}`}>{d.name}</Word></span>
             <small>{out ? "Out of stock" : full ? "No free burner" : d.waiting.length > 1 ? `Cook all ${d.waiting.length} in one pan` : "Cook it"}</small>
           </button>
         );
       })}
-      {done.map((t) => <button key={t.id} className={css.dish} data-send onClick={() => { play("ding"); go({ type: "send", ticket: t.id }); }}><b>✓</b><span>{t.from}</span><small>Send it</small></button>)}
-      {!list.length && !done.length && <p><Word k="kr.calm">Nothing to cook. Enjoy it. It won't last.</Word></p>}
+      {!list.length && <p><Word k="kr.calm">Nothing left to cook. Serve what's ready below.</Word></p>}
     </div>
   );
 }
@@ -198,16 +222,22 @@ function Start({ onStart }: { onStart: (level: number) => void }) {
   return (
     <div className={css.menu}>
       <ol className={css.how}>
-        <li><Word k="kr.how1">Tap a dish to cook it.</Word></li>
-        <li><Word k="kr.how2">Tap it again when it's ready. Too late and it burns.</Word></li>
-        <li><Word k="kr.how3">Send the ticket before the customer loses it. Three angry customers and you're done.</Word></li>
+        <li><Word k="kr.how1">Tap a dish. It cooks.</Word></li>
+        <li><Word k="kr.how2">Tap it again when it's ready. It's served.</Word></li>
+        <li><Word k="kr.how3">Don't make three customers angry. That's my job.</Word></li>
       </ol>
       <div className={css.levels}>
-        {LEVELS.map((l, i) => <button key={l.name} onClick={() => onStart(i)}><Word k={`kr.level${i}`}>{l.name}</Word></button>)}
+        {LEVELS.map((l, i) => (
+          <button key={l.name} onClick={() => onStart(i)}>
+            <Word k={`kr.level${i}`}>{l.name}</Word>
+            <small><Word k={`kr.level${i}.note`}>{NOTES[i]}</Word></small>
+          </button>
+        ))}
       </div>
     </div>
   );
 }
+const NOTES = ["Start here. Slow, and I'll hold your hand.", "Busy. Things will go wrong.", "You were warned."];
 
 function End({ game, onAgain, onMenu }: { game: Game; onAgain: () => void; onMenu: () => void }) {
   const lasted = Math.round(SECONDS - game.clock);
@@ -226,8 +256,8 @@ function End({ game, onAgain, onMenu }: { game: Game; onAgain: () => void; onMen
       </dl>
       <p className={css.hint}>
         {game.batched
-          ? <Word k="kr.smart">You found the Dishes view. That one switch is why real kitchens paid me.</Word>
-          : <Word k="kr.hint">A hint, since you need one: press Dishes. Five naans on five tickets go in one pan. I built that for real kitchens.</Word>}
+          ? <Word k="kr.smart">You cooked the same dish together. That one switch is why real kitchens paid me.</Word>
+          : <Word k={game.level ? "kr.hint" : "kr.easy"}>{game.level ? "A hint, since you need one: press Same dish together. Five naans on five tickets go in one pan. I built that for real kitchens." : "Too easy? Friday Night lets you cook five naans for five tickets in one pan. I built that for real kitchens."}</Word>}
       </p>
       <p className={css.again}>
         <button className="ticket" data-tone="red" autoFocus onClick={onAgain}><Word k="kr.again">Again, with dignity</Word></button>
