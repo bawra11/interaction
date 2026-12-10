@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { toBase64, toEscPos } from "./escpos.ts";
+import { fromEscPos, toBase64, toEscPos } from "./escpos.ts";
 
 /** A picture from rows of "#" (black) and "." (white), as the canvas would give it. */
 const picture = (...rows: string[]) => {
@@ -40,4 +40,17 @@ test("a tall receipt goes in strips of at most 255 lines, nothing lost", () => {
 test("the text version of the bytes decodes back to the same bytes", () => {
   const bytes = toEscPos(picture(...Array(300).fill("#.#.#.##")));
   assert.deepEqual([...Buffer.from(toBase64(bytes), "base64")], [...bytes]);
+});
+
+test("the printer on the screen reads back exactly what was sent", () => {
+  const rows = Array.from({ length: 600 }, (_, i) => (i % 3 ? "#.#.##.#" : "...##..."));
+  const paper = fromEscPos(toEscPos(picture(...rows)))!;
+  assert.deepEqual([paper.width, paper.height], [8, 600]);
+  for (const y of [0, 1, 254, 255, 256, 599]) assert.equal(Array.from({ length: 8 }, (_, x) => (paper.dots[y * 8 + x] ? "#" : ".")).join(""), rows[y], `line ${y}`);
+});
+
+test("it refuses what it doesn't understand", () => {
+  assert.equal(fromEscPos(Uint8Array.from([])), null);
+  assert.equal(fromEscPos(Uint8Array.from([0x1b, 0x40, 1, 2, 3])), null);
+  assert.equal(fromEscPos(toEscPos(picture("########")).slice(0, 9)), null, "cut off half way");
 });

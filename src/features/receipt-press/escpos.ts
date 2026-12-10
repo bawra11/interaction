@@ -23,3 +23,22 @@ export function toEscPos({ width, height, data }: { width: number; height: numbe
 }
 
 export const toBase64 = (bytes: Uint8Array) => btoa(Array.from(bytes, (b) => String.fromCharCode(b)).join(""));
+
+/** The other way round: what a printer would put on its paper. One entry per dot, 1 is ink. Null if it isn't ours. */
+export function fromEscPos(bytes: Uint8Array): { width: number; height: number; dots: Uint8Array } | null {
+  let i = 2, wide = 0;
+  const strips: Uint8Array[] = [];
+  while (bytes[i] === 0x1d && bytes[i + 1] === 0x76) {
+    const tall = bytes[i + 6] | (bytes[i + 7] << 8);
+    wide = bytes[i + 4] | (bytes[i + 5] << 8);
+    const strip = bytes.slice(i + 8, i + 8 + wide * tall);
+    if (!strip.length || strip.length < wide * tall) return null;
+    strips.push(strip);
+    i += 8 + wide * tall;
+  }
+  if (!strips.length) return null;
+  const width = wide * 8, height = strips.reduce((n, s) => n + s.length, 0) / wide, dots = new Uint8Array(width * height);
+  let at = 0;
+  for (const s of strips) for (const byte of s) for (let b = 7; b >= 0; b--) dots[at++] = (byte >> b) & 1;
+  return { width, height, dots };
+}

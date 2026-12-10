@@ -3,11 +3,12 @@
 import { useEffect, useRef, useState } from "react";
 import { Word } from "@/features/remix";
 import { play } from "@/features/sound";
-import { isAddress } from "./address";
+import { SCREEN, whereTo } from "./address";
 import { device } from "./bridge";
 import { drawReceipt, PAD, pen } from "./draw";
 import { toBase64, toEscPos } from "./escpos";
 import { SAMPLE, type Receipt } from "./receipt";
+import { ScreenPrinter, type Job } from "./ScreenPrinter";
 import css from "./ReceiptPress.module.css";
 
 const APK = "/receipt-press.apk";
@@ -17,10 +18,12 @@ export function ReceiptPress() {
   const [where, setWhere] = useState<ReturnType<typeof device> | null>(null);
   const [told, setTold] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [address, setAddress] = useState("");
+  const [address, setAddress] = useState(SCREEN);
+  const [job, setJob] = useState<Job | null>(null);
+  const [real, setReal] = useState(false);
   const paper = useRef<HTMLCanvasElement>(null);
 
-  const set = (change: Partial<Receipt>) => setR((x) => ({ ...x, ...change }));
+  const set = (change: Partial<Receipt>) => { setJob(null); setR((x) => ({ ...x, ...change })); };
   const flip = (part: keyof Receipt["show"]) => set({ show: { ...r.show, [part]: !r.show[part] } });
   const setItem = (n: number, change: Partial<Receipt["items"][number]>) => set({ items: r.items.map((i, k) => (k === n ? { ...i, ...change } : i)) });
 
@@ -38,7 +41,7 @@ export function ReceiptPress() {
 
   useEffect(() => {
     setWhere(device());
-    try { setAddress(localStorage.getItem("printer") ?? ""); } catch { /* private window: type it again next time */ }
+    try { setAddress(localStorage.getItem("printer") ?? SCREEN); } catch { /* private window: type it again next time */ }
     window.receiptPrinted = (ok, message) => { setBusy(false); setTold(message); if (ok) play("ding"); };
     window.receiptFound = (list) => {
       setBusy(false);
@@ -62,18 +65,18 @@ export function ReceiptPress() {
   };
 
   const print = () => {
-    if (!window.ReceiptPrinter) {
-      setTold(where === "iphone"
-        ? "Apple wants 99 dollars a year before I can give you a free toy. So no. Borrow a friend's Android."
-        : "Browsers can't talk to printers. If yours could, I'd call it an insecure browser. Get the app.");
-      return;
+    const to = whereTo(address), c = paper.current!;
+    if (to === "nowhere") return setTold(`That isn't a printer's address. Mine is on its display: ${SCREEN}.`);
+    if (to === "real" && !window.ReceiptPrinter) {
+      setReal(true);
+      return setTold(`Nothing answers at ${address}, because browsers can't talk to real printers. If yours could, I'd call it an insecure browser.`);
     }
-    if (!isAddress(address)) return setTold("That isn't a printer's address. It looks like 192.168.1.50. Or press Find my printer.");
     try { localStorage.setItem("printer", address); } catch { /* same as above */ }
-    const c = paper.current!;
+    const bytes = toEscPos(c.getContext("2d")!.getImageData(0, 0, c.width, c.height));
+    if (to === "screen") { setTold(null); setJob({ id: Date.now(), bytes }); return; }
     setBusy(true);
     setTold("Talking to the printer...");
-    window.ReceiptPrinter.print(toBase64(toEscPos(c.getContext("2d")!.getImageData(0, 0, c.width, c.height))), address);
+    window.ReceiptPrinter!.print(toBase64(bytes), address);
   };
 
   const find = () => { setBusy(true); setTold("Knocking on every door on your Wi-Fi..."); window.ReceiptPrinter!.find(); };
@@ -125,21 +128,30 @@ export function ReceiptPress() {
 
       <div className={css.machine}>
         <div className={css.actions}>
-          {inApp && (
-            <div className={css.printer}>
-              <label className={css.field}><Word k="rp.address">Printer's address</Word><input inputMode="decimal" placeholder="192.168.1.50" value={address} onChange={(e) => setAddress(e.target.value.trim())} /></label>
-              <button className="ticket" data-tone="paper" disabled={busy} onClick={find}><Word k="rp.find">Find my printer</Word></button>
-            </div>
-          )}
+          <label className={css.field}><Word k="rp.address">Printer's address</Word><input inputMode="decimal" value={address} onChange={(e) => setAddress(e.target.value.trim())} /></label>
           <button className="ticket" data-tone="red" disabled={busy} onClick={print}><Word k="rp.print">Print</Word></button>
-          {!inApp && <button className="ticket" data-tone="ink" onClick={save}><Word k="rp.save">Save picture</Word></button>}
+          {inApp
+            ? <button className="ticket" data-tone="paper" disabled={busy} onClick={find}><Word k="rp.find">Find a real printer</Word></button>
+            : <button className="ticket" data-tone="ink" onClick={save}><Word k="rp.save">Save picture</Word></button>}
         </div>
+        {!inApp && (
+          <details className={css.real} open={real} onToggle={(e) => setReal(e.currentTarget.open)}>
+            <summary><Word k="rp.real">Got a real thermal printer? Test it.</Word></summary>
+            {where === "iphone"
+              ? <p><Word k="rp.apple">Apple wants 99 dollars a year before I can give you a free toy. So no. Borrow a friend's Android.</Word></p>
+              : <>
+                  <p><Word k="rp.why">Browsers aren't allowed to talk to one. My Android app is. Same Wi-Fi, one tap.</Word></p>
+                  <a className="ticket" data-tone="ink" href={APK} download><Word k="rp.apk">Download the Android app</Word></a>
+                </>}
+          </details>
+        )}
         <div className={css.told} role="status">
           {told && <p>{told}</p>}
-          {told && !inApp && where !== "iphone" && <a className="ticket" data-tone="paper" href={APK} download><Word k="rp.apk">Download the Android app</Word></a>}
+          {told && address !== SCREEN && <button className={css.add} onClick={() => { setAddress(SCREEN); setTold(null); }}><Word k="rp.use">Use the printer on the screen</Word></button>}
         </div>
-        <div className={css.slot} aria-hidden />
-        <div className={css.feed}><canvas ref={paper} className={css.paper} role="img" aria-label={`Receipt: ${r.title}`} style={{ width: r.paper === 384 ? "20rem" : "27rem" }} /></div>
+        <ScreenPrinter job={job} onTear={() => setJob(null)}>
+          <canvas ref={paper} className={css.paper} role="img" aria-label={`Receipt: ${r.title}`} style={{ width: r.paper === 384 ? "20rem" : "27rem" }} />
+        </ScreenPrinter>
       </div>
     </div>
   );
