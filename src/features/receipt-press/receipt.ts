@@ -43,26 +43,3 @@ export function judge(n: number): string {
   if (n < 100000) return "Does your accountant know?";
   return "Blink twice if you need help.";
 }
-
-/** Breaks text into lines no wider than `width`. A word too long for a line is cut between letters, never inside one. */
-export function wrap(text: string, width: number, measure: (s: string) => number): string[] {
-  const lines: string[] = [];
-  for (const part of text.split("\n")) {
-    let line = "";
-    for (const word of part.split(" ")) {
-      const longer = line ? `${line} ${word}` : word;
-      if (measure(longer) <= width) { line = longer; continue; }
-      if (line) lines.push(line);
-      line = word;
-      if (measure(word) > width) {
-        line = "";
-        for (const { segment } of new Intl.Segmenter().segment(word)) {
-          if (line && measure(line + segment) > width) { lines.push(line); line = ""; }
-          line += segment;
-        }
-      }
-    }
-    lines.push(line);
-  }
-  return lines;
-}

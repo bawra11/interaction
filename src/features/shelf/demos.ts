@@ -7,7 +7,7 @@ export const DEMOS: Demo[] = [
   { slug: "pretty-menu", name: "Ugly Menu, Pretty Menu", hook: "Paste your sad price list. Get a menu.", colour: "#14a06f", ready: true },
   { slug: "ruin-my-design", name: "Ruin My Design", hook: "Everybody thinks they can design. Prove it.", colour: "#7a5cff", ready: true },
   { slug: "receipt-press", name: "Receipt Press", hook: "Print nonsense on a real receipt printer.", colour: "#f9c80e", ready: true },
-  { slug: "overnight-success", name: "Overnight Success", hook: "A film poster, starring you. You're welcome.", colour: "#d7263d", ready: false },
+  { slug: "overnight-success", name: "Overnight Success", hook: "A film poster, starring you. You're welcome.", colour: "#d7263d", ready: true },
   { slug: "shaadi-seating", name: "Shaadi Seating", hook: "24 guests, 24 grudges, 4 tables.", colour: "#e0457b", ready: false },
   { slug: "roast", name: "Roast as a Service", hook: "An API that insults your startup idea.", colour: "#2b3a8f", ready: true },
 ];

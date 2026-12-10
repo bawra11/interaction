@@ -1,5 +1,6 @@
 import { encode } from "uqr";
-import { judge, money, priceOf, total, wrap, type Receipt } from "./receipt";
+import { wrap } from "@/lib/wrap";
+import { judge, money, priceOf, total, type Receipt } from "./receipt";
 
 export const PAD = { width: 384, height: 180 };
 

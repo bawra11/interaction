@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { contrast, GOOD, isMess, judge, type Mess } from "./score.ts";
+import { GOOD, isMess, judge, type Mess } from "./score.ts";
 
 const score = (change: Partial<Mess>) => judge({ ...GOOD, ...change }).score;
 
@@ -9,11 +9,6 @@ test("my own layout scores 100", () => assert.equal(judge(GOOD).score, 100));
 test("words nobody can read score under 40", () => {
   assert.ok(score({ paper: "#ffff00", ink: "#ffffff" }) < 40);
   assert.ok(score({ ink: GOOD.paper }) < 40);
-});
-
-test("contrast follows the web's own rule", () => {
-  assert.equal(Math.round(contrast("#000000", "#ffffff")), 21);
-  assert.equal(contrast("#123456", "#123456"), 1);
 });
 
 test("every control can lower the score", () => {
