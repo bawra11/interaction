@@ -38,7 +38,7 @@
 .slip [data-state="raw"] em { padding: 0.25rem 0.6rem; border-radius: 5px; background: #1c1c24; color: #fff; }
 .slip [data-state="ready"] em { padding: 0.25rem 0.6rem; border-radius: 5px; background: #fff; color: #14784f; }
 .slip [data-next] { outline: 4px solid #1c1c24; outline-offset: 2px; animation: next 0.9s infinite alternate; }
-@keyframes next { to { outline-offset: 7px; outline-color: #1c1c2400; } }
+@keyframes next { to { outline-offset: 7px; outline-color: #1c1c2470; } }
 .slip button[data-state="ready"] { background: #14784f; color: #fff; }
 .slip button[data-state="plated"] { background: none; text-decoration: line-through; opacity: 0.6; }
 @keyframes pulse { to { scale: 1.03; } }
