@@ -15,12 +15,12 @@
   background:
     conic-gradient(from 135deg at top, #f9c80e 90deg, #0000 0) 0 0 / var(--zig) calc(var(--zig) / 2) repeat-x,
     conic-gradient(from -45deg at bottom, #f9c80e 90deg, #0000 0) 0 100% / var(--zig) calc(var(--zig) / 2) repeat-x,
-    linear-gradient(#e2362b 0 0) 0 0 / 100% calc(var(--zig) * 0.75) no-repeat, linear-gradient(#e2362b 0 0) 0 100% / 100% calc(var(--zig) * 0.75) no-repeat,
+    linear-gradient(#d32b21 0 0) 0 0 / 100% calc(var(--zig) * 0.75) no-repeat, linear-gradient(#d32b21 0 0) 0 100% / 100% calc(var(--zig) * 0.75) no-repeat,
     #0b4f4a;
 }
-.menu[data-look="dhaba"] h2 { font-family: var(--display); font-size: 2.6rem; line-height: 1; text-align: center; color: #f9c80e; text-shadow: 3px 3px 0 #e2362b; margin-bottom: 0.4rem; }
+.menu[data-look="dhaba"] h2 { font-family: var(--display); font-size: 2.6rem; line-height: 1; text-align: center; color: #f9c80e; text-shadow: 3px 3px 0 #d32b21; margin-bottom: 0.4rem; }
 .menu[data-look="dhaba"] .top::after { content: "HORN OK PLEASE"; display: block; text-align: center; font-weight: 700; color: #ffd9d4; }
-.menu[data-look="dhaba"] h3 { font-family: var(--display); font-size: 1.25rem; margin: 1.5rem auto 0.8rem; padding: 0.4rem 1.6rem; width: fit-content; background: #e2362b; color: #fff; clip-path: polygon(0 0, 100% 0, calc(100% - 0.7rem) 50%, 100% 100%, 0 100%, 0.7rem 50%); }
+.menu[data-look="dhaba"] h3 { font-family: var(--display); font-size: 1.25rem; margin: 1.5rem auto 0.8rem; padding: 0.4rem 1.6rem; width: fit-content; background: #d32b21; color: #fff; clip-path: polygon(0 0, 100% 0, calc(100% - 0.7rem) 50%, 100% 100%, 0 100%, 0.7rem 50%); }
 .menu[data-look="dhaba"] li { padding: 0.5rem 0; border-bottom: 2px dotted #ffffff55; font-weight: 700; font-size: 1.1rem; }
 .menu[data-look="dhaba"] .price { color: #f9c80e; }
 
