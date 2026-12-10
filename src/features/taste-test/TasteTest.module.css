@@ -1,0 +1,40 @@
+.table { background: #f45b8c; color: #2b0717; min-height: 42rem; padding: clamp(2rem, 5vw, 4rem) clamp(1.1rem, 6vw, 7rem) clamp(3rem, 6vw, 5rem); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2rem clamp(2rem, 6vw, 6rem); align-items: center; overflow: hidden; }
+.table:has(.result) { grid-template-columns: minmax(0, 1fr); }
+.invite { padding: 0.5rem 1rem; margin-bottom: 1rem; background: #16205c; color: #fff; font-weight: 700; border-radius: 6px; line-height: 1.5; }
+.deal { display: grid; justify-items: center; gap: 1.25rem; }
+.card { position: relative; width: min(21rem, 100%); padding: 1.4rem 1.4rem 1.6rem; background: #fff; border-radius: 18px; box-shadow: 0 14px 34px #7a163f66; text-align: center; touch-action: pan-y; cursor: grab; user-select: none; animation: deal 0.3s var(--ease); }
+@keyframes deal { from { translate: 0 2rem; scale: 0.94; opacity: 0; } }
+.card svg { width: 100%; max-width: 15rem; margin: 0 auto 0.8rem; pointer-events: none; }
+.card h2 { font-size: 1.7rem; }
+.card p { margin-top: 0.5rem; font-size: 1.1rem; line-height: 1.4; }
+.stampYes, .stampNo { position: absolute; top: 1.2rem; padding: 0.2rem 0.8rem; border: 4px solid; border-radius: 8px; font: 400 1.6rem / 1.2 var(--display); opacity: 0; }
+.stampYes { left: 1rem; color: #14784f; rotate: -14deg; }
+.stampNo { right: 1rem; color: #d7263d; rotate: 14deg; }
+.card[data-lean="yes"] .stampYes, .card[data-lean="no"] .stampNo { opacity: 1; }
+.choose, .buttons { display: flex; flex-wrap: wrap; gap: 0.75rem; justify-content: center; }
+.count { font-weight: 700; font-variant-numeric: tabular-nums; }
+.shape { width: 100%; max-width: 27rem; justify-self: center; overflow: visible; }
+.blob { transition: all 0.3s var(--ease); }
+
+.result { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 2.5rem clamp(2rem, 5vw, 5rem); align-items: center; }
+.verdict { display: grid; gap: 1.1rem; justify-items: start; }
+.small { font-weight: 700; }
+.verdict h2 { font-size: clamp(2.4rem, 6vw, 4.6rem); }
+.line { font-size: 1.25rem; font-weight: 700; max-width: 34ch; line-height: 1.5; }
+.friend { display: flex; align-items: center; gap: 1rem; padding: 0.7rem 1.2rem; background: #16205c; color: #fff; border-radius: 10px; font-weight: 700; line-height: 1.4; }
+.friend b { font: 400 2.4rem / 1 var(--display); color: #f9c80e; }
+.buttons { justify-content: flex-start; margin-top: 0.4rem; }
+.picks { grid-column: 1 / -1; background: #fff; color: #16205c; padding: 1.5rem clamp(1.1rem, 3vw, 2.2rem); border-radius: 18px; }
+.picks h3 { font-size: 1.5rem; margin-bottom: 0.7rem; }
+.picks ul { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 0.6rem 2rem; line-height: 1.5; }
+.picks li b { display: block; font-size: 1.2rem; }
+.picks summary { margin-top: 0.8rem; min-height: 2.75rem; display: inline-flex; align-items: center; font-weight: 700; cursor: pointer; text-decoration: underline; text-underline-offset: 4px; }
+.picks details p { max-width: 62ch; line-height: 1.6; }
+.scroll { overflow-x: auto; margin-top: 0.8rem; }
+.picks table { border-collapse: collapse; font-size: 0.95rem; line-height: 1.4; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.picks :is(th, td) { padding: 0.45rem 0.8rem 0.45rem 0; text-align: left; border-bottom: 1px solid #dfe4f2; }
+
+@media (max-width: 760px) {
+  .table, .result { grid-template-columns: minmax(0, 1fr); }
+  .shape { max-width: 19rem; }
+}
