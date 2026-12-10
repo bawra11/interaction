@@ -15,7 +15,7 @@ li:nth-child(even) > .link:hover { rotate: 2deg; }
   background: var(--toy);
 }
 .art { width: 100%; aspect-ratio: 4 / 3; padding: 1.4rem; }
-.label { flex: 1; padding: 1rem 1.1rem 1.2rem; background: #fff; color: var(--ink); }
+.label { flex: 1; padding: 1rem 1.1rem 1.2rem; background: var(--toy-paper, #fff); color: var(--ink); }
 .name { font-size: calc(1.3rem * var(--toy-text, 1)); }
 .hook { margin-top: 0.4rem; font-size: calc(1rem * var(--toy-text, 1)); line-height: 1.4; color: var(--ink-soft); }
 
