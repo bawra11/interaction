@@ -1,0 +1,48 @@
+.menu { min-height: 100%; line-height: 1.35; overflow-wrap: anywhere; }
+.menu h2, .menu h3 { font-weight: 400; text-wrap: balance; }
+.menu ul { list-style: none; margin: 0; padding: 0; }
+.menu li { display: flex; align-items: baseline; gap: 0.6rem; }
+.dish { flex: 1; min-width: 0; }
+.price { white-space: nowrap; font-variant-numeric: tabular-nums; text-align: right; }
+.price small { font-size: 0.75em; opacity: 0.85; }
+.dot { flex: none; align-self: center; width: 1rem; height: 1rem; border: 2px solid #14784f; background: radial-gradient(circle, #14784f 0 32%, #fff 36%); border-radius: 2px; }
+.dot[data-veg="false"] { border-color: #a3261b; background: radial-gradient(circle, #a3261b 0 32%, #fff 36%); }
+
+/* Dhaba: painted like the back of a truck. */
+.menu[data-look="dhaba"] {
+  --zig: 26px;
+  color: #fff; padding: calc(var(--zig) + 1.2rem) 1.2rem;
+  background:
+    conic-gradient(from 135deg at top, #f9c80e 90deg, #0000 0) 0 0 / var(--zig) calc(var(--zig) / 2) repeat-x,
+    conic-gradient(from -45deg at bottom, #f9c80e 90deg, #0000 0) 0 100% / var(--zig) calc(var(--zig) / 2) repeat-x,
+    linear-gradient(#e2362b 0 0) 0 0 / 100% calc(var(--zig) * 0.75) no-repeat, linear-gradient(#e2362b 0 0) 0 100% / 100% calc(var(--zig) * 0.75) no-repeat,
+    #0b4f4a;
+}
+.menu[data-look="dhaba"] h2 { font-family: var(--display); font-size: 2.6rem; line-height: 1; text-align: center; color: #f9c80e; text-shadow: 3px 3px 0 #e2362b; margin-bottom: 0.4rem; }
+.menu[data-look="dhaba"] .top::after { content: "HORN OK PLEASE"; display: block; text-align: center; font-weight: 700; color: #ffd9d4; }
+.menu[data-look="dhaba"] h3 { font-family: var(--display); font-size: 1.25rem; margin: 1.5rem auto 0.8rem; padding: 0.4rem 1.6rem; width: fit-content; background: #e2362b; color: #fff; clip-path: polygon(0 0, 100% 0, calc(100% - 0.7rem) 50%, 100% 100%, 0 100%, 0.7rem 50%); }
+.menu[data-look="dhaba"] li { padding: 0.5rem 0; border-bottom: 2px dotted #ffffff55; font-weight: 700; font-size: 1.1rem; }
+.menu[data-look="dhaba"] .price { color: #f9c80e; }
+
+/* Fine: a lot of nothing, at triple the price. */
+.menu[data-look="fine"] { background: #fff; color: #111; padding: 3.5rem 2rem 4rem; font-family: var(--font-fine), var(--text); }
+.menu[data-look="fine"] h2 { font: 500 2.5rem / 1.1 var(--font-fine), var(--text); text-align: center; }
+.menu[data-look="fine"] .top { padding-bottom: 2rem; margin-bottom: 0.5rem; border-bottom: 1px solid #111; }
+.menu[data-look="fine"] h3 { font: 500 italic 1.35rem / 1.2 var(--font-fine), var(--text); text-align: center; margin: 2.4rem 0 1.2rem; color: #b3261e; }
+.menu[data-look="fine"] li { display: grid; grid-template-columns: 1fr; justify-items: center; text-align: center; gap: 0.15rem; margin-bottom: 1.3rem; font-size: 1.1rem; font-weight: 500; }
+.menu[data-look="fine"] .dot { width: 0.8rem; height: 0.8rem; justify-self: center; }
+.menu[data-look="fine"] .price { text-align: center; white-space: normal; }
+
+/* Adda: a coffee house that hasn't changed the wallpaper. */
+.menu[data-look="adda"] { color: #2a1208; background: radial-gradient(circle, #d7263d 0 4px, #0000 4.5px) 0 6px / 24px 24px repeat-x, radial-gradient(circle, #d7263d 0 4px, #0000 4.5px) 0 calc(100% - 6px) / 24px 24px repeat-x, #f5b916; padding: 3.2rem 1.4rem; }
+.menu[data-look="adda"] h2 { font: 400 3.1rem / 1.15 var(--font-adda), var(--text); text-align: center; color: #a3141f; }
+.menu[data-look="adda"] h3 { font: 400 1.9rem / 1.2 var(--font-adda), var(--text); margin: 1.4rem 0 0.4rem; color: #a3141f; border-bottom: 3px double #a3141f; }
+.menu[data-look="adda"] li { padding: 0.35rem 0; font-size: 1.12rem; font-weight: 700; }
+
+/* Startup: no capital letters, therefore artisanal. */
+.menu[data-look="startup"] { background: #d9d2ff; color: #1f1147; padding: 2.4rem 1.4rem 3rem; font-family: ui-monospace, Menlo, Consolas, monospace; text-transform: lowercase; }
+.menu[data-look="startup"] h2 { font: 700 2rem / 1.05 ui-monospace, Menlo, Consolas, monospace; letter-spacing: -0.04em; }
+.menu[data-look="startup"] h2::after { content: "."; color: #e0358b; }
+.menu[data-look="startup"] h3 { font: 700 1rem / 1.2 ui-monospace, Menlo, Consolas, monospace; margin: 2rem 0 0.7rem; padding: 0.35rem 0.8rem; width: fit-content; border-radius: 99px; background: #1f1147; color: #fff; }
+.menu[data-look="startup"] li { padding: 0.55rem 0; font-size: 1rem; }
+.menu[data-look="startup"] .price { color: #7a1456; font-weight: 700; }
