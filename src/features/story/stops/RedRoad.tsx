@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
+import { Cat } from "../Cat";
 import { Hero } from "../Hero";
 import { onAct, say, useStage } from "../live";
 import { boardTexture, canvasTexture, displayFont, paint } from "../materials";
@@ -94,6 +95,7 @@ export function RedRoad() {
 
   return (
     <group>
+      <Cat stop={2} at={[-4.4, 5, -6.2]} turn={0.5} />
       {/* paddy fields, far side, and the worn strip of the road */}
       <mesh rotation-x={-Math.PI / 2} position={[-1, 0.01, -15.5]}><planeGeometry args={[60, 12]} /><meshBasicMaterial color="#6f9a35" /></mesh>
       {[-19, -16, -13].map((z) => <mesh key={z} rotation-x={-Math.PI / 2} position={[-1, 0.02, z]}><planeGeometry args={[60, 0.5]} /><meshBasicMaterial color="#8fb84a" /></mesh>)}

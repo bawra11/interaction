@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import { Cat } from "../Cat";
 import { Hero } from "../Hero";
 import { onAct, say, useStage } from "../live";
 import { boardTexture, paint } from "../materials";
@@ -57,6 +58,7 @@ export function Robots() {
   const eye = paint("#101218", 0.2);
   return (
     <group>
+      <Cat stop={9} at={[0.6, 0, 5]} turn={-0.4} />
       <group ref={crew}>
         {CREW.map((r, i) => (
           <group key={i} position={[r.at[0], 0, r.at[1]]} scale={1.3}>

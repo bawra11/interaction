@@ -31,7 +31,7 @@ function Lights() {
   );
 }
 
-export default function World({ page, awake }: { page: React.RefObject<HTMLElement | null>; awake: boolean }) {
+export default function World({ page, awake, onLost }: { page: React.RefObject<HTMLElement | null>; awake: boolean; onLost: () => void }) {
   return (
     <Canvas
       eventSource={page as React.RefObject<HTMLElement>}
@@ -41,7 +41,7 @@ export default function World({ page, awake }: { page: React.RefObject<HTMLEleme
       shadows="percentage"
       gl={{ antialias: false, powerPreference: "high-performance" }}
       camera={{ near: 4, far: 160, fov: 30 }}
-      onCreated={({ gl }) => { gl.toneMapping = THREE.NoToneMapping; }}
+      onCreated={({ gl }) => { gl.toneMapping = THREE.NoToneMapping; live.dpr = gl.getPixelRatio(); gl.domElement.addEventListener("webglcontextlost", onLost); }}
     >
       <Director />
       <Lights />

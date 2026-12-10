@@ -3,6 +3,7 @@
 import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
+import { Cat } from "../Cat";
 import { Hero } from "../Hero";
 import { live, onAct, say, useStage } from "../live";
 import { canvasTexture, paint } from "../materials";
@@ -90,6 +91,7 @@ export function NightShoot() {
 
   return (
     <group>
+      <Cat stop={4} at={[6.6, 0, 1.4]} turn={0.2} />
       {bokeh.map((b, i) => <sprite key={i} position={b.at} scale={b.size} material={b.m} />)}
       <group ref={streaks}>
         {trails.map((t, i) => <mesh key={i} geometry={t.geo}><meshBasicMaterial color={t.colour} toneMapped={false} /></mesh>)}

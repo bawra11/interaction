@@ -14,13 +14,21 @@ const paperA = new THREE.Color(), inkA = new THREE.Color();
 
 /** Moves the camera, blends the looks and keeps `live` up to date. */
 export function Director() {
-  const { camera, scene, size } = useThree();
+  const { camera, scene, size, viewport, setDpr } = useThree();
   const aim = useRef(new THREE.Vector3());
   const swing = useRef(0);
   const started = useRef(false);
+  const pace = useRef({ frames: 0, seconds: 0 });
 
   useFrame((_, dt) => {
     const cam = camera as THREE.PerspectiveCamera;
+    // Slow phone? Draw fewer pixels rather than fewer frames.
+    const p = pace.current;
+    p.frames += 1; p.seconds += Math.min(dt, 0.2);
+    if (p.frames === 60) {
+      if (p.seconds > 60 / 40 && viewport.dpr > 0.8) setDpr(Math.max(0.75, viewport.dpr * 0.8));
+      p.frames = 0; p.seconds = 0;
+    }
     live.progress += (live.target - live.progress) * (1 - Math.exp(-Math.min(dt, 0.1) * 7));
     const pose = (live.pose = poseAt(live.progress));
     const { stop, local } = pose;
@@ -39,7 +47,8 @@ export function Director() {
     const fx = Math.cos(leg.heading), fz = -Math.sin(leg.heading); // the way the bus is going
     const hold = smooth(clamp01(local / 0.2)) * (1 - smooth(clamp01((local - 0.74) / 0.22)));
     // Look between the bus and the stop's scene, which stands behind the road.
-    const stageX = leg.x + fx * STAGE - Math.abs(fz) * 3, stageZ = leg.z + fz * STAGE - Math.abs(fx) * 3;
+    const centre = STAGE + (portrait ? 1.5 : 0);
+    const stageX = leg.x + fx * centre - Math.abs(fz) * 3, stageZ = leg.z + fz * centre - Math.abs(fx) * 3;
     const tx = pose.x + (stageX - pose.x) * hold * 0.75;
     const tz = pose.z + (stageZ - pose.z) * hold * 0.75;
     const ty = 1.2 + hold * 1.1;
@@ -50,7 +59,7 @@ export function Director() {
     swing.current += ((stop % 2 ? -1 : 1) * 0.3 * (1 - t) + (stop % 2 ? 1 : -1) * 0.3 * t - swing.current) * k;
 
     const azimuth = Math.PI / 4 + swing.current;
-    const distance = live.look.dist * (portrait ? 1.5 : 1);
+    const distance = live.look.dist * (portrait ? 1.7 : 1);
     cam.position.set(
       aim.current.x + Math.cos(azimuth) * distance,
       aim.current.y + live.look.lift * distance,

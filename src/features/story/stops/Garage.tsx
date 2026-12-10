@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
+import { Cat } from "../Cat";
 import { Hero } from "../Hero";
 import { onAct, say, useStage } from "../live";
 import { canvasTexture } from "../materials";
@@ -130,6 +131,7 @@ export function Garage() {
 
   return (
     <group>
+      <Cat stop={10} at={[-4.4, 0, 2]} turn={0.5} />
       <mesh position={[0.5, 4, -12.4]}><planeGeometry args={[30, 8]} /><meshStandardMaterial map={shutter} roughness={0.8} /></mesh>
       {[-5.5, 0.5, 6.5].map((x) => <mesh key={x} position={[x, 7.6, -12]} rotation-z={Math.PI / 2}><cylinderGeometry args={[0.09, 0.09, 4.2, 10]} /><meshBasicMaterial color={x === 0.5 ? "#ffffff" : "#ff3b5c"} toneMapped={false} /></mesh>)}
 

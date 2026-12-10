@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import { Cat } from "../Cat";
 import { Hero } from "../Hero";
 import { onAct, say, useStage } from "../live";
 import { canvasTexture, paint, pageFont } from "../materials";
@@ -68,6 +69,7 @@ export function Blueprint() {
 
   return (
     <group>
+      <Cat stop={5} at={[-5.2, 2.8, -4.3]} turn={-0.3} />
       <group position={[2.2, 0, -5.2]}>
         <group ref={bridge}>
           <mesh material={white} position-y={3}><boxGeometry args={[14.6, 0.36, 2.2]} /></mesh>

@@ -4,6 +4,7 @@ import type { ThreeEvent } from "@react-three/fiber";
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { Cat } from "../Cat";
 import { Hero } from "../Hero";
 import { onAct, say, useStage } from "../live";
 import { paint } from "../materials";
@@ -81,6 +82,7 @@ export function Windmills() {
 
   return (
     <group>
+      <Cat stop={7} at={[-3.2, 0, 2]} turn={-0.5} />
       <instancedMesh ref={towers} args={[undefined, undefined, COUNT]} frustumCulled={false}><cylinderGeometry args={[0.045, 0.1, 1, 6]} /><meshStandardMaterial color="#1a6b68" roughness={0.6} /></instancedMesh>
       <instancedMesh ref={blades} args={[fan, undefined, COUNT]} frustumCulled={false}><meshBasicMaterial toneMapped={false} /></instancedMesh>
       <instancedMesh ref={hits} args={[undefined, undefined, COUNT]} onClick={click} frustumCulled={false}><boxGeometry args={[1.5, 1.8, 1]} /><meshBasicMaterial transparent opacity={0} depthWrite={false} colorWrite={false} /></instancedMesh>

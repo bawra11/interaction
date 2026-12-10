@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
+import { Cat } from "../Cat";
 import { Hero } from "../Hero";
 import { live, onAct, say, useStage } from "../live";
 import { canvasTexture, paint } from "../materials";
@@ -58,6 +59,7 @@ export function FirstCamera() {
   const body = paint("#26262a", 0.45), trim = paint("#4a4a50", 0.3), glass = paint("#0d1526", 0.05);
   return (
     <group>
+      <Cat stop={3} at={[1.5, 5.5, -4.8]} turn={-0.3} />
       {houses.map((h) => <mesh key={h.x} material={h.m} position={[h.x, h.h / 2, -9.6]} receiveShadow><boxGeometry args={[h.w, h.h, 3]} /></mesh>)}
       {wires.map((g, i) => <mesh key={i} geometry={g} material={body} />)}
       {[-1.1, 1.1].map((z) => <mesh key={z} rotation-x={-Math.PI / 2} position={[0, 0.02, z * 0.8]}><planeGeometry args={[34, 0.12]} /><meshBasicMaterial color="#5b5b5b" /></mesh>)}

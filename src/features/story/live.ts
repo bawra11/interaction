@@ -1,3 +1,4 @@
+import { play } from "@/features/sound";
 import { useFrame } from "@react-three/fiber";
 import { Color } from "three";
 import { LOOKS, type LookNumbers } from "./looks";
@@ -37,4 +38,14 @@ export function onSay(fn: (stop: number, text: string) => void) {
   const listener = (e: Event) => { const d = (e as CustomEvent<{ stop: number; text: string }>).detail; fn(d.stop, d.text); };
   bus.addEventListener("say", listener);
   return () => bus.removeEventListener("say", listener);
+}
+
+/** The cat hunt. */
+const found = new Set<number>();
+export function findCat(stop: number) {
+  const fresh = !found.has(stop);
+  found.add(stop);
+  play("meow");
+  const n = found.size;
+  say(stop, !fresh ? "Quality Assurance has already seen you." : n === 11 ? "Eleven out of eleven. Quality Assurance approves of you. So do I. We won't say it twice." : n === 1 ? "You found Quality Assurance. She's at every stop. 1 of 11." : `Quality Assurance, ${n} of 11.`);
 }

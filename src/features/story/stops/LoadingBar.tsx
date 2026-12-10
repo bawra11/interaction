@@ -2,7 +2,9 @@
 
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
+import { Cat } from "../Cat";
 import { Hero } from "../Hero";
+import { play } from "@/features/sound";
 import { live, onAct, say, useStage } from "../live";
 import { boardTexture, displayFont, pageFont, paint } from "../materials";
 
@@ -72,6 +74,7 @@ export function LoadingBar() {
       live.swerve = { turn: turn * turn * (3 - 2 * turn), out: go * go * 3 };
       if (go >= 1) {
         s.phase = "smashed"; s.t = 0;
+        play("crash");
         say(8, s.byHand ? AFTER[0] : "I couldn't watch any longer.");
         bits.forEach((b, i) => {
           const from = new THREE.Vector3(b.p.x, b.p.y - 1.4, 0), far = from.length() + 0.6;
@@ -96,6 +99,7 @@ export function LoadingBar() {
 
   return (
     <group>
+      <Cat stop={8} at={[2.8, 4, -7.4]} turn={0.2} />
       <group position={[0.6, 0, -4.8]}>
         <group ref={pieces}>{page.geos.map((g, i) => <mesh key={i} geometry={g} material={page.material} position={home(i)} castShadow />)}</group>
         <group position={[0, 0, -2.6]}>

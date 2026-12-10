@@ -7,6 +7,7 @@
 .bar > * { pointer-events: auto; }
 
 .board {
+  flex: none;
   display: inline-flex; align-items: stretch;
   background: #14151d; color: var(--yellow);
   border-radius: 6px; overflow: hidden; text-decoration: none;
@@ -23,3 +24,11 @@
 }
 .links .hire { background: var(--yellow); }
 .links a:hover { background: var(--ink); color: #fff; }
+
+@media (max-width: 480px) {
+  .bar { gap: 0.4rem; }
+  .board { font-size: 0.85rem; }
+  .route, .name { padding: 0.55rem; }
+  .links { gap: 0.35rem; flex-wrap: nowrap; }
+  .links a { padding: 0.2rem 0.65rem; font-size: 0.82rem; min-height: 2.6rem; }
+}
