@@ -1,0 +1,25 @@
+.bar {
+  position: fixed; inset: 0 0 auto; z-index: 20;
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 0.75rem;
+  padding: clamp(0.6rem, 1.6vw, 1.1rem) clamp(0.75rem, 2.4vw, 1.75rem);
+  pointer-events: none;
+}
+.bar > * { pointer-events: auto; }
+
+.board {
+  display: inline-flex; align-items: stretch;
+  background: #14151d; color: var(--yellow);
+  border-radius: 6px; overflow: hidden; text-decoration: none;
+  font: 400 1.05rem / 1 var(--display);
+}
+.route { display: grid; place-items: center; padding: 0.6rem 0.65rem; background: var(--red); color: #fff; }
+.name { display: grid; place-items: center; padding: 0.6rem 0.8rem; letter-spacing: 0.02em; }
+
+.links { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+.link, .hire {
+  display: inline-grid; place-items: center; min-height: 2.5rem; padding: 0.2rem 0.95rem;
+  border: 0; border-radius: 6px; background: #fff; color: var(--ink);
+  font: 700 0.95rem / 1.15 var(--text); text-decoration: none; text-align: center;
+}
+.hire { background: var(--yellow); }
+.link:hover, .hire:hover { background: var(--ink); color: #fff; }

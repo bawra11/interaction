@@ -1,0 +1,21 @@
+import type { Metadata } from "next";
+import { Contact } from "@/features/contact";
+import { Shelf } from "@/features/shelf";
+import { TopBar } from "@/features/site";
+import css from "./play.module.css";
+
+export const metadata: Metadata = { title: "Play" };
+
+export default function PlayPage() {
+  return (
+    <>
+      <TopBar />
+      <main className={`khata ${css.play}`}>
+        <h1 className={css.title}>My toys. Wash your hands first.</h1>
+        <p className={css.intro}>I built these ideas for real businesses, then rebuilt them from scratch so you could break them for free.</p>
+        <Shelf />
+      </main>
+      <Contact />
+    </>
+  );
+}

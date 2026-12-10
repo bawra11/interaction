@@ -1,0 +1,13 @@
+.contact { position: relative; z-index: 2; padding-block: calc(var(--line) * 3) calc(var(--line) * 3); }
+.pitch { max-width: 21ch; font-size: clamp(2rem, 6vw, 4.4rem); color: var(--red); }
+
+.services {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: var(--line) clamp(1.5rem, 4vw, 3.5rem);
+  max-width: 72rem; margin: calc(var(--line) * 2) 0 calc(var(--line) * 2);
+}
+.services dt { font: 400 1.3rem / var(--line) var(--display); }
+.services dd { margin: 0; max-width: 30ch; color: var(--ink-soft); }
+
+.buttons { display: flex; flex-wrap: wrap; gap: 0.85rem; }
+.buttons [data-tone="paper"] { background: var(--rule); }
