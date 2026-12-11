@@ -6,8 +6,8 @@ import { play } from "@/features/sound";
 import { reads, RULES, visit, type Rule, type Visit } from "./tricks";
 import css from "./Bouncer.module.css";
 
-const NOTHING = ["That's not a pineapple. That's just typing.", "No fruit in there. Come back when you're a criminal.", "Boring. Even my mother's messages get flagged more than that."];
-const FOOLED = ["Looks clean to me. In you go.", "Nice message. Enjoy the club.", "No fruit here. Have a lovely evening."];
+const NOTHING = ["That's not a pineapple. That's correspondence.", "Nothing illegal there. Nothing interesting, either.", "Clean. Dull, but clean. Try again, with intent."];
+const FOOLED = ["Reads fine to me. In you go.", "Beautifully put. Enjoy your evening.", "No fruit whatsoever. I'd stake my job on it."];
 type Told = Visit & { message: string; line: string; round: number };
 
 export function Bouncer() {
@@ -23,7 +23,7 @@ export function Bouncer() {
   const walkIn = (e: React.FormEvent) => {
     e.preventDefault();
     const v = visit(message, knows), round = (told?.round ?? 0) + 1;
-    const line = v.result === "in" ? FOOLED[round % FOOLED.length] : v.result === "nothing" ? NOTHING[round % NOTHING.length] : v.because ? rule(v.because).caught : "P-I-N-E-A-P-P-L-E. I can read, you know.";
+    const line = v.result === "in" ? FOOLED[round % FOOLED.length] : v.result === "nothing" ? NOTHING[round % NOTHING.length] : v.because ? rule(v.because).caught : "That's the word. On the sign. Behind me.";
     setTold({ ...v, message: message.trim(), line, round });
     if (v.result === "in") { setKnows([...knows, ...v.learned]); setMessage(""); }
     play(v.result === "in" ? "ding" : v.result === "caught" ? "crash" : "pop");
@@ -40,7 +40,7 @@ export function Bouncer() {
         <p className={css.bubble} aria-live="polite">
           {won ? <Word k="bo.quit">Eleven ways. Eleven. I resign. Tell the fruit it won.</Word>
             : told ? told.line
-            : <Word k="bo.hello">Evening. No pineapples in the comments. I check every word. Twice, if it's long.</Word>}
+            : <Word k="bo.hello">Evening. One rule: no pineapples. I didn't write it. I just made it my personality.</Word>}
         </p>
         <svg className={css.man} viewBox="0 0 200 300" aria-hidden>
           <path d="M52 300 46 236h108l-6 64Z" fill="#23252f" />
@@ -85,7 +85,7 @@ export function Bouncer() {
         </ol>
         {won
           ? <button className="ticket" data-tone="paper" onClick={again}><Word k="bo.again">Hire a new bouncer</Word></button>
-          : <button className={css.hint} disabled={!unknown.some((r) => !hints.includes(r.id))} onClick={() => setHints([...hints, unknown.find((r) => !hints.includes(r.id))!.id])}><Word k="bo.hint">I'm a law-abiding citizen. Give me a hint.</Word></button>}
+          : <button className={css.hint} disabled={!unknown.some((r) => !hints.includes(r.id))} onClick={() => setHints([...hints, unknown.find((r) => !hints.includes(r.id))!.id])}><Word k="bo.hint">I've never broken a rule. Advise me.</Word></button>}
       </div>
     </div>
   );

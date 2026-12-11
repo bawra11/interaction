@@ -68,7 +68,7 @@ export function Biryani() {
         <div className={css.picks} role="group" aria-label="Ruin my day">
           {CRISES.map((c) => <button key={c.id} data-bad aria-pressed={shop.crisis === c.id} onClick={() => { const next = shop.crisis === c.id ? null : c.id; set({ crisis: next }); play(next ? "crash" : "pop"); }}><Word k={`bi.${c.id}`}>{c.name}</Word></button>)}
         </div>
-        <p className={css.small}><Word k="bi.small">Rough Kolkata prices. Yours are worse. A real one of these reads your stock and your bills, and I build those too.</Word></p>
+        <p className={css.small}><Word k="bi.small">Rough Kolkata prices, rounded in your favour. A real one reads your stock and your bills and rounds nothing. I build those.</Word></p>
       </div>
     </div>
   );

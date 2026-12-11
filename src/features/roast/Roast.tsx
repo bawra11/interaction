@@ -55,12 +55,12 @@ export function Roast() {
               <pre>{JSON.stringify({ idea: now.idea, dialect: now.dialect, language: now.language }, null, 2)}</pre>
             </div>
           ) : (
-            <p className={css.line}><Word k="ro.empty">Go on. Tell me your big idea. I need a laugh.</Word></p>
+            <p className={css.line}><Word k="ro.empty">Tell me your idea. I'll be the one who doesn't say "interesting".</Word></p>
           )}
         </div>
         {now && (
           <button className={css.copy} onClick={() => { void navigator.clipboard.writeText(now.line).then(() => setCopied(true)); }}>
-            {copied ? <Word k="ro.copied">Copied. Send it to your co-founder.</Word> : <Word k="ro.copy">Copy this roast</Word>}
+            {copied ? <Word k="ro.copied">Copied. Your co-founder suspected as much.</Word> : <Word k="ro.copy">Copy this roast</Word>}
           </button>
         )}
         {sent.length > 1 && <ol className={css.log}>{sent.slice(1).map((s) => <li key={s.id}>{s.line}</li>)}</ol>}

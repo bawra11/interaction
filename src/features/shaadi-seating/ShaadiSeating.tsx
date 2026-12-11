@@ -126,7 +126,7 @@ export function ShaadiSeating() {
         })}
         {peace && !closed && (
           <div className={css.end} role="dialog" aria-label="Peace">
-            <h2><Word k="ss.win">Nobody is fighting. Check if they're breathing.</Word></h2>
+            <h2><Word k="ss.win">Nobody is fighting. Legally, this may not be a wedding.</Word></h2>
             <p>{verdict(swaps)}</p>
             {helps > 0 && <p><Word k={helps === 1 ? "ss.bill1" : "ss.bill"} values={{ n: helps }}>{helps === 1 ? "One of those swaps was mine. It's on your bill." : "{n} of those swaps were mine. They're on your bill."}</Word></p>}
             <div className={css.ends}>
@@ -188,8 +188,8 @@ export function ShaadiSeating() {
 }
 
 function verdict(n: number) {
-  if (n <= 8) return <Word k="ss.v1" values={{ n }}>{"{n} swaps. You've done this before. Who hurt you?"}</Word>;
-  if (n <= 15) return <Word k="ss.v2" values={{ n }}>{"{n} swaps. Better than the wedding planner, who's crying in the car park."}</Word>;
-  if (n <= 30) return <Word k="ss.v3" values={{ n }}>{"{n} swaps. The food went cold, but nobody got stabbed with a fork."}</Word>;
-  return <Word k="ss.v4" values={{ n }}>{"{n} swaps. The couple went home. They have kids now."}</Word>;
+  if (n <= 8) return <Word k="ss.v1" values={{ n }}>{"{n} swaps. You come from a large family, or you've left one."}</Word>;
+  if (n <= 15) return <Word k="ss.v2" values={{ n }}>{"{n} swaps. The wedding planner would like your number, and some water."}</Word>;
+  if (n <= 30) return <Word k="ss.v3" values={{ n }}>{"{n} swaps. The food is cold, but so is the war."}</Word>;
+  return <Word k="ss.v4" values={{ n }}>{"{n} swaps. The couple has left. Their children say hello."}</Word>;
 }

@@ -2,16 +2,17 @@
 
 import dynamic from "next/dynamic";
 import { Component, useEffect, useRef, useState } from "react";
+import { saveCard } from "@/features/card";
 import { Word } from "@/features/remix";
 import { play, SoundButton } from "@/features/sound";
 import { STOPS } from "./copy";
 import { Finder } from "./Finder";
 import { emitAct, findCat, hasFound, live, onSay, say } from "./live";
 import { CRASH, CRASH_STOP } from "./crash";
-import { reading } from "./glide";
+import { trickTime } from "./glide";
 import { onTable, RIDES } from "./rides/garage";
 import { garage, setGarage, useGarage } from "./rides/store";
-import { roll, stopRolling } from "./roll";
+import { FIRST_REST, measure, roll, stopRolling } from "./roll";
 import { STOP_COUNT } from "./route";
 import { Stills } from "./Stills";
 import css from "./Story.module.css";
@@ -20,10 +21,10 @@ const World = dynamic(() => import("./World"), { ssr: false });
 const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
 const ACT_SOUNDS = ["crash", "pop", "bell", "shutter", "shutter", "pop", "ding", "ding", "pop", "pop", "ding"] as const;
 
-/** Where in each stop the story rests when it drives itself, and how long each button's trick takes to finish. */
-const REST = [0.45, 0.39, 0.5, 0.68, 0.55, 0.42, 0.55, 0.5, 0.35, 0.5, 0.75];
-const TRICK = [3200, 2600, 1700, 2000, 2000, 2400, 1900, 2000, 0, 3200];
-const LAST = STOP_COUNT - 1;
+/** Where in each stop the story rests when it drives itself, and how many seconds each button's trick needs the stage for. */
+const REST = [FIRST_REST, 0.39, 0.5, 0.68, 0.55, 0.42, 0.55, 0.5, 0.35, 0.5, 0.75];
+const TRICK = [2.1, 1.6, 1.1, 1, 1.2, 1.7, 1.2, 1.6, 0, 2];
+const CARD = 4, LAST = STOP_COUNT - 1;
 
 const canDo3D = () => {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return false;
@@ -42,6 +43,7 @@ export function Story() {
   const root = useRef<HTMLElement>(null);
   const road = useRef<HTMLDivElement>(null);
   const told = useRef<Record<number, string>>({});
+  const handing = useRef(false);
   const [mode, setMode] = useState<"deciding" | "3d" | "still">("deciding");
   const [awake, setAwake] = useState(true);
 
@@ -56,7 +58,7 @@ export function Story() {
     const loop = () => {
       frame = requestAnimationFrame(loop);
       const box = road.current!.getBoundingClientRect();
-      live.target = clamp01(-box.top / (box.height - innerHeight));
+      live.target = clamp01(measure(road.current!, STOP_COUNT).at / STOP_COUNT);
       const { stop, local } = live.pose;
       panels.forEach((panel, i) => {
         const show = i === stop ? clamp01((local - (i ? 0.05 : -0.1)) / 0.1) * (i === LAST ? 1 : 1 - clamp01((local - 0.8) / 0.08)) : 0;
@@ -76,14 +78,29 @@ export function Story() {
 
   useEffect(() => stopRolling, []);
 
-  const driveTo = (stop: number, wait = 0) => roll(road.current!, STOP_COUNT, stop + REST[stop], wait);
+  const driveTo = (stop: number, wait = 0, trick = 0, from?: number) => roll(road.current!, STOP_COUNT, stop + REST[stop], wait, trick, from);
   const act = (i: number) => {
     play(ACT_SOUNDS[i]);
     emitAct(i);
     if (i === LAST) return takeItOut();
-    // Let the trick finish and the joke land. Going through the page is part of the drive, so it goes straight away.
+    if (i === CARD) return handOver();
+    next(i);
+  };
+  const next = (i: number) => {
+    // The bus rolls on slowly while the trick plays and the joke lands. Going through the page is part of the drive, so that goes straight away.
     const ram = i === CRASH_STOP && live.pose.local < CRASH;
-    driveTo(i + 1, ram ? 0 : Math.max(TRICK[i], reading(told.current[i] ?? "")));
+    driveTo(i + 1, 0, ram ? 0 : trickTime(TRICK[i], told.current[i] ?? "", live.pose.local));
+  };
+  /** The business card. The bus waits until the save window is closed, then drives on, unless the visitor already has. */
+  const handOver = async () => {
+    if (handing.current) return;
+    handing.current = true;
+    stopRolling();
+    const took = await saveCard(live.light).catch(() => null);
+    handing.current = false;
+    if (live.pose.stop !== CARD) return;
+    say(CARD, took ? "Saved. We've now met, legally speaking." : took === null ? "Your browser refused my card. We have both been rejected by software now." : "You declined something free. A negotiator. Good, I was worried this would be easy.");
+    next(CARD);
   };
   /** The whole journey again, in the ride on the turntable. */
   const takeItOut = () => {
@@ -95,7 +112,7 @@ export function Story() {
       scrollTo({ top: scrollY + road.current!.getBoundingClientRect().top, behavior: "instant" });
       live.progress = live.target = 0;
       delete page.leaving;
-      driveTo(0, 500);
+      driveTo(0, 0, 0, 0);
     }, 500);
   };
   const start = () => {
@@ -104,7 +121,7 @@ export function Story() {
   };
 
   return (
-    <main ref={root} className={css.story}>
+    <main ref={root} id="story" className={css.story}>
       {mode === "3d" && (
         <div className={css.sky} aria-hidden>
           <div className={css.world}>
@@ -167,16 +184,18 @@ function Rides() {
 function Opening({ start }: { start: () => void }) {
   const drag = useRef<number | null>(null);
 
-  const go = () => {
-    const from = live.pull, letGo = performance.now();
-    const unwind = (now: number) => {
-      const t = Math.min(1, (now - letGo) / 260);
-      live.pull = from * (1 - t * t);
-      if (t < 1) requestAnimationFrame(unwind);
+  /** Moves the bus between rolling and pulled back. `ease` goes from 0 to 1. */
+  const spring = (to: number, ms: number, ease: (t: number) => number, then?: () => void) => {
+    const from = live.pull, began = performance.now();
+    const step = (now: number) => {
+      const t = Math.min(1, Math.max(0, (now - began) / ms));
+      live.pull = from + (to - from) * ease(t);
+      if (t < 1) requestAnimationFrame(step); else then?.();
     };
-    requestAnimationFrame(unwind);
-    start();
+    requestAnimationFrame(step);
   };
+  // It shoots off, and by the time the spring has run down the drive has taken over: no gap in between.
+  const go = () => { spring(0, 800, (t) => 1 - (1 - t) ** 3); start(); };
 
   return (
     <section
@@ -186,9 +205,9 @@ function Opening({ start }: { start: () => void }) {
       onPointerUp={() => { if (drag.current !== null && live.pull > 0.15) go(); else live.pull = 0; drag.current = null; }}
       onPointerCancel={() => { drag.current = null; live.pull = 0; }}
     >
-      <h1 className={`headline ${css.title}`}><Word k="opening.title">Some assembly required.</Word></h1>
-      <p className={`hand ${css.intro}`}><Word k="opening.intro">{"I'm {name}. I build websites and apps, and I'm better at it than I am at being modest. This toy bus will explain."}</Word></p>
-      <button className="ticket" data-tone="red" onClick={() => { live.pull = 1; setTimeout(go, 320); }}><Word k="opening.pull">Pull me back. It only makes me faster.</Word></button>
+      <h1 className={css.title}><Word k="opening.title">Some assembly required.</Word></h1>
+      <p className={`hand ${css.intro}`}><Word k="opening.intro">{"I'm {name}. I build websites and apps. I'd call them excellent, but I'm biased, so I hired a toy bus."}</Word></p>
+      <button className="ticket" data-tone="red" onClick={() => spring(1, 320, (t) => t * (2 - t), go)}><Word k="opening.pull">Hold me back. It has been tried.</Word></button>
     </section>
   );
 }

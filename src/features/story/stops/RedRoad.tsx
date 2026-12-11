@@ -3,11 +3,11 @@
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { Cat } from "../cat/Cat";
-import { Hero } from "../Hero";
+import { Hero } from "../hero/Hero";
 import { onAct, say, useStage } from "../live";
 import { canvasTexture, displayFont, pageFont, paint } from "../materials";
 
-const BELLS = ["Tring. That was also the brakes.", "Tring tring. Move, I have a licence for neither.", "The bell works. The rest is faith."];
+const BELLS = ["Tring. A notification, from before they were a business model.", "Tring tring. Nobody moved. My first lesson in marketing.", "The bell works. The brakes are on the roadmap."];
 
 function poster(back: string, front: string, word: string, draw: (c: CanvasRenderingContext2D) => void) {
   return canvasTexture(300, 420, (c) => {
@@ -116,7 +116,7 @@ export function RedRoad() {
 
       <group position={[5.6, 0, -4.2]} rotation-y={-0.35}>
         <Bicycle bell={bell} />
-        <Hero at={[-0.55, 1.45, 0]} turn={Math.PI / 2 - 0.2} age={0.28} pose="ride" />
+        <Hero at={[-0.55, 1.45, 0]} turn={Math.PI / 2 - 0.2} age={0.28} pose="ride" mood="laugh" />
         <mesh ref={ring} position={[0.8, 2.5, 0.4]}><torusGeometry args={[0.5, 0.04, 8, 32]} /><meshBasicMaterial color="#fff6da" /></mesh>
       </group>
 

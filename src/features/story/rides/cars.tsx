@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { Hero } from "../Hero";
+import { Hero } from "../hero/Hero";
 import { boardTexture } from "../materials";
 import * as THREE from "three";
 import { AMBER, Ball, Box, CHROME, coat, CREAM, DARK, Disc, GLASS, GREY, Hoop, LAMP, LEATHER, loft, Pipe, Rod, RUBBER, TAIL, Wheel } from "./kit";

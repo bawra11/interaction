@@ -21,6 +21,8 @@ export const live = {
   /** How far the bus is pulled back at the start, 0 to 1. */
   pull: 0,
   dpr: 1,
+  /** What the visitor has painted with light at the night shoot, if anything. */
+  light: null as HTMLCanvasElement | null,
   /** How far the camera stands from what it looks at. */
   eye: 28,
   /** Where the face in front of the camera is on the screen, 0 to 1 each way. */
@@ -62,6 +64,13 @@ export function rewindIfNeeded() {
   if (stop === null) return;
   bus.dispatchEvent(new CustomEvent(`rewind${stop}`));
   say(stop, "");
+}
+
+/** The whole story as you first found it. */
+export function resetStory() {
+  for (let stop = 0; stop < STOP_COUNT; stop++) { bus.dispatchEvent(new CustomEvent(`rewind${stop}`)); say(stop, ""); }
+  found.clear();
+  Object.assign(live, { driven: null, progress: 0, target: 0, pull: 0 });
 }
 
 /** The cat hunt: Posto and Sorse, at every stop. */

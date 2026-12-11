@@ -69,7 +69,7 @@ export function RemixPanel() {
             {tab === "Words" && (picked ? (
               <WordEditor key={picked.k} k={picked.k} ink={picked.ink} r={r} set={set} done={() => setPicked(null)} />
             ) : (
-              <p>Tap any words on the page. Rewrite them, recolour them. I&apos;ll pretend not to look.</p>
+              <p>Tap any words on the page to rewrite or recolour them. I chose each one carefully. Go ahead.</p>
             ))}
 
             {tab === "Colours" && (

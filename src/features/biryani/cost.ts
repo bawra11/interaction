@@ -35,13 +35,13 @@ export function work(shop: Shop) {
 /** One honest sentence. */
 export function verdict(shop: Shop) {
   const { keep, month, breakEven } = work(shop);
-  if (!shop.potato && keep > 0) return "No potato? The money is good, but Kolkata has filed a police complaint.";
-  if (breakEven === null) return "Every plate loses money, so selling more makes it worse. Have you considered a startup?";
-  if (keep < -60) return "This isn't a restaurant. It's a charity with raita.";
+  if (!shop.potato && keep > 0) return "The margins are excellent. You removed the potato, so there will be no customers, but the margins are excellent.";
+  if (breakEven === null) return "Every plate loses money, so now you need volume. Congratulations, it's a startup.";
+  if (keep < -60) return "You're not selling biryani. You're sponsoring it.";
   if (keep < 0) return `You lose money until plate ${breakEven}. Every day. Then you may eat.`;
-  if (month < 30000) return "You'd earn more working for the shop next door.";
-  if (shop.price >= 400) return "At this price the rice had better apologise for being late.";
-  if (shop.app > 70) return "The delivery app owns a lovely biryani business. You cook in it.";
-  if (month < 200000) return "It works. You won't be rich, but you'll smell incredible.";
-  return "You're printing money that smells of ghee. Now pay someone to build you a website. Me.";
+  if (month < 30000) return "After all that, you'd earn more as your own waiter.";
+  if (shop.price >= 400) return "At this price people photograph it first. Budget for garnish.";
+  if (shop.app > 70) return "The delivery app runs a lovely biryani business. You're its kitchen.";
+  if (month < 200000) return "It works. You won't be rich, but you'll always know where dinner is.";
+  return "Suspiciously healthy. Numbers like these deserve a website, by somebody who noticed.";
 }

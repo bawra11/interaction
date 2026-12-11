@@ -224,7 +224,7 @@ function Start({ onStart }: { onStart: (level: number) => void }) {
       <ol className={css.how}>
         <li><Word k="kr.how1">Tap a dish. It cooks.</Word></li>
         <li><Word k="kr.how2">Tap it again when it's ready. It's served.</Word></li>
-        <li><Word k="kr.how3">Don't make three customers angry. That's my job.</Word></li>
+        <li><Word k="kr.how3">Three angry customers and it's over. In real life it's one, with a phone.</Word></li>
       </ol>
       <div className={css.levels}>
         {LEVELS.map((l, i) => (
@@ -237,7 +237,7 @@ function Start({ onStart }: { onStart: (level: number) => void }) {
     </div>
   );
 }
-const NOTES = ["Start here. Slow, and I'll hold your hand.", "Busy. Things will go wrong.", "You were warned."];
+const NOTES = ["Slow. I'll be kind, briefly.", "Busy. Something jams. It's always the printer.", "You'll want to blame the staff. You're the staff."];
 
 function End({ game, onAgain, onMenu }: { game: Game; onAgain: () => void; onMenu: () => void }) {
   const lasted = Math.round(SECONDS - game.clock);
@@ -245,8 +245,8 @@ function End({ game, onAgain, onMenu }: { game: Game; onAgain: () => void; onMen
     <div className={css.menu}>
       <h2 className={css.verdict}>
         {game.over === "angry"
-          ? <Word k="kr.lost" values={{ n: lasted }}>{"You lasted {n} seconds. My kitchens ran for five years."}</Word>
-          : <Word k="kr.won">You survived 90 seconds. Real kitchens call that a warm-up.</Word>}
+          ? <Word k="kr.lost" values={{ n: lasted }}>{"You lasted {n} seconds. Some people do this every night, and then mop."}</Word>
+          : <Word k="kr.won">Ninety seconds and nobody cried. Real kitchens call that prep.</Word>}
       </h2>
       <dl className={css.stats}>
         <div><dt>Score</dt><dd>{game.score}</dd></div>
@@ -256,8 +256,8 @@ function End({ game, onAgain, onMenu }: { game: Game; onAgain: () => void; onMen
       </dl>
       <p className={css.hint}>
         {game.batched
-          ? <Word k="kr.smart">You cooked the same dish together. That one switch is why real kitchens paid me.</Word>
-          : <Word k={game.level ? "kr.hint" : "kr.easy"}>{game.level ? "A hint, since you need one: press Same dish together. Five naans on five tickets go in one pan. I built that for real kitchens." : "Too easy? Friday Night lets you cook five naans for five tickets in one pan. I built that for real kitchens."}</Word>}
+          ? <Word k="kr.smart">You found the one switch real kitchens paid me for. They took longer.</Word>
+          : <Word k={game.level ? "kr.hint" : "kr.easy"}>{game.level ? "Try Same dish together: five naans on five tickets go in one pan. It sounds obvious. So did the wheel, afterwards." : "Too easy? Friday Night lets you cook five naans for five tickets in one pan. I built that for real kitchens."}</Word>}
       </p>
       <p className={css.again}>
         <button className="ticket" data-tone="red" autoFocus onClick={onAgain}><Word k="kr.again">Again, with dignity</Word></button>

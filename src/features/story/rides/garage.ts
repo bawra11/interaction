@@ -1,10 +1,10 @@
 /** Everything you can drive through the story. The bus is the one you start in. */
 export const RIDES = {
-  bus: { name: "Old bus", say: "The bus. Slow, loyal, already paid for.", nose: 2.3, lampY: 1.02, lamps: [0.68, -0.68] },
-  roadster: { name: "Roadster", say: "Two seats and no roof. That's about 22 websites.", nose: 2.2, lampY: 0.66, lamps: [0.62, -0.62] },
-  tourer: { name: "Big tourer", say: "Goes anywhere on earth. Mostly to coffee shops. 18 websites.", nose: 1.72, lampY: 1.62, lamps: [0] },
-  boxy: { name: "Little 4x4", say: "A shoebox with ambition. 9 websites.", nose: 1.98, lampY: 1.02, lamps: [0.56, -0.56] },
-  climber: { name: "Hill bike", say: "Likes bad roads. Must be why it likes your website. 4 websites.", nose: 1.52, lampY: 1.64, lamps: [0] },
+  bus: { name: "Old bus", say: "The bus. Paid for, reliable, no app. Practically extinct.", nose: 2.3, lampY: 1.02, lamps: [0.68, -0.68] },
+  roadster: { name: "Roadster", say: "Two seats, no roof, 22 websites. It's not a crisis if you can invoice for it.", nose: 2.2, lampY: 0.66, lamps: [0.62, -0.62] },
+  tourer: { name: "Big tourer", say: "Built to cross the Himalayas. Will mostly cross the road, for coffee. 18 websites.", nose: 1.72, lampY: 1.62, lamps: [0] },
+  boxy: { name: "Little 4x4", say: "The aerodynamics of a cupboard and the confidence of a bank. 9 websites.", nose: 1.98, lampY: 1.02, lamps: [0.56, -0.56] },
+  climber: { name: "Hill bike", say: "Happiest where the road runs out. So am I, at a day rate. 4 websites.", nose: 1.52, lampY: 1.64, lamps: [0] },
 } as const;
 export type RideName = keyof typeof RIDES;
 

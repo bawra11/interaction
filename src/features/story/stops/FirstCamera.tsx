@@ -4,7 +4,7 @@ import { useThree } from "@react-three/fiber";
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { Cat } from "../cat/Cat";
-import { Hero } from "../Hero";
+import { Hero } from "../hero/Hero";
 import { blurAt, focusAt, zoomAt } from "../lens";
 import { live, onAct, say, useStage } from "../live";
 import { canvasTexture, paint } from "../materials";
@@ -13,7 +13,7 @@ import { Superzoom } from "./Superzoom";
 const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
 const smooth = (t: number) => t * t * (3 - 2 * t);
 const spot = new THREE.Vector3();
-const SNAPS = ["Overexposed. Like most portfolios.", "Nice. Your thumb has good composition.", "I'd fix it in post. I'd fix you in post."];
+const SNAPS = ["Technically perfect. That's the criticism.", "Lovely composition. Your thumb is a natural.", "We can fix it in post. It's where we put everything we should have discussed."];
 
 /** An old Kolkata house front: louvred shutters, a balcony, and a hundred years of rain. */
 function facade(seed: number, w: number, h: number) {
@@ -77,7 +77,7 @@ export function FirstCamera() {
       <group ref={model} position={[1.2, 3.4, -6]} rotation={[0.06, -0.28, 0]}><Superzoom flash={flash} /></group>
 
       <Hero at={[6, 0, -3.4]} turn={-0.7} age={0.4} pose="hips" scale={1.25} />
-      <primitive object={face} position={[6, 2.95, -3.4]} />
+      <primitive object={face} position={[6, 3.1, -3.4]} />
 
       {/* two rolls of film */}
       {[0, 1].map((i) => (

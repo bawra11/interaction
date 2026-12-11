@@ -33,7 +33,7 @@ export const GUESTS: Guest[] = [
 
 export const GRUDGES: Grudge[] = [
   { a: "lender", b: "borrower", why: "It was 2019. It was \"till Friday\"." },
-  { a: "designer", b: "client", why: "\"Make the logo bigger.\" Nineteen times." },
+  { a: "designer", b: "client", why: "\"One last change.\" Nineteen of them." },
   { a: "dj", b: "baby", why: "One drops the beat. One had just fallen asleep." },
   { a: "dj", b: "neighbour", why: "Called the police on the DJ. Is now at the wedding." },
   { a: "baby", b: "neighbour", why: "Screaming at 3 am. The neighbour, not the baby." },

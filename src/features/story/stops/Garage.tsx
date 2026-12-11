@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { Cat } from "../cat/Cat";
-import { Hero } from "../Hero";
+import { Hero } from "../hero/Hero";
 import { Lamp } from "../Lamps";
 import { live, onRewind, say, useStage } from "../live";
 import { canvasTexture, displayFont } from "../materials";
@@ -71,7 +71,7 @@ export function Garage() {
       <Lamp stop={10} at={[0.6, 8.5, -8.4]} power={320} colour="#ffffff" reach={13} />
       <Lamp stop={10} at={[4, 5, -2]} power={40} colour="#ffd9c0" reach={14} />
       <Lamp stop={10} at={[-4, 4, 2]} power={60} colour="#9fb8ff" reach={14} />
-      <Hero at={[7.6, 0, -4]} turn={-0.4} age={1} pose="hips" scale={1.25} />
+      <Hero at={[7.6, 0, -4]} turn={-0.4} age={1} pose="hips" mood="proud" scale={1.25} />
     </group>
   );
 }

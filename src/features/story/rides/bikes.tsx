@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { Hero } from "../Hero";
+import { Hero } from "../hero/Hero";
 import { Plate } from "./cars";
 import { AMBER, Ball, Box, CHROME, coat, DARK, Disc, GLASS, GOLD, GREY, Hoop, LAMP, loft, Pipe, Rod, RUBBER, STEEL, TAIL, Wheel } from "./kit";
 

@@ -1,5 +1,5 @@
-.room { padding-block: calc(var(--line) * 4) calc(var(--line) * 2); }
-.title { max-width: 18ch; font-size: clamp(2.2rem, 5.6vw, 4.4rem); color: var(--ink); }
+.room { scroll-margin-top: -5rem; padding-block: calc(var(--line) * 4) calc(var(--line) * 2); }
+h1.title, h2.title { font-family: var(--display); max-width: 18ch; font-size: clamp(2.2rem, 5.6vw, 4.4rem); color: var(--ink); }
 .intro { max-width: 46ch; margin: var(--line) 0 calc(var(--line) * 2); }
 
 .shelf {

@@ -35,7 +35,7 @@ export const DEFAULTS: Remix = {
   inks: {},
   colours: {},
   scenes: {},
-  hero: { gender: "he", hair: "curly", glasses: true, beard: true, skin: "#b9774a", hairColour: "#1d1716", shirt: "#2f7de1" },
+  hero: { gender: "he", hair: "curly", glasses: false, beard: true, skin: "#c4916b", hairColour: "#17171a", shirt: "#d8952a" },
   bus: { number: "11", body: "#d7263d", stripe: "#f9c80e" },
 };
 

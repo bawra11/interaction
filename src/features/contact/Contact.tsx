@@ -34,7 +34,7 @@ export function Contact() {
           <button className="ticket" data-tone="ink" onClick={() => setShowNumber(true)}><Word k="hire.call">Call me</Word></button>
         )}
         <a className="ticket" data-tone="paper" href="https://www.instagram.com/bawra11/" target="_blank" rel="noopener noreferrer">
-          <Word k="hire.instagram">Stalk me</Word>
+          <Word k="hire.instagram">Instagram, for due diligence</Word>
         </a>
       </div>
     </footer>

@@ -22,5 +22,5 @@ export function CopyLink({ data, k, children, tone, path }: { data: unknown; k: 
   };
 
   if (typeof state === "object") return <label style={{ fontWeight: 700 }}>Copy this: <input readOnly value={state.url} onFocus={(e) => e.target.select()} style={{ width: "16rem", maxWidth: "100%" }} /></label>;
-  return <button className="ticket" data-tone={tone} onClick={share}>{state === "copied" ? <Word k="share.copied">Copied. Go ruin a friendship.</Word> : <Word k={k}>{children}</Word>}</button>;
+  return <button className="ticket" data-tone={tone} onClick={share}>{state === "copied" ? <Word k="share.copied">Copied. Choose the friend carefully.</Word> : <Word k={k}>{children}</Word>}</button>;
 }

@@ -3,14 +3,14 @@
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { Cat } from "../cat/Cat";
-import { Hero } from "../Hero";
+import { Hero } from "../hero/Hero";
 import { play } from "@/features/sound";
 import { CRASH, CRASH_STOP, fall, PAGE } from "../crash";
 import { onAct, onRewind, say, useStage } from "../live";
 import { boardTexture, displayFont, pageFont, paint } from "../materials";
 
 const CW = 1000, CH = 560, COLS = 9, ROWS = 5, WIDE = 11, TALL = 6.2;
-const AFTER = ["Fixed. I invoice by the crash.", "It's already broken. Leave it. It's free now."];
+const AFTER = ["Fixed. I believe the term is a hard refresh.", "It's already broken. Leave it. It's legacy now."];
 
 /** A page that takes ten seconds to load, until something red takes it personally. */
 export function LoadingBar() {
@@ -61,7 +61,7 @@ export function LoadingBar() {
 
   useStage(CRASH_STOP, (local, dt, time) => {
     const s = state.current, after = Math.max(0, local - CRASH) * 6;
-    if (after > 0 && !s.smashed) { s.smashed = true; play("crash"); say(CRASH_STOP, s.byHand ? AFTER[0] : "I couldn't watch any longer."); }
+    if (after > 0 && !s.smashed) { s.smashed = true; play("crash"); say(CRASH_STOP, s.byHand ? AFTER[0] : "Nobody waits ten seconds. I only made it visible."); }
     if (after === 0) {
       if (s.smashed) { s.smashed = s.byHand = false; say(CRASH_STOP, ""); }
       s.seconds += dt;
@@ -87,7 +87,7 @@ export function LoadingBar() {
         </group>
       </group>
 
-      <Hero at={[-1.3, 0, -6]} turn={0.1} age={0.86} pose="shrug" scale={1.25} />
+      <Hero at={[-1.3, 0, -6]} turn={0.1} age={0.86} pose="shrug" mood="roll" scale={1.25} />
     </group>
   );
 }

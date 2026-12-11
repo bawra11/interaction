@@ -11,8 +11,8 @@ import { isShared, LONGEST, parseMenu, SAMPLE, type Look, type Shared } from "./
 import css from "./PrettyMenu.module.css";
 
 const LOOK_NAMES: { id: Look; name: string; say: string }[] = [
-  { id: "dhaba", name: "Dhaba", say: "Loud enough to eat." },
-  { id: "fine", name: "Fine dining", say: "Same food. Now charge triple." },
+  { id: "dhaba", name: "Dhaba", say: "If it doesn't shout, how will they know it's dal?" },
+  { id: "fine", name: "Fine dining", say: "Same dal. Fewer words. Three times the price." },
   { id: "adda", name: "Adda", say: "Looks like it opened in 1962. Nobody will check." },
   { id: "startup", name: "Startup cafe", say: "No capital letters. Therefore artisanal." },
 ];
@@ -52,7 +52,7 @@ export function PrettyMenu() {
     <div className={css.kitchen}>
       <div className={css.ugly}>
         <label><Word k="pm.name">Name of the place</Word><input maxLength={80} value={menu.name} onChange={(e) => set({ name: e.target.value })} /></label>
-        <label><Word k="pm.paste">Paste your sad price list</Word><textarea rows={15} maxLength={LONGEST} spellCheck={false} value={menu.text} onChange={(e) => set({ text: e.target.value })} /></label>
+        <label><Word k="pm.paste">Paste your price list. I won't say anything.</Word><textarea rows={15} maxLength={LONGEST} spellCheck={false} value={menu.text} onChange={(e) => set({ text: e.target.value })} /></label>
         <p><Word k="pm.dot">Wrong dot? Write (veg) or (nonveg) after the dish.</Word></p>
       </div>
 
@@ -63,11 +63,11 @@ export function PrettyMenu() {
         <p className={css.say}>{LOOK_NAMES.map((l) => l.id === menu.look && <Word key={l.id} k={`pm.${l.id}.say`}>{l.say}</Word>)}</p>
         <div className={css.stage}>
           <div className={css.phone} tabIndex={0} role="region" aria-label="Your new menu">
-            {dishes ? <Menu {...menu} sections={sections} /> : <p className={css.empty}><Word k="pm.empty">No dishes found. I can't polish air. Try "Chicken Biryani 250".</Word></p>}
+            {dishes ? <Menu {...menu} sections={sections} /> : <p className={css.empty}><Word k="pm.empty">No dishes found. Even minimalism has limits. Try "Chicken Biryani 250".</Word></p>}
           </div>
           <div className={css.take}>
             {dishes > 0 && <Code url={url} />}
-            <p><Word k="pm.scan">Scan it. That's a real menu, on a real phone, with no app and no monthly fee.</Word></p>
+            <p><Word k="pm.scan">Scan it. A real menu on a real phone, with no app and no monthly fee. The industry would rather you didn't know.</Word></p>
             <CopyLink k="pm.copy" data={menu} tone="paper">Copy the menu's link</CopyLink>
           </div>
         </div>
@@ -88,7 +88,7 @@ function Code({ url }: { url: string }) {
     if (!url) return null;
     try { return encode(url, { ecc: "L", border: 2 }); } catch { return "long"; }
   }, [url]);
-  if (code === "long") return <p><Word k="pm.long">That's not a menu, that's a novel. It won't fit in a QR code, so use the link.</Word></p>;
+  if (code === "long") return <p><Word k="pm.long">A QR code has limits, and your menu has met them. Use the link.</Word></p>;
   if (!code) return null;
   return (
     <svg className={css.code} viewBox={`0 0 ${code.size} ${code.size}`} role="img" aria-label="QR code for this menu" shapeRendering="crispEdges">

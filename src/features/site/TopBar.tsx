@@ -1,16 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { useRemix, Word } from "@/features/remix";
+import { lettered, nameParts, useRemix, Word } from "@/features/remix";
 import css from "./TopBar.module.css";
 
 /** The destination board on the front of the bus. */
 export function TopBar({ children }: { children?: React.ReactNode }) {
-  const { name } = useRemix();
+  const { name } = useRemix(), [word, number] = nameParts(name);
   return (
     <header className={css.bar}>
       <Link href="/" className={css.board} aria-label={`${name}, home`}>
-        {name}
+        {word && <span>{lettered(word)}</span>}
+        {number && <span className={css.number}>{number}</span>}
       </Link>
       <nav className={css.links}>
         {children ?? <Link href="/play/"><Word k="top.play">Play</Word></Link>}

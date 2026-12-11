@@ -18,10 +18,10 @@ export const LEVELS = [
 
 export const CHAOS: Record<string, { say: string; seconds?: number; taps?: number }> = {
   printer: { say: "The printer jammed. Hit it.", taps: 4 },
-  table11: { say: "Table 11 changed its mind.", seconds: 3 },
-  paneer: { say: "We're out of paneer. In India. Well done.", seconds: 9 },
-  power: { say: "Power cut. Nothing cooks.", seconds: 5 },
-  critic: { say: "A food critic walked in. Triple points. Smile.", seconds: 3 },
+  table11: { say: "Table 11 has had a thought.", seconds: 3 },
+  paneer: { say: "Out of paneer. The nation is watching.", seconds: 9 },
+  power: { say: "Power cut. Very atmospheric. Nothing cooks.", seconds: 5 },
+  critic: { say: "A food critic. Triple points. Nobody act natural.", seconds: 3 },
 };
 
 export const BURNERS = 4;

@@ -1,5 +1,6 @@
 "use client";
 
+import { lettered } from "./Lettered";
 import { useRemix } from "./store";
 
 type Values = Record<string, string | number>;
@@ -15,7 +16,7 @@ export function Word({ k, values, children }: { k: string; values?: Values; chil
   originals.set(k, children);
   return (
     <span data-word={k} style={inks[k] ? { color: inks[k] } : undefined}>
-      {fill(words[k] ?? children, { name, ...values })}
+      {lettered(fill(words[k] ?? children, { name, ...values }))}
     </span>
   );
 }

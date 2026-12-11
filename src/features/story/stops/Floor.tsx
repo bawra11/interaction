@@ -5,7 +5,7 @@ import { useMemo, useRef } from "react";
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { Cat } from "../cat/Cat";
-import { Hero } from "../Hero";
+import { Hero } from "../hero/Hero";
 import { canvasTexture, paint, pageFont } from "../materials";
 
 const letter = (text: string, back: string, front: string) =>
@@ -45,7 +45,7 @@ export function Floor() {
   return (
     <group>
       <Cat stop={0} at={[-6.15, 6.9, -2.8]} turn={0.4} posto={[-4.6, 0, 2.2]} />
-      <Hero at={[0.9, 0, -4.1]} turn={0.5} age={0} pose="sit" scale={1.4} />
+      <Hero at={[0.9, 0, -4.1]} turn={0.5} age={0} pose="sit" mood="laugh" scale={1.4} />
       {blocks.map((b, i) => <mesh key={i} geometry={blockGeo} material={b.m} position={b.at} rotation-y={b.spin} castShadow receiveShadow />)}
 
       <group ref={top} position={[3.4, 0, -4.2]}>

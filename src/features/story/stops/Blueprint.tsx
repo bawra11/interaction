@@ -4,19 +4,19 @@ import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { Cat } from "../cat/Cat";
-import { Hero } from "../Hero";
+import { Hero } from "../hero/Hero";
 import { onAct, onRewind, say, useStage } from "../live";
 import { canvasTexture, displayFont, paint, pageFont } from "../materials";
 import { HEIGHT, JOINTS, momentAt, PANELS, safety, sag, shareOut, SPAN, truss, worst } from "./truss";
 
 const MAX = 24;
 const LINES: Record<number, string> = {
-  1: "One bus. The bridge didn't notice.",
+  1: "One bus. The bridge hasn't been told.",
   4: "Four buses. The bridge is checking its phone.",
-  8: "Eight. Most startups have folded by now.",
-  12: "Twelve. I over-engineered it. On purpose. Like your invoice.",
-  18: "Eighteen. Please, the bridge has a family.",
-  24: "You ran out of buses. I didn't run out of bridge.",
+  8: "Eight. In software this would be a successful launch.",
+  12: "Twelve. This is contingency, when nobody cuts it from the quote.",
+  18: "Eighteen. At this point you're the one being tested.",
+  24: "You've run out of buses. The factor of safety sends its regards.",
 };
 
 const note = (text: string, w = 900, h = 96) => canvasTexture(w, h, (c) => {
@@ -49,7 +49,7 @@ function diagram(c: CanvasRenderingContext2D, count: number) {
   const { line, text, arrow } = pen(c), W = 1460, loads = loadOf(count), px = (x: number) => 30 + x * 100;
   c.clearRect(0, 0, W, 380);
   const peak = momentAt(loadOf(MAX), SPAN / 2), y0 = 372;
-  if (!count) { text("LOAD: YOUR WORST IDEA. WAITING.", W / 2, 320, 60, "center"); return; }
+  if (!count) { text("LOAD: ONE SMALL CHANGE", W / 2, 320, 60, "center"); return; }
   const curve = Array.from({ length: 57 }, (_, i) => [px((i * SPAN) / 56), y0 - (momentAt(loads, (i * SPAN) / 56) / peak) * 210]);
   line([[px(0), y0], [px(SPAN), y0]], 4);
   line(curve, 6);
@@ -181,7 +181,7 @@ export function Blueprint() {
       <mesh material={white} position={[2.2, 0.04, 2]}><boxGeometry args={[14, 0.03, 0.06]} /></mesh>
       {Array.from({ length: PANELS + 1 }, (_, i) => -4.8 + i * 2).map((x, i) => <mesh key={x} material={white} position={[x, 0.04, 2]} scale-z={i % PANELS ? 0.5 : 1}><boxGeometry args={[0.06, 0.03, 0.9]} /></mesh>)}
 
-      <Hero at={[9.6, 0, -1.8]} turn={-0.9} age={0.58} pose="point" scale={1.25} hat />
+      <Hero at={[9.6, 0, -1.8]} turn={-0.9} age={0.58} pose="hope" mood="laugh" scale={1.25} hat />
 
       {/* a rolled-up drawing */}
       {[0, 1, 2].map((i) => <mesh key={i} material={white} position={[12.3 + (i === 2 ? 0.45 : i * 0.9), i === 2 ? 1.25 : 0.45, -4]} rotation-x={Math.PI / 2}><cylinderGeometry args={[0.45, 0.45, 5, 20]} /></mesh>)}

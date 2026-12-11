@@ -43,7 +43,7 @@ function Viewfinder() {
   return (
     <div ref={box} className={css.finder} aria-hidden>
       <i className={css.thirds} />
-      <div ref={spot("face")} className={css.face}><span className={css.hunting}><Word k="finder.hunting">Hunting</Word></span><span className={css.found}><Word k="finder.found">Handsome detected</Word></span></div>
+      <div ref={spot("face")} className={css.face}><span className={css.hunting}><Word k="finder.hunting">Hunting</Word></span><span className={css.found}><Word k="finder.found">Good side found</Word></span></div>
       <p className={css.top}><span><Word k="finder.mode">M</Word></span><span><Word k="finder.raw">RAW</Word></span><span ref={spot("left")}>0989</span><i className={css.battery} /></p>
       <div className={css.zoom}><span><Word k="finder.wide">W</Word></span><i className={css.track}><i ref={spot("knob")} /></i><span><Word k="finder.long">T</Word></span><b ref={spot("focal")}>27 mm</b></div>
       <p className={css.bottom}>

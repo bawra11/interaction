@@ -32,7 +32,7 @@ export function ScreenPrinter({ job, onTear, children }: { job: Job | null; onTe
       <div className={css.printer}>
         <p className={css.display} role="status">
           <span>IP {SCREEN} : 9100</span>
-          <span>{!job ? <Word k="rp.s.ready">Ready. Try me.</Word> : printing ? <Word k="rp.s.busy" values={{ n: job.bytes.length.toLocaleString("en-IN") }}>{"Printing {n} bytes"}</Word> : <Word k="rp.s.done">Done. No refunds.</Word>}</span>
+          <span>{!job ? <Word k="rp.s.ready">Ready. Try me.</Word> : printing ? <Word k="rp.s.busy" values={{ n: job.bytes.length.toLocaleString("en-IN") }}>{"Printing {n} bytes"}</Word> : <Word k="rp.s.done">Done. A collector's item.</Word>}</span>
         </p>
         <i className={css.light} data-busy={printing || undefined} aria-hidden />
         {job && !printing && <button className={css.tear} onClick={() => { play("pop"); onTear(); }}><Word k="rp.tear">Tear it off</Word></button>}

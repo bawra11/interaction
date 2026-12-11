@@ -1,12 +1,12 @@
 "use client";
 
-import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
+import { type ThreeEvent } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { Cat } from "../cat/Cat";
-import { Hero } from "../Hero";
+import { Hero } from "../hero/Hero";
 import { Lamp } from "../Lamps";
-import { live, onAct, onRewind, say, useStage } from "../live";
+import { live, onRewind, useStage } from "../live";
 import { canvasTexture, paint } from "../materials";
 import { RIDES } from "../rides/garage";
 import { useGarage } from "../rides/store";
@@ -18,9 +18,7 @@ const LIGHTS = ["#ff4d6d", "#ffd166", "#4dd6ff", "#b67bff", "#7dffb0"];
 
 /** Thirty seconds of darkness. Move the pointer and it paints with light. */
 export function NightShoot() {
-  const { gl } = useThree();
-  const drawing = useRef({ x: -1, y: -1, hue: 0, strokes: 0 });
-  const wantsPhoto = useRef(false);
+  const drawing = useRef({ x: -1, y: -1, hue: 0 });
   const streaks = useRef<THREE.Group>(null!);
 
   const film = useMemo(() => {
@@ -31,7 +29,7 @@ export function NightShoot() {
     texture.colorSpace = THREE.SRGBColorSpace;
     return { c, texture, material: new THREE.MeshBasicMaterial({ map: texture, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, toneMapped: false }) };
   }, []);
-  useEffect(() => () => { film.texture.dispose(); film.material.dispose(); }, [film]);
+  useEffect(() => () => { live.light = null; film.texture.dispose(); film.material.dispose(); }, [film]);
 
   const trails = useMemo(() => Array.from({ length: 10 }, (_, i) => {
     const z = -7.4 - (i % 5) * 0.55, y = 0.5 + (i % 3) * 0.28, front = i < 5;
@@ -47,26 +45,7 @@ export function NightShoot() {
     }));
   }, []);
 
-  useEffect(() => onAct(4, () => {
-    wantsPhoto.current = true;
-    say(4, drawing.current.strokes ? "Saved. Frame it. Credit me." : "Saved. You photographed nothing. Very modern.");
-  }), []);
-
-  useEffect(() => onRewind(4, () => { film.c.clearRect(0, 0, W, H); film.texture.needsUpdate = true; drawing.current.strokes = 0; }), [film]);
-
-  // After the picture is fully drawn (LookPass runs at 1), keep a copy of that exact frame.
-  useFrame(() => {
-    if (!wantsPhoto.current) return;
-    wantsPhoto.current = false;
-    gl.domElement.toBlob((blob) => {
-      if (!blob) return;
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = "thirty-seconds-of-darkness.png";
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-    }, "image/png");
-  }, 2);
+  useEffect(() => onRewind(4, () => { film.c.clearRect(0, 0, W, H); film.texture.needsUpdate = true; live.light = null; }), [film]);
 
   useStage(4, (local, _, t) => {
     streaks.current.children.forEach((m, i) => {
@@ -90,7 +69,7 @@ export function NightShoot() {
       c.strokeStyle = "#ffffff"; c.shadowBlur = 6; c.lineWidth = 3;
       c.beginPath(); c.moveTo(d.x, d.y); c.lineTo(x, y); c.stroke();
       film.texture.needsUpdate = true;
-      d.strokes += 1;
+      live.light = c.canvas;
     }
     d.x = x; d.y = y;
   };

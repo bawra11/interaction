@@ -10,22 +10,22 @@ export type Language = (typeof LANGUAGES)[number]["id"];
 export const ROASTS: Record<Language, Record<Dialect, string[]>> = {
   english: {
     git: [
-      "Your idea has merge conflicts with reality.",
+      "Your idea forked somebody else's and kept the bugs.",
       "I ran git blame. It's all you.",
       "Commits: final, final2, final_pls_work. That's not a history. That's a cry for help.",
-      "Detached HEAD. Git wasn't talking about the branch.",
+      "You force-pushed this. Nobody has pulled.",
     ],
     sql: [
       "SELECT * FROM your_ideas WHERE original = true. 0 rows.",
-      "I joined your idea to customers. Every row came back NULL.",
+      "Your customers are a LEFT JOIN. All of you, and NULL on the right.",
       "SELECT market_size FROM your_deck. Error: division by hope.",
-      "DROP TABLE expectations. Query OK.",
+      "EXPLAIN your_plan. Full scan, no index, no plan.",
     ],
     http: [
       "204 No Content. I read the whole plan.",
-      "418 I'm a teapot. Still more useful.",
+      "429 Too Many Requests. All of them for money.",
       "402 Payment Required. Which is where your plan stops having answers.",
-      "301 Moved Permanently. That was your last investor.",
+      "302 Found. By somebody else, in 2014.",
     ],
     css: [
       "You marked everything !important. Now nothing is.",
@@ -34,13 +34,13 @@ export const ROASTS: Record<Language, Record<Dialect, string[]>> = {
       "opacity: 0.1. That's how clear the plan is.",
     ],
     physics: [
-      "So much potential. Zero kinetic.",
-      "It's both funded and failed until someone opens the box. Don't open the box.",
+      "Frictionless, in a vacuum, with spherical customers, it works.",
+      "Your growth curve obeys gravity. You've drawn it upside down.",
       "So dense that nothing bright can escape it.",
       "You've broken thermodynamics: all heat, no work.",
     ],
     civil: [
-      "Strong opinions. Poor foundation.",
+      "It's a cantilever. Everything hangs off one co-founder.",
       "Load-bearing buzzwords detected. Don't remove any.",
       "You've drawn the penthouse. Where's the ground?",
       "The soil report came back. Even the mud said no.",
@@ -126,10 +126,10 @@ export const ROASTS: Record<Language, Record<Dialect, string[]>> = {
 
 /** The four ideas I hear every week. */
 const HEARD_IT: [RegExp, string][] = [
-  [/\b(ai|gpt|llm|chat ?bot)\b/i, "So it's a chatbot. Say it with me. Chatbot."],
-  [/\b(uber|ola|airbnb|netflix|tinder|zomato|swiggy|blinkit)\b/i, "\"Somebody else's company, but for dogs\" isn't an idea. It's fill in the blanks."],
-  [/\b(blockchain|crypto|web3|nfts?|metaverse)\b/i, "I'd explain what's wrong, but then the year 2021 would want its idea back."],
-  [/\bapps?\b/i, "An app. Groundbreaking. My neighbour's fridge has four."],
+  [/\b(ai|gpt|llm|chat ?bot)\b/i, "So, a chatbot. You took a whole sentence to avoid the word."],
+  [/\b(uber|ola|airbnb|netflix|tinder|zomato|swiggy|blinkit)\b/i, "You've taken somebody else's company and changed the noun. That's grammar, not a business."],
+  [/\b(blockchain|crypto|web3|nfts?|metaverse)\b/i, "In 2021 this was a wonderful idea, for about nine people."],
+  [/\bapps?\b/i, "An app. My neighbour's fridge has four, and it only has to keep things cold."],
 ];
 
 /** `last` is the line just used, which must not come again. `fresh` means this idea hasn't been sent before. */

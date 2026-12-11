@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { live, onAct, onRewind, useStage } from "../live";
 import { Cat } from "../cat/Cat";
-import { Hero } from "../Hero";
+import { Hero } from "../hero/Hero";
 import { canvasTexture, displayFont, pageFont, paint } from "../materials";
 import { W, H, makePainting } from "./painting";
 
@@ -69,7 +69,7 @@ export function Sketch() {
         </group>
         <mesh position={[0, 0.2, 0.2]} material={paint("#8a5a2b")} castShadow><boxGeometry args={[11, 0.35, 0.8]} /></mesh>
       </group>
-      <Hero at={[7.9, 0, -2.6]} turn={-0.7} age={0.16} pose="raise" scale={1.4} />
+      <Hero at={[7.9, 0, -2.6]} turn={-0.7} age={0.16} pose="raise" mood="proud" scale={1.4} />
 
       {/* paint pots and a fat pencil */}
       {[["#e5383b", -6.6], ["#f9c80e", -5.4], ["#2f7de1", -6.2]].map(([c, x], i) => (

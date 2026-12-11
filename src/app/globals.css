@@ -45,7 +45,7 @@ img, svg, canvas { display: block; max-width: 100%; }
 }
 
 /* Whatever is written on the ruled lines is written by hand. */
-.hand { font: 400 1.3rem / var(--line) var(--hand); color: var(--ink); }
+.hand { font: 400 1.3rem / var(--line) var(--hand); word-spacing: -0.12em; color: var(--ink); }
 
 /* The school exercise book the whole site is written in. */
 .khata {
@@ -58,7 +58,7 @@ img, svg, canvas { display: block; max-width: 100%; }
 }
 
 /* Headings take whole or half lines, so the handwriting under them lands on the ruling. */
-.khata > :is(h1, h2), .headline { font-family: var(--headline); }
+.khata > :is(h1, h2), .headline { font-family: var(--headline); line-height: 1.12; }
 .khata > :is(h1, h2) { line-height: round(up, 1.04em, calc(var(--line) / 2)); }
 @media (max-width: 600px) { .khata > :is(h1, h2) { font-size: 1.95rem; line-height: var(--line); } }
 .khata .hand { position: relative; top: 0.3rem; }
@@ -86,6 +86,12 @@ img, svg, canvas { display: block; max-width: 100%; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }
+
+/* The b, the W and the r of baWra, always in a colour of their own. */
+.loud { font-weight: inherit; color: var(--loud, var(--red)); }
+[data-dark] { --loud: var(--yellow); }
+.number { font-weight: inherit; }
+.hand .number { font: 700 0.86em var(--text); } /* handwritten, 11 looks like ll */
 
 /* "Make it yours" is open on Words: every text on the page can be picked. */
 [data-rewriting] [data-word] { pointer-events: auto; cursor: text; outline: 2px dashed currentColor; outline-offset: 3px; border-radius: 2px; }

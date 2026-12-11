@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { glide, reading } from "./glide.ts";
+import { along, glide, pageAt, reading, trickTime } from "./glide.ts";
 
 const samples = (from: number, to: number) => {
   const g = glide(from, to), n = Math.round(g.seconds * 60);
@@ -46,4 +46,42 @@ test("a joke stays long enough to read, but not all day", () => {
   assert.ok(reading("Saved. Frame it. Credit me.") > 1500);
   assert.ok(reading("x".repeat(70)) > 3000);
   assert.ok(reading("x".repeat(500)) <= 4500);
+});
+
+test("a button that does a trick first: the bus is already moving, and never stands still again", () => {
+  for (const [a, b] of [[0.45, 1.39], [3.68, 4.55], [9.5, 10.75]]) {
+    const g = glide(a, b, 1.8), n = Math.round(g.seconds * 60), at = Array.from({ length: n + 1 }, (_, i) => g.at(i / n));
+    const v = at.slice(1).map((x, i) => (x - at[i]) * 60);
+    assert.ok(v[14] > 0.04, `a quarter of a second in it does ${v[14]}`);
+    for (let i = 15; i < n - 60; i++) assert.ok(v[i] > 0.04, `frame ${i} does ${v[i]}`);
+    const trick = at[Math.round(1.8 * 60)] - a;
+    assert.ok(trick > 0.1 && trick < 0.25, `rolls ${trick} of a stop during the trick`);
+    assert.ok(v[108 + 40] > 0.2, `two thirds of a second later it does ${v[148]}`);
+    assert.equal(at.at(-1), b);
+    const fastest = Math.max(...v); for (let i = 1; i < v.length; i++) assert.ok(Math.abs(v[i] - v[i - 1]) < fastest * 0.06, `jumps at ${i}`);
+  }
+});
+
+test("with no trick it pulls away briskly", () => {
+  const g = glide(7.5, 8.35), n = Math.round(g.seconds * 60);
+  assert.ok((g.at(30 / n) - g.at(29 / n)) * 60 > 0.2);
+});
+
+test("the slow roll lasts as long as the trick and the joke need, but never past the words fading", () => {
+  assert.equal(trickTime(1.5, "", 0.4), 1.5);
+  assert.ok(trickTime(1, "x".repeat(60), 0.4) > 2);
+  assert.ok(trickTime(3, "x".repeat(60), 0.7) < 1);
+  assert.equal(trickTime(2, "", 0.9), 0);
+});
+
+test("the bus sets off with the first dot of scrolling, not a whole screen later", () => {
+  assert.equal(along(-0.99, 0.99, 0.45), 0);
+  assert.ok(along(-0.9, 0.99, 0.45) > 0.02);
+  assert.equal(along(0.45, 0.99, 0.45), 0.45);
+  assert.equal(along(3.2, 0.99, 0.45), 3.2);
+  assert.equal(along(-2, 0.99, 0.45), 0);
+});
+
+test("the page keeps up with the bus: one is the other, read backwards", () => {
+  for (const at of [-0.99, -0.5, 0, 0.45, 2.2]) assert.ok(Math.abs(pageAt(along(at, 0.99, 0.45), 0.99, 0.45) - at) < 1e-9);
 });
