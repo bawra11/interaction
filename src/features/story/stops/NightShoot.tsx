@@ -52,8 +52,8 @@ export function NightShoot() {
       geo.setDrawRange(0, Math.floor(count * reach));
     });
     // Away from the lamps there is still a moon.
-    const moon = Math.min(1, live.stretch * 3);
-    if (moon && local < 0.9) { live.fx.sun = 0.35 + 1.1 * moon; live.fx.sky = 0.3 + 0.5 * moon; }
+    const moon = Math.min(1, live.stretch * 3, Math.max(0, (0.9 - local) / 0.15));
+    if (moon) { live.fx.sun = 0.35 + 1.1 * moon; live.fx.sky = 0.3 + 0.5 * moon; }
     if (local < 0.9) live.fx.glow = 1 + Math.sin(t * 2) * 0.08;
   });
 

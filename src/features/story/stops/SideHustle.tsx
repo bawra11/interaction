@@ -52,6 +52,9 @@ export function SideHustle() {
     screen.texture.needsUpdate = true;
   };
 
+  // Ready before the ride gets here, or the corner stutters.
+  useEffect(() => { shown.current = 0; paintScreen(0); }, [screen]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const pop = () => { const p = pops.current[next.current++ % pops.current.length]; p.life = 0; p.x = -2 + ((next.current * 37) % 40) / 10; p.spin = next.current % 2 ? 2 : -2; };
   useEffect(() => onAct(6, () => {
     extra.current += 1;

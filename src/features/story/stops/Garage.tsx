@@ -9,9 +9,9 @@ import { Hero } from "../hero/Hero";
 import { Lamp } from "../Lamps";
 import { live, onRewind, say, touched, useStage } from "../live";
 import { canvasTexture, displayFont } from "../materials";
-import { RIDES, TABLE, turnTo } from "../rides/garage";
+import { RIDES } from "../rides/garage";
 import { RideBody } from "../rides/RideBody";
-import { look, turntable, useGarage } from "../rides/store";
+import { look, useGarage } from "../rides/store";
 
 const TOOLS = ["REACT", "FIGMA", "FLUTTER", "NEXT.JS", "PHOTOSHOP", "PYTHON", "BLENDER", "NODE", "ANGULAR", "EXCEL", "ILLUSTRATOR", "THREE.JS", "AFTER FX", "FIREBASE", "D3", "GIT", "SUPABASE", "JUGAAD"];
 
@@ -23,13 +23,10 @@ const plateNear = (at?: { x: number; y: number }) => {
   return TOOLS.reduce((best, _, i) => (far(i) < far(best) ? i : best), 0);
 };
 
-/** Four rides on one turntable. The headlights point at the one you are about to want. */
+/** Four rides on one stand. The one you pick swaps places with the one you came in. */
 export function Garage() {
-  const table = useRef<THREE.Group>(null!);
   const beams = useRef<THREE.Group>(null!);
-  const turned = useRef({ now: 0, want: 0 });
-  const { four, place, picked, driving } = useGarage(), up = four.map((name, i) => (picked && i === place ? driving : name)), front = RIDES[up[place]];
-  useEffect(() => { turned.current.want = turnTo(turned.current.want, place); }, [place]);
+  const { four, place, picked, driving } = useGarage(), up = four.map((name, i) => (picked && i === place ? driving : name)), front = RIDES[up[0]];
   useEffect(() => onRewind(10, () => look({ place: 0, picked: false })), []);
 
   const beam = useMemo(() => new THREE.MeshBasicMaterial({ color: "#ffeab8", map: canvasTexture(8, 128, (c) => { const g = c.createLinearGradient(0, 0, 0, 128); g.addColorStop(0, "#888"); g.addColorStop(1, "#000"); c.fillStyle = g; c.fillRect(0, 0, 8, 128); }), transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }), []);
@@ -48,13 +45,10 @@ export function Garage() {
   }), [tools]);
   useEffect(() => () => plates.dispose(), [plates]);
 
-  useStage(10, (local, dt, t) => {
-    const p = turned.current;
-    p.now += (p.want - p.now) * (1 - Math.exp(-dt * 4));
-    turntable.angle = table.current.rotation.y = (-p.now * Math.PI) / 2;
-    const on = Math.min(1, Math.max(0, (local - 0.35) / 0.15)), settled = 1 - Math.min(1, Math.abs(p.want - p.now) * 4);
-    beams.current.visible = on * settled > 0.02;
-    beam.opacity = 0.35 * on * settled * (0.96 + Math.sin(t * 30) * 0.04);
+  useStage(10, (local, _, t) => {
+    const on = Math.min(1, Math.max(0, (local - 0.35) / 0.15));
+    beams.current.visible = on > 0.02;
+    beam.opacity = 0.35 * on * (0.96 + Math.sin(t * 30) * 0.04);
   });
 
   return (
@@ -64,17 +58,17 @@ export function Garage() {
       <Editable spot="wall" pick={(e) => plateNear(e.uv)} dot={[4.5, 4.4, -13.6]}><mesh position={[0.5, 4.4, -13.9]}><planeGeometry args={[26, 6.1]} /><meshStandardMaterial map={plates} transparent roughness={0.6} emissive="#ffffff" emissiveMap={plates} emissiveIntensity={0.05} /></mesh></Editable>
       {[-5.5, 0.5, 6.5].map((x) => <mesh key={x} position={[x, 7.6, -13.6]} rotation-z={Math.PI / 2}><cylinderGeometry args={[0.09, 0.09, 4.2, 10]} /><meshBasicMaterial color={x === 0.5 ? "#ffffff" : "#ff3b5c"} toneMapped={false} /></mesh>)}
 
-      <group position={[TABLE.x, TABLE.y - 0.2, TABLE.z]}>
+      <group position={[0.6, 1.5, -7.6]}>
         <Editable spot="turntable" dot={[-2.6, -0.2, 4.9]}><mesh position-y={-0.65} receiveShadow castShadow><cylinderGeometry args={[5.4, 5.7, 1.7, 60]} /><meshStandardMaterial color="#2a2c38" roughness={0.35} metalness={0.4} /></mesh></Editable>
         <mesh position-y={0.21} rotation-x={Math.PI / 2}><torusGeometry args={[5.3, 0.05, 8, 80]} /><meshBasicMaterial color="#f9c80e" toneMapped={false} /></mesh>
-        <group ref={table} position-y={0.2}>
+        <group position-y={0.2}>
           {four.map((name, i) => (
             <group key={i} rotation-y={(i * Math.PI) / 2} onClick={(e) => { if (live.pose.stop !== 10) return; e.stopPropagation(); touched(10); look({ place: i, picked: true }); say(10, RIDES[name].say); }}>
-              <group position={[0, 0, TABLE.out]} rotation-y={TABLE.askew}><RideBody key={up[i]} name={up[i]} /></group>
+              <group position={[0, 0, 3.1]} rotation-y={-0.25}><RideBody key={up[i]} name={up[i]} /></group>
             </group>
           ))}
         </group>
-        <group ref={beams} position={[0, 0.2, TABLE.out]} rotation-y={TABLE.askew}>
+        <group ref={beams} position={[0, 0.2, 3.1]} rotation-y={-0.25}>
           {front.lamps.map((z) => <mesh key={z} material={beam} position={[front.nose + 2.3, front.lampY, z]} rotation-z={Math.PI / 2}><coneGeometry args={[0.9, 4.6, 24, 1, true]} /></mesh>)}
         </group>
       </group>

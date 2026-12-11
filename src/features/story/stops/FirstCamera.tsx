@@ -5,7 +5,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { Cat } from "../cat/Cat";
 import { Hero } from "../hero/Hero";
-import { blurAt, focusAt, zoomAt } from "../lens";
+import { angleAt, blurAt, focusAt } from "../lens";
 import { live, onAct, say, useStage } from "../live";
 import { canvasTexture, displayFont, pageFont, paint } from "../materials";
 import { useRemix, DEFAULTS } from "@/features/remix";
@@ -64,7 +64,7 @@ export function FirstCamera() {
     spot.applyMatrix4(camera.projectionMatrix);
     live.face.x = (spot.x + 1) / 2; live.face.y = (1 - spot.y) / 2;
     if (local > 0.9) return;
-    live.fx.fov = 33 - 9 * zoomAt(local);
+    live.fx.fov = angleAt(local);
     // Hunt with everything soft, then pull focus on to the person and leave the street behind.
     live.fx.focus = 6 + (away - 7.6) * focusAt(local);
     live.fx.blur = (13 - 6 * focusAt(local)) * blurAt(local) * (1 - smooth(clamp01((local - 0.78) / 0.1))) * (1 - smooth(clamp01(live.stretch / 0.12))) * live.dpr;

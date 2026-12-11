@@ -49,7 +49,7 @@ export function Sketch() {
     const wash = Math.max(clamp01((local - 0.48) / 0.2), clamp01((since - 0.7) / 1.5));
     const splash = Math.max(clamp01((local - 0.42) / 0.09), clamp01(since / 0.8));
     page.show(clamp01((local - 0.1) / 0.26), splash, wash);
-    if (local < 0.97) live.fx.fill = 0.06 + 0.5 * splash ** 0.6 + 0.6 * wash ** 1.4;
+    live.fx.fill = 0.06 + 0.5 * splash ** 0.6 + 0.6 * wash ** 1.4;
   });
 
   const move = (e: ThreeEvent<PointerEvent>) => {

@@ -1,15 +1,14 @@
 "use client";
 
 import { useFrame, type ThreeEvent } from "@react-three/fiber";
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import * as THREE from "three";
 import { play } from "@/features/sound";
 import { emitAct, live } from "./live";
 import { Headlights } from "./rides/Headlights";
 import { RideBody } from "./rides/RideBody";
-import { hopAt, slotAt, type Spot } from "./rides/garage";
-import { turntable, useGarage } from "./rides/store";
-import { legAt, STAGE, STOP_COUNT } from "./route";
+import { useGarage } from "./rides/store";
+import { STOP_COUNT } from "./route";
 import { heightAt, HIT, HOME, piecesAt, smashAt } from "./smash";
 
 /** A piece: where it belongs, where its middle is, where it lands, and which way up. */
@@ -43,14 +42,9 @@ function drop(object: THREE.Object3D, i: number): Part {
   };
 }
 
-/** How long it takes to jump off the turntable, in seconds. */
-const HOP = 0.9;
-
 /** Whatever you are driving, or have just picked at the garage. At the first stop it comes apart. */
 export function Ride() {
-  const { out, picked, place } = useGarage();
-  const hop = useRef<{ from: Spot; t: number } | null>(null);
-  useEffect(() => { hop.current = picked ? { from: slotAt(place, turntable.angle), t: 0 } : null; }, [out, picked, place]);
+  const { out } = useGarage();
   const root = useRef<THREE.Group>(null!);
   const body = useRef<THREE.Group>(null!);
   const parts = useRef<Part[]>([]);
@@ -65,18 +59,11 @@ export function Ride() {
     parts.current = pieces.map(drop);
   }, [out]);
 
-  useFrame((_, dt) => {
+  useFrame(() => {
     const { pose } = live;
     const back = live.pull * 4;
     root.current.position.set(pose.x - Math.cos(pose.heading) * back, 0, pose.z + Math.sin(pose.heading) * back);
     root.current.rotation.y = pose.heading;
-    if (hop.current && pose.stop === STOP_COUNT - 1) {
-      const h = hop.current, leg = legAt(pose.stop), x0 = leg.x + STAGE;
-      h.t = Math.min(1, h.t + dt / HOP);
-      const now = hopAt(h.from, { x: pose.x - x0, z: pose.z - leg.z }, h.t);
-      root.current.position.set(x0 + now.x, now.y, leg.z + now.z);
-      root.current.rotation.y = now.heading + pose.heading * h.t;
-    }
     body.current.position.y = Math.abs(Math.sin(rolled.current.angle * 0.8)) * 0.03;
 
     const r = rolled.current;

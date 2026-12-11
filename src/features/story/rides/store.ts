@@ -30,8 +30,6 @@ export function useGarage() {
   // What you pick comes out to the road, and what you came in goes up on the turntable.
   return { driving, four, ...seen, out: seen.picked ? four[seen.place] : driving };
 }
-/** How far the turntable has turned. Written by the garage, every frame. */
-export const turntable = { angle: 0 };
 
 /** The colour of a ride: its own, unless the visitor has picked another. */
 export const useColour = (name: RideName) => useRemix((r) => r.paints[name]) ?? PAINTS[name];
