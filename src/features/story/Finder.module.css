@@ -53,4 +53,4 @@
 }
 
 /* The camera buttons need the room. */
-@media (max-width: 799px) { :global([data-editing]) .below { display: none; } }
+@media (max-width: 799px) { :global(:is([data-editing], [data-turning])) .below { display: none; } }

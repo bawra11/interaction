@@ -2,50 +2,52 @@
 
 import { useCallback, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
-import { aim, change, LEVEL, remix, useEditing, useRemix, type View } from "@/features/remix";
+import { aim, change, isEditing, LEVEL, remix, useEditing, useRemix, type View } from "@/features/remix";
 import { live } from "../live";
 import { POPUPS } from "./popups";
 import { DOTS, openSpot, opened, places, SPOTS, useSpot } from "./spots";
 import css from "./EditLayer.module.css";
 
-/** The stops where the camera can be turned. */
-const TURNING = [4, 10];
+/** The stops where the camera can be turned: the night shoot by anybody, the garage while editing. */
+const turns = (stop: number) => stop === 4 || (stop === 10 && isEditing());
 const visible = (local: number, last: boolean) => local > 0.14 && (last || (local < 0.86 && live.stretch < 0.12));
-const turning = () => { const { stop, local } = live.pose; return TURNING.includes(stop) && visible(local, stop === 10) ? stop : null; };
+const turning = () => { const { stop, local } = live.pose; return turns(stop) && visible(local, stop === 10) ? stop : null; };
 const turn = (stop: number, how: Parameters<typeof aim>[1]) => change((r) => ({ ...r, views: { ...r.views, [stop]: aim(r.views[stop] ?? LEVEL, how) } }));
 
-/** While editing: a yellow dot on everything that can be changed, the pop-up it opens, and a camera that turns. */
+/** A camera that turns. And while editing, a yellow dot on everything that can be changed, and the pop-up it opens. */
 export function EditLayer({ page }: { page: React.RefObject<HTMLElement | null> }) {
   const { on } = useEditing(), open = useSpot();
   const dots = useRef<(HTMLButtonElement | null)[]>([]), lens = useRef<HTMLDivElement>(null);
   const close = useCallback(() => openSpot(null), []);
-  useTurning(on, page);
+  useTurning(page);
 
   useEffect(() => {
-    if (!on) return;
     let frame = 0;
     const loop = () => {
       frame = requestAnimationFrame(loop);
       const { stop, local } = live.pose, now = opened(), seen = page.current!.getBoundingClientRect().bottom > innerHeight * 0.6;
-      DOTS.forEach(([spot, part], i) => {
-        const el = dots.current[i]!, p = places.get(spot + part), show = seen && p && SPOTS[spot] === stop && visible(local, stop === 10) && p.x > 0 && p.x < innerWidth && p.y > 0 && p.y < innerHeight;
+      if (isEditing()) DOTS.forEach(([spot, part], i) => {
+        const el = dots.current[i];
+        if (!el) return;
+        const p = places.get(spot + part), show = seen && p && SPOTS[spot] === stop && visible(local, stop === 10) && p.x > 0 && p.x < innerWidth && p.y > 0 && p.y < innerHeight;
         el.hidden = !show;
         if (show) el.style.transform = `translate(${p.x}px, ${p.y}px) translate(-50%, -50%)`;
       });
-      lens.current!.hidden = !seen || turning() === null;
+      const turnable = seen && turning() !== null;
+      lens.current!.hidden = !turnable;
+      page.current!.toggleAttribute("data-turning", turnable);
       if (now && SPOTS[now.spot] !== stop) openSpot(null);
     };
     loop();
     return () => { cancelAnimationFrame(frame); openSpot(null); document.body.style.cursor = ""; };
   }, [on, page]);
 
-  if (!on) return null;
   const zoom = (by: number) => { const stop = turning(); if (stop !== null) turn(stop, { zoom: by }); };
   const level = () => { const stop = turning(); if (stop !== null) change((r) => ({ ...r, views: Object.fromEntries(Object.entries(r.views).filter(([k]) => k !== String(stop))) })); };
   const Popped = open && POPUPS[open.spot];
   return createPortal(
     <div data-editor>
-      {DOTS.map(([spot, part, label], i) => <button key={spot + part} ref={(el) => { dots.current[i] = el; }} hidden className={css.dot} aria-label={label} title={label} onClick={() => openSpot({ spot, part })} />)}
+      {on && DOTS.map(([spot, part, label], i) => <button key={spot + part} ref={(el) => { dots.current[i] = el; }} hidden className={css.dot} aria-label={label} title={label} onClick={() => openSpot({ spot, part })} />)}
       <div ref={lens} hidden className={css.lens} role="group" aria-label="Camera">
         <p>Drag to turn. Pinch to zoom.</p>
         <Keys />
@@ -65,10 +67,10 @@ function Keys() {
 }
 
 /** Drag, pinch, or pinch a trackpad. */
-function useTurning(on: boolean, page: React.RefObject<HTMLElement | null>) {
+function useTurning(page: React.RefObject<HTMLElement | null>) {
   useEffect(() => {
     const el = page.current;
-    if (!on || !el) return;
+    if (!el) return;
     const fingers = new Map<number, { x: number; y: number }>();
     const middle = () => { const all = [...fingers.values()], x = all.reduce((n, f) => n + f.x, 0) / all.length, y = all.reduce((n, f) => n + f.y, 0) / all.length; return { x, y, wide: all.length > 1 ? Math.hypot(all[0].x - all[1].x, all[0].y - all[1].y) : 0 }; };
     const down = (e: PointerEvent) => { if (turning() !== null && !(e.target as HTMLElement).closest("button, a, [data-word]")) fingers.set(e.pointerId, { x: e.clientX, y: e.clientY }); };
@@ -96,5 +98,5 @@ function useTurning(on: boolean, page: React.RefObject<HTMLElement | null>) {
     el.addEventListener("pointerdown", down); addEventListener("pointermove", move); addEventListener("pointerup", up); addEventListener("pointercancel", up); el.addEventListener("wheel", wheel, { passive: false });
     drag.forEach((t) => el.addEventListener(t, pinch));
     return () => { el.removeEventListener("pointerdown", down); removeEventListener("pointermove", move); removeEventListener("pointerup", up); removeEventListener("pointercancel", up); el.removeEventListener("wheel", wheel); drag.forEach((t) => el.removeEventListener(t, pinch)); };
-  }, [on, page]);
+  }, [page]);
 }
