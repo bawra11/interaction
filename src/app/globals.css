@@ -93,6 +93,10 @@ img, svg, canvas { display: block; max-width: 100%; }
 .number { font-weight: inherit; }
 .hand .number { font: 700 0.86em var(--text); } /* handwritten, 11 looks like ll */
 
-/* "Make it yours" is open on Words: every text on the page can be picked. */
-[data-rewriting] [data-word] { pointer-events: auto; cursor: text; outline: 2px dashed currentColor; outline-offset: 3px; border-radius: 2px; }
-[data-rewriting] [data-word]:empty::before { content: "..."; }
+/* "Make it yours": the site is its own editor. */
+[data-editing] body::after { content: ""; position: fixed; inset: 0; z-index: 25; border: 3px solid var(--yellow); pointer-events: none; }
+[data-editing] [data-word] { pointer-events: auto; cursor: text; -webkit-user-select: text; user-select: text; outline: 2px dashed #0000; outline-offset: 3px; border-radius: 2px; transition: outline-color 0.15s; min-width: 1ch; overflow-wrap: inherit; -webkit-line-break: auto; }
+[data-editing] [data-word]:hover { outline-color: currentColor; }
+[data-editing] [data-word]:focus { outline: 2px solid currentColor; }
+[data-editing] [data-word]:empty::before { content: "..."; }
+[data-editing] #story { touch-action: pan-y; }

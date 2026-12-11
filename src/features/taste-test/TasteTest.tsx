@@ -68,7 +68,7 @@ function Card({ index, onAnswer }: { index: number; onAnswer: (yes: boolean) => 
     setTimeout(() => onAnswer(yes), 200);
   };
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if ((e.target as HTMLElement).closest("input, textarea, [data-remix-panel]")) return; if (e.key === "ArrowRight") decide(true); if (e.key === "ArrowLeft") decide(false); };
+    const onKey = (e: KeyboardEvent) => { if ((e.target as HTMLElement).closest("input, textarea, [data-editor], [contenteditable]")) return; if (e.key === "ArrowRight") decide(true); if (e.key === "ArrowLeft") decide(false); };
     addEventListener("keydown", onKey);
     return () => removeEventListener("keydown", onKey);
   }, []);

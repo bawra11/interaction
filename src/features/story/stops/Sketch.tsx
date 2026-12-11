@@ -3,6 +3,8 @@
 import type { ThreeEvent } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
+import { useRemix } from "@/features/remix";
+import { Editable } from "../edit/Editable";
 import { live, onAct, onRewind, say, useStage } from "../live";
 import { Cat } from "../cat/Cat";
 import { Hero } from "../hero/Hero";
@@ -16,7 +18,7 @@ const SAYS = ["You said make it pop. It popped. No revisions.", "Modern art. Onl
 
 /** The picture every Indian child draws. First in pencil, then flooded with paint, then yours to ruin. */
 export function Sketch() {
-  const page = useMemo(makePainting, []);
+  const drawing = useRemix((r) => r.drawing), page = useMemo(() => makePainting(drawing), [drawing]);
   // Software is only paper that argues back.
   const layers = useMemo(() => canvasTexture(384, 500, (c) => {
     c.fillStyle = "#ffffff"; c.fillRect(0, 0, 384, 500); c.fillStyle = "#16205c"; c.fillRect(0, 0, 384, 70);
@@ -63,10 +65,12 @@ export function Sketch() {
       <Cat stop={1} at={[-3.3, 0, 2.9]} turn={0.2} posto={[-2.1, 0, 3.3]} />
       <group position={[1.4, 0, -5.4]} rotation-y={-0.16} scale={0.86}>
         <group position-y={4.5} rotation-x={-0.1}>
-          <mesh onPointerMove={move} onPointerDown={move}>
-            <planeGeometry args={[12.6, 8.4]} />
-            <meshBasicMaterial map={page.texture} toneMapped={false} />
-          </mesh>
+          <Editable spot="drawing" dot={[4.6, 3.1, 0.2]}>
+            <mesh onPointerMove={move} onPointerDown={move}>
+              <planeGeometry args={[12.6, 8.4]} />
+              <meshBasicMaterial map={page.texture} toneMapped={false} />
+            </mesh>
+          </Editable>
           <mesh position-z={-0.12} material={paint("#b98a55")} castShadow><boxGeometry args={[13.2, 9, 0.16]} /></mesh>
           {[-4.4, 4.4].map((x) => <mesh key={x} position={[x, 0, -0.5]} material={paint("#8a5a2b")} castShadow><boxGeometry args={[0.36, 9.8, 0.36]} /></mesh>)}
         </group>

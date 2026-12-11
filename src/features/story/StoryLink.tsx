@@ -2,9 +2,9 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { DEFAULTS, Word } from "@/features/remix";
+import { Word } from "@/features/remix";
 import { resetStory } from "./live";
-import { setGarage } from "./rides/store";
+import { startAgain } from "./rides/store";
 import { stopRolling } from "./roll";
 
 /** The link at the top: past the story while you're in it, back to the start of it once you're through. */
@@ -21,7 +21,7 @@ export function StoryLink() {
   const rewatch = (e: React.MouseEvent) => {
     e.preventDefault();
     stopRolling();
-    setGarage({ driving: DEFAULTS.ride, place: 0 });
+    startAgain();
     resetStory();
     history.replaceState(null, "", location.pathname); // or a reload would jump back down to the toys
     scrollTo({ top: 0, behavior: "instant" });

@@ -2,6 +2,9 @@
 
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
+import { tokenise, useRemix } from "@/features/remix";
+import { Editable } from "../edit/Editable";
+import { drawMeme, MEMES } from "../edit/memes";
 import { Cat } from "../cat/Cat";
 import { Hero, type Rig } from "../hero/Hero";
 import { pedal, seen } from "../hero/reach";
@@ -85,18 +88,27 @@ function Bicycle({ bell }: { bell: React.RefObject<THREE.Group> }) {
   );
 }
 
+/** The four posters, as they were before anybody came along with opinions. */
+const POSTERS: [back: string, front: string, said: string, draw: (c: CanvasRenderingContext2D) => void][] = [
+  ["#f9c80e", "#1b1430", "VROOM", (c) => { path(c, "M18 232q10-30 60-34 34-40 92-38 48 2 70 36 40 4 46 36l-4 14H22z"); c.save(); c.fillStyle = "#f9c80e"; path(c, "M100 196q24-24 64-24l4 24z M178 172q28 2 42 24h-38z"); c.restore(); wheel(c, 80, 246, 22); wheel(c, 226, 246, 22); }],
+  ["#12a3b4", "#fff4d6", "BRAAAP", (c) => { wheel(c, 72, 238, 38); wheel(c, 232, 238, 38); path(c, "M72 238l60-70 70 4 30 66 M132 168l-30-28-40 6 M196 172l-8-54 26-8 M96 206h90", 16); path(c, "M110 170q40-34 88-12l-12 34-60 4z"); }],
+  ["#7a1f5c", "#ffd23f", "LOUD", (c) => { for (const [x, y] of [[104, 150], [196, 150], [150, 236]]) { c.lineWidth = 16; c.beginPath(); c.arc(x, y, 38, 0, 7); c.stroke(); c.beginPath(); c.arc(x, y, 16, 0, 7); c.fill(); } }],
+  ["#f4efe2", "#d7263d", "300", (c) => { c.lineWidth = 14; c.beginPath(); c.arc(150, 210, 98, Math.PI * 0.8, Math.PI * 2.2); c.stroke(); for (let i = 0; i < 9; i++) { const a = Math.PI * (0.8 + i * 0.175); c.lineWidth = 8; c.beginPath(); c.moveTo(150 + 84 * Math.cos(a), 210 + 84 * Math.sin(a)); c.lineTo(150 + 66 * Math.cos(a), 210 + 66 * Math.sin(a)); c.stroke(); } path(c, "M150 210l70-38", 14); }],
+];
+
 /** Birbhum: red soil, palms, a bicycle, and a wall of posters no film star ever made it onto. */
 export function RedRoad() {
   const bell = useRef<THREE.Group>(null!);
   const waves = useRef<THREE.Group>(null!);
   const rung = useRef({ at: -9, now: 0, count: 0, local: 1 });
 
-  const posters = useMemo(() => [
-    poster("#f9c80e", "#1b1430", "VROOM", (c) => { path(c, "M18 232q10-30 60-34 34-40 92-38 48 2 70 36 40 4 46 36l-4 14H22z"); c.save(); c.fillStyle = "#f9c80e"; path(c, "M100 196q24-24 64-24l4 24z M178 172q28 2 42 24h-38z"); c.restore(); wheel(c, 80, 246, 22); wheel(c, 226, 246, 22); }),
-    poster("#12a3b4", "#fff4d6", "BRAAAP", (c) => { wheel(c, 72, 238, 38); wheel(c, 232, 238, 38); path(c, "M72 238l60-70 70 4 30 66 M132 168l-30-28-40 6 M196 172l-8-54 26-8 M96 206h90", 16); path(c, "M110 170q40-34 88-12l-12 34-60 4z"); }),
-    poster("#7a1f5c", "#ffd23f", "LOUD", (c) => { for (const [x, y] of [[104, 150], [196, 150], [150, 236]]) { c.lineWidth = 16; c.beginPath(); c.arc(x, y, 38, 0, 7); c.stroke(); c.beginPath(); c.arc(x, y, 16, 0, 7); c.fill(); } }),
-    poster("#f4efe2", "#d7263d", "300", (c) => { c.lineWidth = 14; c.beginPath(); c.arc(150, 210, 98, Math.PI * 0.8, Math.PI * 2.2); c.stroke(); for (let i = 0; i < 9; i++) { const a = Math.PI * (0.8 + i * 0.175); c.lineWidth = 8; c.beginPath(); c.moveTo(150 + 84 * Math.cos(a), 210 + 84 * Math.sin(a)); c.lineTo(150 + 66 * Math.cos(a), 210 + 66 * Math.sin(a)); c.stroke(); } path(c, "M150 210l70-38", 14); }),
-  ].map((map) => new THREE.MeshStandardMaterial({ map, roughness: 0.9 })), []);
+  const words = useRemix((r) => r.words), memes = useRemix((r) => r.posters);
+  const says = POSTERS.map(([, , said], i) => tokenise(`poster.${i + 1}`, said, words)).join("\n");
+  const posters = useMemo(() => POSTERS.map(([back, front, , draw], i) => {
+    const meme = memes[i] in MEMES && memes[i];
+    return new THREE.MeshStandardMaterial({ map: poster(back, front, says.split("\n")[i], meme ? (c) => drawMeme(c, meme, 150, 190, 236, pageFont()) : draw), roughness: 0.9 });
+  }), [says, memes]);
+  useEffect(() => () => posters.forEach((m) => { m.map!.dispose(); m.dispose(); }), [posters]);
   const stone = useMemo(() => {
     const slab = (half: number, bottom: number) => { const s = new THREE.Shape(); s.moveTo(-half, bottom); s.lineTo(half, bottom); s.lineTo(half, 1.7); s.absarc(0, 1.7, half, 0, Math.PI); s.closePath(); return s; };
     const block = (shape: THREE.Shape, depth: number) => new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false, curveSegments: 24 }).translate(0, 0, -depth / 2).rotateY(Math.PI / 2);
@@ -135,7 +147,7 @@ export function RedRoad() {
       <group position={[-1.6, 0, -6.2]}>
         <mesh material={paint("#a8633a")} position-y={2.1} castShadow receiveShadow><boxGeometry args={[9.6, 4.2, 0.7]} /></mesh>
         <mesh material={paint("#e0b765")} position-y={4.45} rotation-z={Math.PI / 2} castShadow><cylinderGeometry args={[0.6, 0.6, 10.2, 8]} /></mesh>
-        {posters.map((m, i) => <mesh key={i} material={m} position={[-3.45 + i * 2.3, 2.35 + (i % 2) * 0.16, 0.37]} rotation-z={[0.05, -0.04, 0.03, -0.06][i]}><planeGeometry args={[1.95, 2.73]} /></mesh>)}
+        {posters.map((m, i) => <Editable key={i} spot="posters" part={i} dot={[-2.75 + i * 2.3, 3.5 + (i % 2) * 0.16, 0.5]}><mesh material={m} position={[-3.45 + i * 2.3, 2.35 + (i % 2) * 0.16, 0.37]} rotation-z={[0.05, -0.04, 0.03, -0.06][i]}><planeGeometry args={[1.95, 2.73]} /></mesh></Editable>)}
       </group>
 
       <group position={[5.6, 0, -4.2]} rotation-y={-0.35}>

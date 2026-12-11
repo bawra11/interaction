@@ -1,9 +1,11 @@
 "use client";
 
 import { useFrame } from "@react-three/fiber";
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import { LANGUAGES, useRemix } from "@/features/remix";
+import { Editable } from "../edit/Editable";
 import { Cat } from "../cat/Cat";
 import { Hero, type Puppet } from "../hero/Hero";
 import { live, useStage } from "../live";
@@ -35,18 +37,21 @@ const MALLET = (
     </group>
   </>
 );
+const BLOCKS: { colours: [string, string]; at: [number, number, number]; spin: number }[] = [
+  { colours: ["#f9c80e", "#d7263d"], at: [-6.2, 1.15, -2.8], spin: 0.3 },
+  { colours: ["#3f88f5", "#ffffff"], at: [-6.3, 3.45, -2.9], spin: 0.55 },
+  { colours: ["#2aa876", "#ffffff"], at: [-6.15, 5.75, -2.8], spin: 0.22 },
+];
 const SEAT = { x: 0.9, z: -4.1, turn: 0.5 }, AT_RIDE = { x: poseAt(held(TO) / STOP_COUNT).x - STAGE + 0.2, z: -3 };
 
-/** A child's floor: the first letter of Bengali, Hindi and English, a lattu, a ball, a kite and crayons. */
+/** A child's floor: the first letter of three languages, a lattu, a ball, a kite and crayons. */
 export function Floor() {
   const top = useRef<THREE.Group>(null!);
   const child = useRef<THREE.Group>(null!), puppet = useRef<Puppet>(childAt(0));
   const blockGeo = useMemo(() => new RoundedBoxGeometry(2.3, 2.3, 2.3, 2, 0.1), []);
-  const blocks = useMemo(() => [
-    { m: new THREE.MeshStandardMaterial({ map: letter("অ", "#f9c80e", "#d7263d") }), at: [-6.2, 1.15, -2.8] as const, spin: 0.3 },
-    { m: new THREE.MeshStandardMaterial({ map: letter("अ", "#3f88f5", "#ffffff") }), at: [-6.3, 3.45, -2.9] as const, spin: 0.55 },
-    { m: new THREE.MeshStandardMaterial({ map: letter("A", "#2aa876", "#ffffff") }), at: [-6.15, 5.75, -2.8] as const, spin: 0.22 },
-  ], []);
+  const letters = useRemix((r) => r.letters);
+  const blocks = useMemo(() => BLOCKS.map((b, i) => ({ ...b, m: new THREE.MeshStandardMaterial({ map: letter(LANGUAGES[letters[i]][1], ...b.colours) }) })), [letters]);
+  useEffect(() => () => blocks.forEach(({ m }) => { m.map!.dispose(); m.dispose(); }), [blocks]);
   const lattu = useMemo(() => new THREE.LatheGeometry([[0, 0], [0.06, 0.12], [0.16, 0.35], [0.85, 1.05], [0.95, 1.3], [0.7, 1.55], [0.2, 1.65], [0.2, 1.95], [0, 1.95]].map(([x, y]) => new THREE.Vector2(x, y)), 32), []);
   const kite = useMemo(() => {
     const half = (s: number) => new THREE.Shape([new THREE.Vector2(0, -1.9), new THREE.Vector2(1.5 * s, 0), new THREE.Vector2(0, 1.4)]);
@@ -69,7 +74,7 @@ export function Floor() {
     <group>
       <Cat stop={0} at={[-6.15, 6.9, -2.8]} turn={0.4} posto={[-4.6, 0, 2.2]} />
       <group ref={child} position={[SEAT.x, 0, SEAT.z]} rotation-y={SEAT.turn}><Hero at={[0, 0, 0]} stop={1} pose="sit" mood="laugh" scale={1.4} puppet={puppet} holding={MALLET} /></group>
-      {blocks.map((b, i) => <mesh key={i} geometry={blockGeo} material={b.m} position={b.at} rotation-y={b.spin} castShadow receiveShadow />)}
+      {blocks.map((b, i) => <Editable key={i} spot="letters" part={i} dot={[b.at[0] + 1.1, b.at[1] + 0.9, b.at[2] + 1.1]}><mesh geometry={blockGeo} material={b.m} position={b.at} rotation-y={b.spin} castShadow receiveShadow /></Editable>)}
 
       <group ref={top} position={[3.4, 0, -4.2]}>
         <mesh geometry={lattu} material={paint("#e2571e")} castShadow />

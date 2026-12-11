@@ -12,10 +12,6 @@
 .close { width: 2.75rem; height: 2.75rem; border: 0; border-radius: 8px; background: none; font-size: 1.6rem; line-height: 1; }
 .close:hover { background: #eef1f8; }
 
-.tabs { display: flex; gap: 0.25rem; padding: 0 0.85rem; border-bottom: 2px solid #e3e8f4; }
-.tabs button { min-height: 2.75rem; padding: 0 0.7rem; border: 0; background: none; font-weight: 700; border-bottom: 3px solid transparent; margin-bottom: -2px; }
-.tabs [aria-selected="true"] { border-color: #d7263d; color: #b81f34; }
-
 .body { padding: 1rem 1.1rem; overflow-y: auto; display: grid; gap: 1rem; align-content: start; }
 .swatches { display: flex; flex-wrap: wrap; gap: 0.75rem; }
 .swatch { display: grid; justify-items: center; gap: 0.2rem; min-width: 3rem; font-size: 0.85rem; cursor: pointer; }
@@ -38,13 +34,48 @@
 .ticks { display: flex; gap: 1.25rem; }
 .ticks label { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.5rem; cursor: pointer; }
 .ticks input { width: 1.2rem; height: 1.2rem; accent-color: #d7263d; }
-.editor { display: grid; gap: 0.75rem; }
-.row { display: flex; align-items: center; gap: 0.9rem; flex-wrap: wrap; }
 
 .foot { padding: 0.65rem 1.1rem 0.8rem; background: #f2f4fa; font-size: 0.9rem; }
-.reset { border: 0; background: none; padding: 0.4rem 0; min-height: 2.5rem; font-weight: 700; color: #b81f34; text-decoration: underline; text-underline-offset: 3px; }
+.panel:focus { outline: 0; }
+
+/* ---- the editor ---- */
+.bar { display: flex; align-items: center; gap: 0.25rem; padding: 0.35rem; border-radius: 12px; background: #14151d; color: #fff; box-shadow: 0 6px 24px #0c103059; }
+.bar button { min-height: 2.6rem; padding: 0 0.85rem; border: 0; border-radius: 8px; background: none; color: #fff; font-weight: 700; font-size: 0.95rem; white-space: nowrap; }
+.bar button:hover:not(:disabled) { background: #2b2d3a; }
+.bar button:disabled { opacity: 0.4; cursor: default; }
+.bar [aria-pressed="true"] { background: #fff; color: #16205c; }
+.bar [aria-pressed="true"]:hover:not(:disabled) { background: #e3e8f4; }
+.bar .icon { display: grid; place-items: center; min-width: 2.6rem; padding: 0; }
+.bar [data-restore] { background: #d7263d; margin-left: 0.35rem; }
+.bar [data-restore]:hover:not(:disabled) { background: #b01c30; }
+.bar [data-done] { background: #f9c80e; color: #16205c; }
+.bar [data-done]:hover:not(:disabled) { background: #ffdc52; }
+.bar button:focus-visible { outline-color: #f9c80e; }
+.hint { max-width: 25rem; padding: 0.8rem 1.1rem; border-radius: 12px; background: #f9c80e; color: #16205c; font-weight: 700; box-shadow: 0 6px 24px #0c103040; }
+
+.textBar { position: fixed; z-index: 35; display: flex; align-items: center; gap: 0.2rem; padding: 0.3rem; border-radius: 10px; background: #14151d; color: #fff; font: 700 0.9rem/1 var(--text); box-shadow: 0 6px 20px #0c103059; }
+.textBar > * { min-height: 2.4rem; padding: 0 0.75rem; border: 0; border-radius: 7px; background: none; color: #fff; font: inherit; cursor: pointer; }
+.textBar > :hover { background: #2b2d3a; }
+.textBar label { display: inline-flex; align-items: center; gap: 0.5rem; }
+.textBar input { width: 1.6rem; height: 1.6rem; padding: 0; border: 2px solid #fff; border-radius: 50%; background: none; cursor: pointer; overflow: hidden; }
+.textBar input::-webkit-color-swatch-wrapper { padding: 0; }
+.textBar input::-webkit-color-swatch { border: 0; }
+.textBar input::-moz-color-swatch { border: 0; }
+
+.four { display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem; }
+.four button { display: flex; align-items: center; gap: 0.55rem; min-height: 2.75rem; padding: 0.2rem 0.7rem; border: 2px solid #d5dbea; border-radius: 8px; background: #fff; font-weight: 700; text-align: left; line-height: 1.2; }
+.four i { flex: none; width: 1.1rem; height: 1.1rem; border-radius: 50%; box-shadow: inset 0 0 0 1.5px #0003; }
+.four [aria-pressed="true"] { border-color: #16205c; background: #eef1f8; }
 
 @media (max-width: 599px) {
   .dock { right: 0.75rem; bottom: 0.75rem; }
+  .dock[data-on] { left: 0.5rem; right: 0.5rem; bottom: 0.5rem; align-items: stretch; }
+  .dock[data-on] .panel { width: 100%; }
+  .bar { overflow-x: auto; scrollbar-width: none; gap: 0; }
+  .bar button { padding-inline: 0.45rem; font-size: 0.88rem; }
+  .bar .icon { min-width: 2.3rem; }
+  .bar [data-restore] span { display: none; }
+  .bar [data-restore] { margin-left: 0.2rem; }
+  .bar [data-done] { position: sticky; right: 0; margin-left: 0.3rem; }
   .panel { max-height: 58svh; }
 }

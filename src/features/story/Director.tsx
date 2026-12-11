@@ -3,13 +3,13 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { useRef } from "react";
 import * as THREE from "three";
-import { remix } from "@/features/remix";
+import { LEVEL, remix } from "@/features/remix";
 import { live, rewindIfNeeded } from "./live";
 import { LOOKS, NUMBER_KEYS } from "./looks";
 import { CRASH_STOP, RUN_UP } from "./crash";
 import { aimAt, legAt, poseAt, STOP_COUNT, type Pose } from "./route";
 import { FROM, held, holdAt } from "./smash";
-import { leadAt, STRETCH } from "./stretch";
+import { leadAt } from "./stretch";
 
 const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
 const smooth = (t: number) => t * t * (3 - 2 * t);
@@ -32,6 +32,7 @@ const paperA = new THREE.Color(), inkA = new THREE.Color();
 export function Director() {
   const { camera, scene, size, viewport, setDpr } = useThree();
   const aim = useRef(new THREE.Vector3());
+  const view = useRef({ ...LEVEL });
   const pace = useRef({ frames: 0, seconds: 0 }), back = useRef(false);
 
   useFrame((_, dt) => {
@@ -52,7 +53,7 @@ export function Director() {
     if (live.driven === null && live.stretch) live.stretch = clamp01(live.stretch + dt * (back.current ? -0.9 : 0.3));
     const at = live.progress * STOP_COUNT, pose = poseAt(held(at) / STOP_COUNT, live.ram);
     if (live.driven === null && pose.stop !== live.pose.stop) live.stretch = 0;
-    live.gone = live.stretch * STRETCH;
+    live.gone = live.stretch * live.road;
     live.pose = pose;
     aimAtPage(pose, dt);
     rewindIfNeeded();
@@ -61,7 +62,7 @@ export function Director() {
     const a = LOOKS[stop], b = LOOKS[Math.min(stop + 1, LOOKS.length - 1)];
     const t = smooth(clamp01((local - 0.9) / 0.1));
     for (const k of NUMBER_KEYS) live.look[k] = live.fx[k] ?? a[k] + (b[k] - a[k]) * t;
-    const { scenes } = remix();
+    const { scenes, views } = remix();
     live.paper.set(scenes[stop] ?? a.paper).lerp(paperA.set(scenes[stop + 1] ?? b.paper), t);
     live.fx = {}; // stops refill this every frame they are on stage
     live.ink.set(a.ink).lerp(inkA.set(b.ink), t);
@@ -71,9 +72,9 @@ export function Director() {
     const look = aimAt(live.progress, portrait ? 1.5 : 0);
     aim.current.set(look.x, look.y, look.z);
     let azimuth = lean(at);
-    const distance = live.look.dist * (portrait ? 1.7 : 1);
+    const far = live.look.dist * (portrait ? 1.7 : 1);
     // On the extra road the ride gets ahead, and the camera comes after it.
-    const lead = leadAt(live.stretch, portrait ? 2 : 8), { heading } = legAt(stop);
+    const lead = live.road ? leadAt(live.stretch, Math.min(portrait ? 2 : 8, live.road * 0.22), live.road) : 0, { heading } = legAt(stop);
     aim.current.x -= Math.cos(heading) * lead; aim.current.z += Math.sin(heading) * lead;
     // While the ride is smashed, the camera goes wherever the ride goes: same distance, same side.
     const hold = holdAt(at);
@@ -82,13 +83,18 @@ export function Director() {
       aim.current.lerp(spot.set(view.x + pose.x - from.x, view.y, view.z + pose.z - from.z), hold);
       azimuth += (lean(FROM) - azimuth) * hold;
     }
+    // Wherever the visitor has turned it, while it has that to look at.
+    const mine = views[stop] ?? LEVEL, there = smooth(clamp01((local - 0.12) / 0.16)) * (stop === LOOKS.length - 1 ? 1 : 1 - smooth(clamp01((local - 0.76) / 0.12))) * (1 - smooth(clamp01(live.stretch * 4))), soft = 1 - Math.exp(-Math.min(dt, 0.1) * 10), v = view.current;
+    v.turn += (mine.turn * there - v.turn) * soft; v.tilt += (mine.tilt * there - v.tilt) * soft; v.zoom += (1 + (mine.zoom - 1) * there - v.zoom) * soft;
+    azimuth += v.turn;
+    const distance = far / v.zoom, lift = live.look.lift + v.tilt;
     cam.position.set(
       aim.current.x + Math.cos(azimuth) * distance,
-      aim.current.y + live.look.lift * distance,
+      aim.current.y + lift * distance,
       aim.current.z + Math.sin(azimuth) * distance,
     );
     cam.lookAt(aim.current);
-    live.eye = distance * Math.hypot(1, live.look.lift);
+    live.eye = distance * Math.hypot(1, lift);
     cam.fov = live.look.fov;
     // Make room for the words: on the left of a laptop, at the top of a phone.
     const w = size.width, h = size.height;

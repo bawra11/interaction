@@ -41,7 +41,7 @@ export const MOODS: Record<"posto" | "sorse", PoseName[]> = {
 /** The ones that fit on top of something. */
 export const PERCHED: PoseName[] = ["sit", "loaf", "curl", "arch", "lookUp", "groom"];
 
-export const HOLD = 2.6, CHANGE = 1.3;
+export const HOLD = 5.5, CHANGE = 1.3;
 /** Which pose a cat is in: after `seconds`, going from one to the next, `part` of the way. */
 export function moment(order: PoseName[], seconds: number) {
   const length = HOLD + CHANGE, n = Math.floor(seconds / length), t = Math.max(0, (seconds - n * length - HOLD) / CHANGE);

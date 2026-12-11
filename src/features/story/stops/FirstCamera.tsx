@@ -8,7 +8,9 @@ import { Hero } from "../hero/Hero";
 import { blurAt, focusAt, zoomAt } from "../lens";
 import { live, onAct, say, useStage } from "../live";
 import { canvasTexture, displayFont, pageFont, paint } from "../materials";
-import { Superzoom } from "./Superzoom";
+import { useRemix, DEFAULTS } from "@/features/remix";
+import { Editable } from "../edit/Editable";
+import { CAMERA_BODIES, CAT_SEATS } from "./cameras";
 
 type V = [number, number, number];
 const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
@@ -40,6 +42,7 @@ function facade(seed: number, w: number, h: number) {
 /** The first camera: far too much zoom, and all of it used. Scroll to zoom, then pull focus. */
 export function FirstCamera() {
   const { camera } = useThree();
+  const kind = useRemix((r) => r.camera), Body = CAMERA_BODIES[kind.model];
   const model = useRef<THREE.Group>(null!);
   const flash = useRef<THREE.MeshBasicMaterial>(null);
   const face = useMemo(() => new THREE.Object3D(), []);
@@ -49,7 +52,8 @@ export function FirstCamera() {
 
   useEffect(() => onAct(3, () => { const s = shots.current; s.at = s.now; say(3, SNAPS[s.count++ % SNAPS.length]); }), []);
 
-  useLayoutEffect(() => model.current.traverse((o) => { if (o instanceof THREE.Mesh && o.material instanceof THREE.MeshStandardMaterial && !o.material.transparent) o.castShadow = true; }), []);
+  useLayoutEffect(() => model.current.traverse((o) => { if (o instanceof THREE.Mesh && o.material instanceof THREE.MeshStandardMaterial && !o.material.transparent) o.castShadow = true; }), [kind.model]);
+  useEffect(() => { live.keep.set(kind.colour === DEFAULTS.camera.colour ? "#000000" : kind.colour); }, [kind.colour]);
 
   useStage(3, (local, _, t) => {
     const s = shots.current, fired = clamp01(1 - (t - s.at) / 0.55) ** 2;
@@ -70,12 +74,12 @@ export function FirstCamera() {
   const body = paint("#26262a", 0.45);
   return (
     <group>
-      <Cat stop={3} at={[1.5, 5.5, -6.2]} turn={-0.3} posto={[-0.1, 4.8, -5.9]} />
+      <Cat stop={3} at={[1.5, 5.5, -6.2]} turn={-0.3} posto={CAT_SEATS[kind.model]} />
       {houses.map((h) => <mesh key={h.x} material={h.m} position={[h.x, h.h / 2, -9.6]} receiveShadow><boxGeometry args={[h.w, h.h, 3]} /></mesh>)}
       {wires.map((g, i) => <mesh key={i} geometry={g} material={body} />)}
       {[-1.1, 1.1].map((z) => <mesh key={z} rotation-x={-Math.PI / 2} position={[0, 0.02, z * 0.8]}><planeGeometry args={[34, 0.12]} /><meshBasicMaterial color="#5b5b5b" /></mesh>)}
 
-      <group ref={model} position={[1.2, 3.4, -6]} rotation={[0.06, -0.28, 0]}><Superzoom flash={flash} /></group>
+      <group ref={model} position={[1.2, 3.4, -6]} rotation={[0.06, -0.28, 0]}><Editable spot="camera" dot={[1.6, 3.1, 1]}><Body flash={flash} colour={kind.colour} /></Editable></group>
 
       <Hero at={[6, 0, -3.4]} turn={-0.7} stop={4} pose="hips" scale={1.25} />
       <primitive object={face} position={[6, 3.4, -3.4]} />

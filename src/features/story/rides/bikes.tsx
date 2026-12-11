@@ -1,19 +1,17 @@
 import { useMemo, useRef } from "react";
-import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { DEFAULTS } from "@/features/remix";
 import { usePaint } from "./store";
-import { Hero, type Rig } from "../hero/Hero";
+import type { Rig } from "../hero/Hero";
 import { seen } from "../hero/reach";
-import { NOW } from "../hero/wardrobe";
 import { Plate } from "./cars";
+import { CRANK, Cranks, Rider } from "./Rider";
 import { AMBER, Ball, Box, CHROME, coat, DARK, Disc, GLASS, GOLD, GREY, Hoop, LAMP, loft, Pipe, Rod, RUBBER, STEEL, TAIL, Wheel } from "./kit";
 
 const BOTH = [1, -1] as const;
 
 /** The working half of the motorcycle. The front wheel stands at x 1.05 and the back one at -1. */
-function Frame({ rim, spokes, thick }: { rim: typeof CHROME; spokes: number; thick: number }) {
+export function Frame({ rim, spokes, thick }: { rim: typeof CHROME; spokes: number; thick: number }) {
   return (
     <>
       <Wheel x={1.08} r={0.6} w={0.2} rim={rim} spokes={spokes} thick={thick} /><Wheel x={-0.98} r={0.56} w={0.26} rim={rim} spokes={spokes} thick={thick} />
@@ -39,18 +37,16 @@ function Frame({ rim, spokes, thick }: { rim: typeof CHROME; spokes: number; thi
   );
 }
 
-const Rider = ({ seat, scale, rig, pose }: { seat: [number, number]; scale: number; rig: Rig; pose: "moto" | "pedal" }) => <group name="rider" position={[...seat, 0]}><Hero at={[0, 0, 0]} turn={Math.PI / 2} stop={NOW} pose={pose} scale={scale} rig={rig} /></group>;
-
 const TOUR = { seat: [-0.42, 1.1] as [number, number], scale: 0.66 }, HILL = { seat: [-0.48, 1.325] as [number, number], scale: 0.7 };
 const onTour = seen(TOUR.seat, TOUR.scale), onHill = seen(HILL.seat, HILL.scale);
 const TOUR_RIG: Rig = { grip: onTour(0.41, 1.75, 0.6), axle: onTour(0.02, 0.52, 0), tread: 0.34 / TOUR.scale, crank: 0, arm: 1.2, leg: 1.5 };
-/** The middle of the pedals, and how far round they go. */
-const AXLE = [-0.16, 0.5] as const, CRANK = 0.24;
+/** The middle of the pedals. */
+const AXLE = [-0.16, 0.5] as const;
 const HILL_RIG: Rig = { grip: onHill(0.525, 1.74, 0.56), axle: onHill(...AXLE, 0), tread: 0.3 / HILL.scale, crank: CRANK / HILL.scale, arm: 1.25, leg: 1.8 };
 
 /** The big one: a beak, a flat twin with its elbows out, and luggage for a war. */
 export function Tourer({ driver }: { driver?: boolean }) {
-  const white = useMemo(() => coat("#eef1f6"), []), blue = usePaint("#2456b8");
+  const white = useMemo(() => coat("#eef1f6"), []), blue = usePaint("tourer");
   const tank = useMemo(() => loft([[-0.22, 0.17, 1.12, 1.34], [0.1, 0.27, 1.06, 1.5], [0.42, 0.34, 1.04, 1.56], [0.7, 0.24, 1.14, 1.5]], 2.6), []);
   const seat = useMemo(() => loft([[-1.06, 0.14, 1.2, 1.36], [-0.8, 0.2, 1.16, 1.36], [-0.56, 0.19, 1.1, 1.27], [-0.2, 0.17, 1.06, 1.24], [0.0, 0.13, 1.12, 1.28]], 3), []);
   const beak = useMemo(() => loft([[0.55, 0.16, 1.28, 1.42], [0.85, 0.17, 1.2, 1.34], [1.25, 0.11, 1.14, 1.22], [1.5, 0.03, 1.12, 1.15]], 2.6), []);
@@ -102,11 +98,9 @@ const ROTOR_BLUE = coat("#7d93bd", 0.4), STAND = coat("#f9c80e", 0.5), GRIP_END 
 
 /** The hill bicycle: red frame, a coil where your dignity goes, tyres like a crocodile's back. Engine not included, engine is you. */
 export function Climber({ driver }: { driver?: boolean }) {
-  const frame = usePaint(DEFAULTS.bus.body, 0.35);
-  const crank = useRef<THREE.Group>(null), treads = useRef<(THREE.Mesh | null)[]>([]);
+  const frame = usePaint("climber", 0.35);
+  const crank = useRef<THREE.Group>(null);
   const rig = useMemo(() => ({ ...HILL_RIG, turning: crank }), []);
-  // However the cranks turn, a pedal stays level.
-  useFrame(() => treads.current.forEach((t) => { if (t) t.rotation.z = -crank.current!.rotation.z; }));
   const saddle = useMemo(() => loft([[-0.72, 0.13, 1.55, 1.63], [-0.56, 0.14, 1.53, 1.6], [-0.36, 0.06, 1.52, 1.585], [-0.18, 0.035, 1.5, 1.56]], 2.4), []);
   return (
     <group scale={1.3}>
@@ -138,12 +132,7 @@ export function Climber({ driver }: { driver?: boolean }) {
       {/* the shock: half of it black, half of it spring */}
       <Rod a={[-0.04, 1.02, 0]} b={[-0.06, 0.82, 0]} r={0.07} m={DARK} /><Rod a={[-0.06, 0.84, 0]} b={[-0.1, 0.56, 0]} r={0.025} m={CHROME} /><mesh geometry={COIL} material={DARK} position={[-0.1, 0.57, 0]} rotation-z={-0.14} />
       {/* chain, and the gears it gave up on */}
-      {/* Ride turns this; the rider's feet follow. It rests with one pedal a little down. */}
-      <group ref={crank} name="crank" position={[...AXLE, 0]} rotation-z={-0.4}>
-        <Disc r={0.14} w={0.03} at={[0, 0, -0.12]} m={GREY} />
-        {[0, 1, 2].map((i) => <Box key={i} size={[0.3, 0.03, 0.035]} r={0} at={[0, 0, -0.12]} turn={[0, 0, (i * Math.PI) / 3]} m={CHROME} />)}
-        {BOTH.map((s, i) => <group key={s}><Rod a={[0, 0, s * 0.15]} b={[s * CRANK, 0, s * 0.19]} r={0.034} m={DARK} /><mesh ref={(m) => { treads.current[i] = m; }} position={[s * CRANK, 0, s * 0.3]} material={RUBBER} castShadow><boxGeometry args={[0.2, 0.05, 0.17]} /></mesh></group>)}
-      </group>
+      <Cranks at={AXLE} crank={crank} />
       <Disc r={0.12} w={0.05} at={[-1.04, 0.64, -0.1]} m={GREY} /><Rod a={[-0.16, 0.64, -0.12]} b={[-1.04, 0.75, -0.1]} r={0.014} m={DARK} /><Rod a={[-0.16, 0.36, -0.12]} b={[-1.04, 0.53, -0.1]} r={0.014} m={DARK} />
       {driver ? <Rider {...HILL} rig={rig} pose="pedal" /> : (
         // Somebody has to hold it up.

@@ -14,7 +14,7 @@ varying vec2 vUv;
 uniform sampler2D tColor, tDepth;
 uniform vec2 uRes;
 uniform float uTime, uNear, uFar;
-uniform vec3 uPaper, uInk;
+uniform vec3 uPaper, uInk, uKeep;
 uniform float ${SHADER_KEYS.map((k) => "u_" + k).join(", ")};
 
 float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
@@ -62,6 +62,8 @@ void main(){
 
   float l = luma(col);
   float red = smoothstep(.06,.22, col.r - max(col.g, col.b));
+  vec3 hue = col - l, mine = uKeep - luma(uKeep);
+  if (length(mine) > .02) red = max(red, smoothstep(.93,.98, dot(normalize(hue + 1e-5), normalize(mine))) * smoothstep(.015,.06, length(hue)));
   col = mix(vec3(l), col, mix(u_sat, 1., red*u_keepRed));
   if (u_poster > .5) { vec3 g = pow(max(col,0.), vec3(.4545)); g = floor(g*u_poster+.5)/u_poster; col = pow(g, vec3(2.2)); }
   col = mix(col, film(col*.82), u_tone);
@@ -119,7 +121,7 @@ export function LookPass() {
     const uniforms: Record<string, THREE.IUniform> = {
       tColor: { value: target.texture }, tDepth: { value: target.depthTexture },
       uRes: { value: new THREE.Vector2() }, uTime: { value: 0 }, uNear: { value: 1 }, uFar: { value: 100 },
-      uPaper: { value: live.paper }, uInk: { value: live.ink },
+      uPaper: { value: live.paper }, uKeep: { value: live.keep }, uInk: { value: live.ink },
     };
     for (const k of SHADER_KEYS) uniforms["u_" + k] = { value: 0 };
     const material = new THREE.ShaderMaterial({ vertexShader: vert, fragmentShader: frag, uniforms, depthTest: false, depthWrite: false });
@@ -147,6 +149,8 @@ export function LookPass() {
     gl.render(scene, camera);
     gl.setRenderTarget(null);
     gl.render(pass.screen, pass.eye);
+    live.snap?.(gl.domElement);
+    live.snap = null;
   }, 1);
 
   return null;

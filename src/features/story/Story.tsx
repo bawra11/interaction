@@ -4,20 +4,21 @@ import dynamic from "next/dynamic";
 import { Component, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { saveCard } from "@/features/card";
-import { RIDE_NAMES, Word } from "@/features/remix";
+import { isEditing, RIDE_NAMES, Word } from "@/features/remix";
 import { play, SoundButton } from "@/features/sound";
 import { STOPS } from "./copy";
 import { Finder } from "./Finder";
-import { emitAct, findCat, hasFound, live, onAct, onRewind, onSay, say } from "./live";
+import { emitAct, findCat, hasFound, live, onAct, onRewind, onSay, say, touched } from "./live";
 import { CRASH_STOP, RUN_UP } from "./crash";
 import { chain, EXTRA, glide } from "./glide";
-import { onTable, RIDES } from "./rides/garage";
-import { garage, setGarage, useGarage } from "./rides/store";
+import { EditLayer } from "./edit/EditLayer";
+import { RIDES } from "./rides/garage";
+import { driveOff, look, useGarage } from "./rides/store";
+import { snapshot } from "./snapshot";
 import { FIRST_REST, follow, measure, roll, stopRolling } from "./roll";
 import { STOP_COUNT, STREET } from "./route";
-import { TO } from "./smash";
 import { Stills } from "./Stills";
-import { STRETCH } from "./stretch";
+import { ROADS } from "./stretch";
 import css from "./Story.module.css";
 
 const World = dynamic(() => import("./World"), { ssr: false });
@@ -113,16 +114,17 @@ export function Story() {
   /** On to the next stop, with more road on the way, so that what was just said can be read. */
   const next = (i: number) => {
     const from = measure(road.current!, STOP_COUNT).at, to = i + 1 + REST[i + 1];
-    const tour = (set: number, open: number) => glide(set, to, { at: Math.max(set, open), long: STRETCH / STREET, done: live.stretch });
+    live.road = ROADS[i];
+    const tour = (set: number, open: number) => glide(set, to, ROADS[i] ? { at: Math.max(set, open), long: ROADS[i] / STREET, done: live.stretch } : undefined);
     const late = i === CRASH_STOP && !live.ramming && live.pose.local > RUN_UP;
-    follow(road.current!, STOP_COUNT, late ? chain(glide(from, i + RUN_UP), tour(i + RUN_UP, AFTER_PAGE)) : tour(from, i === SMASH ? TO : i === CRASH_STOP ? AFTER_PAGE : from));
+    follow(road.current!, STOP_COUNT, late ? chain(glide(from, i + RUN_UP), tour(i + RUN_UP, AFTER_PAGE)) : tour(from, i === CRASH_STOP ? AFTER_PAGE : from));
   };
   /** The business card. The bus waits until the save window is closed, then drives on, unless the visitor already has. */
   const handOver = async () => {
     if (handing.current) return;
     handing.current = true;
     stopRolling();
-    const took = await saveCard(live.light).catch(() => null);
+    const took = await saveCard(await snapshot()).catch(() => null);
     handing.current = false;
     if (live.pose.stop !== CARD) return;
     say(CARD, took ? "Saved. We've now met, legally speaking." : took === null ? "Your browser refused my card. We have both been rejected by software now." : "You declined something free. A negotiator. Good, I was worried this would be easy.");
@@ -133,8 +135,8 @@ export function Story() {
     const page = root.current!.dataset;
     page.leaving = "";
     setTimeout(() => {
-      const { driving, place } = garage();
-      setGarage({ driving: onTable(driving)[place], place: 0 });
+      driveOff();
+      look({ place: 0, seated: false });
       scrollTo({ top: scrollY + road.current!.getBoundingClientRect().top, behavior: "instant" });
       live.progress = live.target = 0;
       delete page.leaving;
@@ -156,6 +158,7 @@ export function Story() {
         </div>
       )}
       <Opening start={start} />
+      {mode === "3d" && <EditLayer page={root} />}
 
       <div ref={road} className={mode === "still" ? undefined : css.road} style={mode === "still" ? undefined : { height: `${(STOP_COUNT + EXTRA) * 110}svh` }}>
         {mode === "still" ? <Stills /> : (
@@ -199,16 +202,16 @@ function Act({ stop, tone, onPress, children }: { stop: number; tone: string; on
 function Said({ stop }: { stop: number }) {
   const [text, setText] = useState("");
   useEffect(() => onSay((at, said) => { if (at === stop) setText(said); }), [stop]);
-  return <p className={css.said} aria-live="polite">{text}</p>;
+  return <p className={css.said} aria-live="polite">{text && <Word key={text} k={`said.${text}`}>{text}</Word>}</p>;
 }
 
 /** Pick what the turntable shows. */
 function Rides() {
-  const { driving, place } = useGarage();
+  const { four, place, seated } = useGarage();
   return (
     <div className={css.rides} role="group" aria-label="Pick a ride">
-      {onTable(driving).map((name, i) => (
-        <button key={name} aria-pressed={i === place} onClick={() => { setGarage({ place: i }); say(LAST, RIDES[name].say); play("ding"); }}><Word k={`ride.${name}`}>{RIDE_NAMES[name]}</Word></button>
+      {four.map((name, i) => (
+        <button key={name} aria-pressed={seated && i === place} onClick={() => { touched(LAST); look({ place: i, seated: true }); say(LAST, RIDES[name].say); play("ding"); }}><Word k={`ride.${name}`}>{RIDE_NAMES[name]}</Word></button>
       ))}
     </div>
   );
@@ -234,7 +237,7 @@ function Opening({ start }: { start: () => void }) {
   return (
     <section
       className={css.opening}
-      onPointerDown={(e) => { if ((e.target as HTMLElement).closest("button") || "rewriting" in document.documentElement.dataset) return; drag.current = e.clientX; e.currentTarget.setPointerCapture(e.pointerId); }}
+      onPointerDown={(e) => { if ((e.target as HTMLElement).closest("button") || isEditing()) return; drag.current = e.clientX; e.currentTarget.setPointerCapture(e.pointerId); }}
       onPointerMove={(e) => { if (drag.current !== null) live.pull = clamp01((drag.current - e.clientX) / (innerWidth * 0.25)); }}
       onPointerUp={() => { if (drag.current !== null && live.pull > 0.15) go(); else live.pull = 0; drag.current = null; }}
       onPointerCancel={() => { drag.current = null; live.pull = 0; }}

@@ -78,7 +78,7 @@ function Slate() {
   return (
     <div ref={box} className={css.slate} aria-hidden>
       <p className={css.above}><span className={css.rec}><Word k="slate.rec">REC</Word></span><span><Word k="slate.scene">Scene 5, take 11</Word></span><span className={css.wide}><Word k="slate.frame">Frame</Word> <span ref={frames}>000</span> / {FRAMES}</span></p>
-      <p className={css.below}><span><Word k="slate.bulb">Bulb</Word> <span ref={time}>00.0</span> s</span><span>f/11</span><span>ISO 100</span><span className={css.wide}>35 mm</span><span>3200 K</span><span className={css.wide}>2.39 : 1</span><i ref={line} className={css.open} /></p>
+      <p className={css.below}><span><Word k="slate.bulb">Bulb</Word> <span ref={time}>00.0</span> s</span><span><Word k="slate.stop">f/11</Word></span><span><Word k="slate.iso">ISO 100</Word></span><span className={css.wide}><Word k="slate.lens">35 mm</Word></span><span><Word k="slate.light">3200 K</Word></span><span className={css.wide}><Word k="slate.shape">2.39 : 1</Word></span><i ref={line} className={css.open} /></p>
     </div>
   );
 }

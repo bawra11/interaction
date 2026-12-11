@@ -21,15 +21,18 @@ export const live = {
   /** How far the bus is pulled back at the start, 0 to 1. */
   pull: 0,
   dpr: 1,
-  /** After a button the street goes on for longer. How much of that is behind the ride, 0 to 1, and in metres. */
+  /** After a button the street goes on for longer. How much of that is behind the ride, 0 to 1; how long it is; and how much is behind the ride, both in metres. */
   stretch: 0,
+  road: 0,
   gone: 0,
   /** The loading page: whether the button wants to go through it, whether the ride is doing so, and how straight it is aimed, 0 to 1. */
   charge: false,
   ramming: false,
   ram: 0,
-  /** What the visitor has painted with light at the night shoot, if anything. */
-  light: null as HTMLCanvasElement | null,
+  /** Somebody wants the next frame. */
+  snap: null as ((world: HTMLCanvasElement) => void) | null,
+  /** In black and white, this colour stays too: the camera's, if the visitor has picked one. */
+  keep: new Color(0, 0, 0),
   /** How far the camera stands from what it looks at. */
   eye: 28,
   /** Where the face in front of the camera is on the screen, 0 to 1 each way. */

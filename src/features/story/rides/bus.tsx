@@ -6,6 +6,8 @@ import { toCreasedNormals } from "three/addons/utils/BufferGeometryUtils.js";
 import { useRemix } from "@/features/remix";
 import { boardTexture, canvasTexture, displayFont } from "../materials";
 import { Box, CHROME, CREAM, DARK, DARK_GLASS, Disc, GREY, Hoop, LAMP, AMBER, LEATHER, Rod, RUBBER, STEEL, TAIL, Wheel } from "./kit";
+import { Hatch } from "./Rider";
+import { useColour } from "./store";
 
 const BOTH = [1, -1] as const;
 /** The seats behind the glass. */
@@ -31,13 +33,13 @@ function lean(g: THREE.BufferGeometry) {
   return g;
 }
 /** The side of a van: a stub of a bonnet, a steep windscreen, and then all roof. */
-const SHELL = (() => {
+export const SHELL = (() => {
   const outline: Pt[] = [[2.28, 0.36], [2.31, 0.72], [2.2, 1.06], [2.08, 1.2], [1.6, 1.47], [0.86, 2.18], [0.62, 2.32], [0.3, 2.4], [-0.3, 2.42], [-1.95, 2.42], [-2.16, 2.36], [-2.23, 2.2], [-2.3, 0.7], [-2.3, 0.36]];
   const solid = new THREE.ExtrudeGeometry(shape(outline), { depth: HALF * 2 - 0.3, bevelThickness: 0.15, bevelSize: 0.13, bevelOffset: -0.13, bevelSegments: 4 });
   return toCreasedNormals(lean(solid.translate(0, 0, 0.15 - HALF)), 0.7);
 })();
-const flat = (points: Pt[], out: number) => lean(new THREE.ExtrudeGeometry(shape(points), { depth: 0.05, bevelEnabled: false }).translate(0, 0, HALF - 0.05 + out));
-const bar = (x0: number, x1: number, y0: number, y1: number): Pt[] => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+export const flat = (points: Pt[], out: number) => lean(new THREE.ExtrudeGeometry(shape(points), { depth: 0.05, bevelEnabled: false }).translate(0, 0, HALF - 0.05 + out));
+export const bar = (x0: number, x1: number, y0: number, y1: number): Pt[] => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
 /** What is on each side, from the skin outwards. */
 const SIDE: [THREE.BufferGeometry, THREE.Material | "stripe"][] = [
   [flat(bar(-2.2, 2.2, 0.36, 0.56), 0.008), STEEL],
@@ -51,13 +53,14 @@ const SIDE: [THREE.BufferGeometry, THREE.Material | "stripe"][] = [
 ];
 
 /** The red toy bus. Route 11, full of itself, and shaped like the van that takes every family to every wedding. */
-export function Bus() {
-  const { bus } = useRemix();
+export function Bus({ driver }: { driver?: boolean }) {
+  const bus = useRemix((r) => r.bus);
   const coat = useMemo(() => new THREE.MeshStandardMaterial({ roughness: 0.6 }), []);
   const stripe = useMemo(() => new THREE.MeshStandardMaterial({ roughness: 0.6 }), []);
   const board = useMemo(() => new THREE.MeshBasicMaterial(), []);
   const words = useMemo(() => ({ side: lettering("SOME ASSEMBLY REQUIRED", "#fff6da", 1024, 66), back: lettering("HORN PLEASE. THEN SORRY PLEASE.", "#14151d", 512, 44), roof: lettering("bWr", "#14151d", 256, 150) }), []);
-  useEffect(() => { coat.color.set(bus.body); stripe.color.set(bus.stripe); }, [bus, coat, stripe]);
+  const colour = useColour("bus");
+  useEffect(() => { coat.color.set(colour); stripe.color.set(bus.stripe); }, [bus, colour, coat, stripe]);
   useEffect(() => {
     board.map = boardTexture(bus.number, "#14151d", "#f9c80e");
     board.needsUpdate = true;
@@ -103,7 +106,8 @@ export function Bus() {
       <Box size={[0.24, 0.26, 1.96]} r={0.09} at={[-2.24, 0.5, 0]} m={DARK} />
 
       {/* roof: ribs, a hatch that says who built it, the route boards and a rack with somebody's luggage */}
-      <group position={[0.02, 2.46, 0]}><Box size={[1.2, 0.12, 1.1]} r={0.06} m={stripe} /><mesh material={words.roof} position={[0, 0.066, 0]} rotation-x={-Math.PI / 2}><planeGeometry args={[1.1, 0.66]} /></mesh></group>
+      <Hatch at={[0.1, 2.52, 0]} driver={driver} scale={0.66} />
+      <group position={[0.02, 2.46, 0]}><Box size={[1.2, 0.12, 1.1]} r={0.06} m={stripe} /><mesh material={words.roof} position={[-0.46, 0.066, 0]} rotation-x={-Math.PI / 2}><planeGeometry args={[0.26, 0.16]} /></mesh></group>
       {BOTH.map((s) => <mesh key={s} position={s > 0 ? [0.86, 2.44, 0] : [-2.2, 2.28, 0]} rotation-z={s > 0 ? 0 : 0.05} material={s > 0 ? [board, DARK, DARK, DARK, DARK, DARK] : [DARK, board, DARK, DARK, DARK, DARK]}><boxGeometry args={[0.16, s > 0 ? 0.42 : 0.3, s > 0 ? 1.15 : 0.82]} /></mesh>)}
       {BOTH.map((s) => <group key={s}><Rod a={[-2, 2.6, s * 0.72]} b={[-0.75, 2.6, s * 0.72]} r={0.03} m={CHROME} />{[-2, -1.38, -0.75].map((x) => <Rod key={x} a={[x, 2.38, s * 0.72]} b={[x, 2.6, s * 0.72]} r={0.025} m={CHROME} />)}</group>)}
       {[-2, -1.38, -0.75].map((x) => <Rod key={x} a={[x, 2.6, 0.72]} b={[x, 2.6, -0.72]} r={0.025} m={CHROME} />)}

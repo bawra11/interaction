@@ -3,6 +3,7 @@
 import { type ThreeEvent } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
+import { isEditing } from "@/features/remix";
 import { Cat } from "../cat/Cat";
 import { Hero } from "../hero/Hero";
 import { Lamp } from "../Lamps";
@@ -26,7 +27,7 @@ export function NightShoot() {
     texture.colorSpace = THREE.SRGBColorSpace;
     return { c, texture, material: new THREE.MeshBasicMaterial({ map: texture, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, toneMapped: false }) };
   }, []);
-  useEffect(() => () => { live.light = null; film.texture.dispose(); film.material.dispose(); }, [film]);
+  useEffect(() => () => { film.texture.dispose(); film.material.dispose(); }, [film]);
 
   const trails = useMemo(() => Array.from({ length: 10 }, (_, i) => {
     const z = -7.4 - (i % 5) * 0.55, y = 0.5 + (i % 3) * 0.28, front = i < 5;
@@ -42,7 +43,7 @@ export function NightShoot() {
     }));
   }, []);
 
-  useEffect(() => onRewind(4, () => { film.c.clearRect(0, 0, W, H); film.texture.needsUpdate = true; live.light = null; }), [film]);
+  useEffect(() => onRewind(4, () => { film.c.clearRect(0, 0, W, H); film.texture.needsUpdate = true; }), [film]);
 
   useStage(4, (local, _, t) => {
     streaks.current.children.forEach((m, i) => {
@@ -57,7 +58,7 @@ export function NightShoot() {
   });
 
   const draw = (e: ThreeEvent<PointerEvent>) => {
-    if (!e.uv || live.pose.stop !== 4) return;
+    if (!e.uv || live.pose.stop !== 4 || (isEditing() && e.buttons)) return; // pressed, it turns the camera
     const x = e.uv.x * W, y = (1 - e.uv.y) * H, d = drawing.current, { c } = film;
     const jump = Math.hypot(x - d.x, y - d.y);
     if (d.x >= 0 && jump < 260) {
@@ -69,7 +70,6 @@ export function NightShoot() {
       c.strokeStyle = "#ffffff"; c.shadowBlur = 6; c.lineWidth = 3;
       c.beginPath(); c.moveTo(d.x, d.y); c.lineTo(x, y); c.stroke();
       film.texture.needsUpdate = true;
-      live.light = c.canvas;
     }
     d.x = x; d.y = y;
   };

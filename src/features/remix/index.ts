@@ -1,6 +1,11 @@
 export { RemixPanel } from "./RemixPanel";
 export { nameParts, pieces } from "./brand";
+export { Choice, Swatch, WordLine } from "./controls";
+export { isEditing, onEditing, openPanel, useEditing } from "./editing";
 export { lettered } from "./Lettered";
-export { Word } from "./Word";
+export { Popup } from "./Popup";
+export { TablePicker } from "./rides";
+export { tokenise, Word } from "./Word";
 export { change, remix, useRemix } from "./store";
-export { DEFAULTS, RIDE_NAMES, SCENE_COLOURS, type Hero, type RideName } from "./tokens";
+export { aim, LEVEL, tidy, type View } from "./view";
+export { CAMERAS, DEFAULTS, DRAWINGS, LANGUAGES, PAINTS, RIDE_NAMES, SCENE_COLOURS, seat, type Camera, type Drawing, type Hero, type Language, type RideName } from "./tokens";

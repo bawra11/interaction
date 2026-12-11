@@ -1,24 +1,23 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { Choice, Line, Swatch } from "./controls";
+import { isEditing, openPanel, PANELS, setEditing, useEditing } from "./editing";
 import { HeroFace } from "./HeroFace";
-import { change, startOver, useRemix } from "./store";
-import { COLOURS, GENDERS, isChanged, RIDE_NAMES, SCENE_COLOURS, type ColourName, type Hero, type Remix, type RideName } from "./tokens";
-import { originals } from "./Word";
+import { RidePicker } from "./rides";
+import { canRedo, canUndo, change, redo, startOver, undo, useRemix } from "./store";
+import { TextBar, useTextEditing } from "./TextBar";
+import { COLOURS, GENDERS, isChanged, SCENE_COLOURS, type ColourName, type Hero } from "./tokens";
 import css from "./RemixPanel.module.css";
 
-const TABS = ["Words", "Colours", "Hero", "Ride"] as const;
 const COLOUR_NAMES: Record<ColourName, string> = { paper: "Paper", rule: "Lines", margin: "Margin", ink: "Ink", red: "Red", yellow: "Yellow" };
+const DRAWERS = { Colours, Hero: HeroDrawer, Ride: RidePicker };
 
-/** A drawer of controls that let a visitor turn the site into their own, for this session. */
+/** Turns the site into an editor of itself, for this session. */
 export function RemixPanel() {
-  const r = useRemix();
-  const [open, setOpen] = useState(false);
-  const [tab, setTab] = useState<(typeof TABS)[number]>("Hero");
-  const [picked, setPicked] = useState<{ k: string; ink: string } | null>(null);
-  const changed = isChanged(r);
-  const rewriting = open && tab === "Words";
-  const toggle = useRef<HTMLButtonElement>(null);
+  const r = useRemix(), { on, panel } = useEditing(), changed = isChanged(r);
+  const begin = useRef<HTMLButtonElement>(null), drawer = useRef<HTMLDivElement>(null);
+  useTextEditing(on);
 
   useEffect(() => {
     const root = document.documentElement.style;
@@ -28,136 +27,94 @@ export function RemixPanel() {
     }
   }, [r.colours]);
 
-  // While the Words tab is open, tapping any text picks it instead of using it.
   useEffect(() => {
-    if (!rewriting) return;
-    const root = document.documentElement;
-    root.dataset.rewriting = "";
-    const find = (e: Event) => {
+    const key = (e: KeyboardEvent) => {
       const at = e.target as HTMLElement;
-      if (!at.closest || at.closest("[data-remix-panel]")) return null;
-      return at.closest<HTMLElement>("[data-word]") ?? at.closest("button, a")?.querySelector<HTMLElement>("[data-word]") ?? null;
-    };
-    const onClick = (e: Event) => {
-      const word = find(e);
-      if (!word) return;
+      if (!isEditing() || !(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== "z" || at.isContentEditable || at.closest("input")) return;
       e.preventDefault();
-      e.stopPropagation();
-      setPicked({ k: word.dataset.word!, ink: hex(getComputedStyle(word).color) });
+      if (e.shiftKey) redo(); else undo();
     };
-    addEventListener("click", onClick, true);
-    return () => { removeEventListener("click", onClick, true); delete root.dataset.rewriting; };
-  }, [rewriting]);
+    addEventListener("keydown", key);
+    return () => removeEventListener("keydown", key);
+  }, []);
+  useEffect(() => { if (panel) drawer.current?.focus({ preventScroll: true }); }, [panel]);
 
-  const close = () => { setOpen(false); setPicked(null); toggle.current?.focus(); };
-  const set = (patch: Partial<Remix>) => change((now) => ({ ...now, ...patch }));
-  const setHero = (patch: Partial<Hero>) => set({ hero: { ...r.hero, ...patch } });
+  const done = () => { setEditing(false); requestAnimationFrame(() => begin.current?.focus()); };
+  const Drawer = panel && DRAWERS[panel];
 
   return (
-    <aside data-remix-panel className={css.dock} onKeyDown={(e) => { if (e.key === "Escape" && open) close(); }}>
-      {open && (
-        <div className={css.panel} role="dialog" aria-label="Make it yours">
-          <div className={css.top}>
-            <h2>Fine. Redecorate.</h2>
-            <button className={css.close} onClick={close} aria-label="Close">×</button>
+    <>
+      <aside data-editor className={css.dock} data-on={on || undefined} onKeyDown={(e) => { if (e.key === "Escape" && panel) openPanel(null); }}>
+        {on && !panel && <Hint />}
+        {Drawer && (
+          <div ref={drawer} className={css.panel} role="dialog" aria-label={panel} tabIndex={-1}>
+            <div className={css.top}><h2>{panel}</h2><button className={css.close} onClick={() => openPanel(null)} aria-label="Close">×</button></div>
+            <div className={css.body}><Drawer /></div>
+            <p className={css.foot}>Gone when you close this tab.</p>
           </div>
-          <div className={css.tabs} role="tablist">
-            {TABS.map((t) => <button key={t} role="tab" aria-selected={t === tab} onClick={() => { setTab(t); setPicked(null); }}>{t}</button>)}
+        )}
+        {on ? (
+          <div className={css.bar} role="toolbar" aria-label="Edit the site">
+            <button className={css.icon} onClick={undo} disabled={!canUndo()} aria-label="Undo"><Arrow /></button>
+            <button className={css.icon} onClick={redo} disabled={!canRedo()} aria-label="Redo"><Arrow flip /></button>
+            {PANELS.map((p) => <button key={p} aria-pressed={p === panel} onClick={() => openPanel(p === panel ? null : p)}>{p}</button>)}
+            <button data-restore disabled={!changed} onClick={startOver} aria-label="Restore original">Restore<span> original</span></button>
+            <button data-done onClick={done}>Done</button>
           </div>
-
-          <div className={css.body}>
-            {tab === "Words" && (picked ? (
-              <WordEditor key={picked.k} k={picked.k} ink={picked.ink} r={r} set={set} done={() => setPicked(null)} />
-            ) : (
-              <p>Tap any words on the page to rewrite or recolour them. I chose each one carefully. Go ahead.</p>
-            ))}
-
-            {tab === "Colours" && (
-              <>
-                <div className={css.swatches}>
-                  {(Object.keys(COLOURS) as ColourName[]).map((k) => (
-                    <Swatch key={k} label={COLOUR_NAMES[k]} value={r.colours[k] ?? COLOURS[k]} onChange={(c) => set({ colours: { ...r.colours, [k]: c } })} />
-                  ))}
-                </div>
-                <p>Story backgrounds</p>
-                <div className={css.swatches}>
-                  {SCENE_COLOURS.map((c, i) => <Swatch key={i} label={String(i + 1)} value={r.scenes[i] ?? c} onChange={(v) => set({ scenes: { ...r.scenes, [i]: v } })} />)}
-                </div>
-              </>
-            )}
-
-            {tab === "Hero" && (
-              <div className={css.hero}>
-                <div className={css.face}><HeroFace hero={r.hero} /></div>
-                <label className={css.text}>Name<input value={r.name} maxLength={24} onChange={(e) => set({ name: e.target.value || " " })} onFocus={(e) => e.target.select()} /></label>
-                <Choice label="The hero is a" options={GENDERS} value={r.hero.gender} onChange={(gender) => setHero({ gender })} />
-                <div className={css.ticks}>
-                  <label><input type="checkbox" checked={r.hero.glasses} onChange={(e) => setHero({ glasses: e.target.checked })} /> Glasses</label>
-                </div>
-                <div className={css.swatches}>
-                  <Swatch label="Skin" value={r.hero.skin} onChange={(skin) => setHero({ skin })} />
-                  <Swatch label="Hair" value={r.hero.hairColour} onChange={(hairColour) => setHero({ hairColour })} />
-                  <Swatch label="Shirt" value={r.hero.shirt} onChange={(shirt) => setHero({ shirt })} />
-                </div>
-              </div>
-            )}
-
-            {tab === "Ride" && (
-              <>
-                <Choice label="Ride" options={Object.keys(RIDE_NAMES) as RideName[]} names={RIDE_NAMES} value={r.ride} onChange={(ride) => set({ ride })} />
-                {r.ride === "bus" && <label className={css.text}>Bus number<input value={r.bus.number} maxLength={4} onChange={(e) => set({ bus: { ...r.bus, number: e.target.value || " " } })} onFocus={(e) => e.target.select()} /></label>}
-                <div className={css.swatches}>
-                  <Swatch label="Paint" value={r.bus.body} onChange={(body) => set({ bus: { ...r.bus, body } })} />
-                  {r.ride === "bus" && <Swatch label="Bus stripe" value={r.bus.stripe} onChange={(stripe) => set({ bus: { ...r.bus, stripe } })} />}
-                </div>
-              </>
-            )}
+        ) : (
+          <div className={css.buttons}>
+            <button ref={begin} className={css.toggle} onClick={() => setEditing(true)}>{changed ? "Edit" : "Make it yours"}</button>
+            {changed && <button className={css.toggle} data-restore onClick={startOver}>Restore original</button>}
           </div>
-
-          <div className={css.foot}>
-            <p>Gone when you close this tab.</p>
-          </div>
-        </div>
-      )}
-      <div className={css.buttons}>
-        {changed && !open && <button className={css.toggle} onClick={() => setOpen(true)}>Edit</button>}
-        {changed
-          ? <button ref={toggle} className={css.toggle} data-restore onClick={startOver}>Restore original</button>
-          : <button ref={toggle} className={css.toggle} aria-expanded={open} onClick={() => (open ? close() : setOpen(true))}>Make it yours</button>}
-      </div>
-    </aside>
+        )}
+      </aside>
+      {on && <TextBar />}
+    </>
   );
 }
 
-function WordEditor({ k, ink, r, set, done }: { k: string; ink: string; r: Remix; set: (p: Partial<Remix>) => void; done: () => void }) {
-  const without = (from: Record<string, string>) => Object.fromEntries(Object.entries(from).filter(([key]) => key !== k));
+const Arrow = ({ flip }: { flip?: boolean }) => <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden style={flip ? { scale: "-1 1" } : undefined}><path d="M9 5 4 10l5 5M4.500 10H14a5.500 5.500 0 0 1 0 11h-3" fill="none" stroke="currentColor" strokeWidth="2.400" strokeLinecap="round" strokeLinejoin="round" /></svg>;
+
+/** What to do now. Goes away by itself. */
+function Hint() {
+  const [gone, setGone] = useState(false);
+  useEffect(() => { const id = setTimeout(() => setGone(true), 9000); return () => clearTimeout(id); }, []);
+  return gone ? null : <p className={css.hint} role="status">Click any words and type. Click a yellow dot to change the thing under it. I chose all of it carefully. Go ahead.</p>;
+}
+
+function Colours() {
+  const colours = useRemix((r) => r.colours), scenes = useRemix((r) => r.scenes);
   return (
-    <div className={css.editor}>
-      <label className={css.text}>Your version
-        <textarea autoFocus rows={3} maxLength={300} value={r.words[k] ?? originals.get(k) ?? ""} onChange={(e) => set({ words: { ...r.words, [k]: e.target.value } })} />
-      </label>
-      <div className={css.row}>
-        <Swatch label="Text colour" value={r.inks[k] ?? ink} onChange={(c) => set({ inks: { ...r.inks, [k]: c } })} />
-        <button className={css.reset} onClick={() => { set({ words: without(r.words), inks: without(r.inks) }); done(); }}>Put it back</button>
-        <button className={css.reset} onClick={done}>Done</button>
+    <>
+      <div className={css.swatches}>
+        {(Object.keys(COLOURS) as ColourName[]).map((k) => (
+          <Swatch key={k} label={COLOUR_NAMES[k]} value={colours[k] ?? COLOURS[k]} onChange={(c) => change((r) => ({ ...r, colours: { ...r.colours, [k]: c } }))} />
+        ))}
+      </div>
+      <p>Story backgrounds</p>
+      <div className={css.swatches}>
+        {SCENE_COLOURS.map((c, i) => <Swatch key={i} label={String(i + 1)} value={scenes[i] ?? c} onChange={(v) => change((r) => ({ ...r, scenes: { ...r.scenes, [i]: v } }))} />)}
+      </div>
+    </>
+  );
+}
+
+function HeroDrawer() {
+  const hero = useRemix((r) => r.hero), name = useRemix((r) => r.name);
+  const set = (patch: Partial<Hero>) => change((r) => ({ ...r, hero: { ...r.hero, ...patch } }));
+  return (
+    <div className={css.hero}>
+      <div className={css.face}><HeroFace hero={hero} /></div>
+      <Line label="Name" value={name} max={24} onChange={(v) => change((r) => ({ ...r, name: v || " " }))} />
+      <Choice label="The hero is a" options={GENDERS} value={hero.gender} onChange={(gender) => set({ gender })} />
+      <div className={css.ticks}>
+        <label><input type="checkbox" checked={hero.glasses} onChange={(e) => set({ glasses: e.target.checked })} /> Glasses</label>
+      </div>
+      <div className={css.swatches}>
+        <Swatch label="Skin" value={hero.skin} onChange={(skin) => set({ skin })} />
+        <Swatch label="Hair" value={hero.hairColour} onChange={(hairColour) => set({ hairColour })} />
+        <Swatch label="Shirt" value={hero.shirt} onChange={(shirt) => set({ shirt })} />
       </div>
     </div>
   );
 }
-
-function Swatch({ label, value, onChange }: { label: string; value: string; onChange: (c: string) => void }) {
-  return <label className={css.swatch}><input type="color" value={value} onChange={(e) => onChange(e.target.value)} />{label}</label>;
-}
-
-function Choice<T extends string>({ label, options, names, value, onChange }: { label: string; options: readonly T[]; names?: Record<T, string>; value: T; onChange: (v: T) => void }) {
-  return (
-    <fieldset className={css.choice}>
-      <legend>{label}</legend>
-      {options.map((o) => (
-        <label key={o}><input type="radio" name={label} checked={o === value} onChange={() => onChange(o)} /><span>{names?.[o] ?? o}</span></label>
-      ))}
-    </fieldset>
-  );
-}
-
-const hex = (rgb: string) => "#" + (rgb.match(/\d+(\.\d+)?/g) ?? ["0", "0", "0"]).slice(0, 3).map((n) => Math.round(+n).toString(16).padStart(2, "0")).join("");

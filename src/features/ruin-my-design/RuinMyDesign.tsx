@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { lettered, Word } from "@/features/remix";
+import { isEditing, lettered, Word } from "@/features/remix";
 import { DEMOS, ToyBox } from "@/features/shelf";
 import { CopyLink } from "@/features/site";
 import { play } from "@/features/sound";
@@ -14,7 +14,7 @@ const COLOURS = [["paper", "Background"], ["ink", "Words"], ["logoColour", "Logo
 const within = (key: "split" | "logo", n: number) => Math.min(LIMITS[key][1], Math.max(LIMITS[key][0], Math.round(n)));
 /** How wide the page being ruined thinks it is. */
 const WIDTH = 1080;
-const picking = () => "rewriting" in document.documentElement.dataset;
+const picking = isEditing;
 
 export function RuinMyDesign() {
   const [mess, setMess] = useState<Mess>(GOOD);

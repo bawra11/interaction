@@ -17,11 +17,9 @@ const corner = (at: number) => (at < 0.5 ? 0 : Math.exp(-(((at - CORNER - Math.r
 /** The smash takes the time it takes, and after it there is ground to make up: no rushing. */
 const SMASH = LASTS / ((TO - FROM) * PACE), CATCH_UP = 2;
 const weight = (at: number, forwards: boolean) => (forwards && at > FROM && at < TO ? SMASH : (at > TO && at < 1 ? CATCH_UP : 1) + SLOWER * corner(at) + RAM_SLOWER * Math.exp(-(((at - RAM) / RAM_WIDTH) ** 2)));
-/** The extra road: as fast as it goes past a scene anyway, and off again at the speed the road there has. `still`: it sets off from standing. */
-const straight = (part: number, place: number, still: boolean) => {
-  const round = 1.9 + (still ? 14 * Math.max(0, 1 - part / 0.05) ** 2 : 0);
-  return round + (weight(place, true) / dawdling(place) - round) * ramp((part - 0.7) / 0.3) * 2;
-};
+/** The extra road: as fast as it goes past a scene anyway, and off again at the speed the road there has. */
+const STEADY = 1.9;
+const straight = (part: number, place: number) => STEADY + (weight(place, true) / dawdling(place) - STEADY) * ramp((part - 0.7) / 0.3) * 2;
 
 /** Where in a stop its words begin to go. */
 export const FADE = 0.84;
@@ -52,7 +50,7 @@ export function glide(from: number, to: number, round?: { at: number; long: numb
   const way = Math.sign(to - from), done = round?.done ?? 0, long = (round?.long ?? 0) * (1 - done), before = round ? Math.max(0, round.at - from) : 0, whole = Math.abs(to - from) + long;
   const on = (d: number) => (d > before && d < before + long ? { place: round!.at, more: done + ((1 - done) * (d - before)) / long } : { place: from + way * (d > before ? d - long : d), more: d <= before ? done : 1 });
   const spent = [0];
-  for (let i = 0; i < STEPS; i++) { const d = (whole * (i + 0.5)) / STEPS, { place, more } = on(d); spent.push(spent[i] + (d > before && d < before + long ? straight(more, round!.at, round!.at === TO) : weight(place, way > 0))); }
+  for (let i = 0; i < STEPS; i++) { const d = (whole * (i + 0.5)) / STEPS, { place, more } = on(d); spent.push(spent[i] + (d > before && d < before + long ? straight(more, round!.at) : weight(place, way > 0))); }
   const total = spent[STEPS], far = PACE * whole * (total / STEPS); // the whole trip, in seconds at full speed
   // A trip too short for all that pulls away and stops sooner.
   const squeeze = Math.min(1, far / ((UP + DOWN) / 2)), up = UP * squeeze, down = DOWN * squeeze, seconds = far > 1e-6 ? far + (up + down) / 2 : 0;

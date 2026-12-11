@@ -16,14 +16,15 @@ function ringOfWords(words: string, size: number, r: number, start: number, step
   });
 }
 const SCALE = ["27", "35", "50", "85", "135", "200", "300", "500", "810"];
+const WHITE = new THREE.Color("#ffffff");
 const GLOW = new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0.55, depthWrite: false });
 const STRAP: [number, number, number][] = [[2.35, 0.8, 0], [3, 0.2, 0.5], [3.1, -1.4, 0.9], [2.5, -2.9, 1], [1.6, -3.3, 1.2]];
 const STRAP2: [number, number, number][] = [[-2.35, 0.8, 0], [-2.9, 0.4, 0.4], [-3.1, -1, 0.8], [-2.7, -2.5, 1], [-3.2, -3.3, 1.3]];
 
 /** A superzoom with nothing left out: telescoping barrel, seven-bladed iris, coated glass, dials, flash and a strap that gets in the way. */
-export function Superzoom({ flash }: { flash: React.RefObject<THREE.MeshBasicMaterial | null> }) {
+export function Superzoom({ flash, colour }: { flash: React.RefObject<THREE.MeshBasicMaterial | null>; colour: string }) {
   const ring = useRef<THREE.Group>(null!), mid = useRef<THREE.Group>(null!), front = useRef<THREE.Group>(null!), hole = useRef<THREE.Mesh>(null!), blades = useRef<THREE.Group>(null!);
-  const skin = paint("#26262a", 0.5), trim = paint("#4c4c53", 0.35), red = paint("#d7263d", 0.4), glass = paint("#0b1120", 0.05);
+  const skin = useMemo(() => new THREE.MeshStandardMaterial({ color: colour, roughness: 0.5 }), [colour]), trim = useMemo(() => new THREE.MeshStandardMaterial({ color: new THREE.Color(colour).lerp(WHITE, 0.17), roughness: 0.35 }), [colour]), red = paint("#d7263d", 0.4), glass = paint("#0b1120", 0.05);
   const art = useMemo(() => ({
     rim: ringOfWords("30x OPTICAL ZOOM  ·  27-810 mm  ·  f/2.8-5.6  ·  MADE FOR SHOWING OFF  ·  ", 62, 446, 0, (Math.PI * 2) / 75),
     dial: ringOfWords("PASMB11", 190, 350, 0, (Math.PI * 2) / 7),
@@ -71,9 +72,7 @@ export function Superzoom({ flash }: { flash: React.RefObject<THREE.MeshBasicMat
       </group>
       <Disc r={0.3} w={0.16} facing="x" at={[2.32, 0.95, 0.1]} m={GREY} />
       <Ball r={0.11} at={[-0.95, 0.85, 0.82]} m={red} />
-      {/* the strap: red, so that black and white can't have it */}
-      {[2.35, -2.35].map((x) => <Hoop key={x} r={0.16} tube={0.035} at={[x, 0.85, 0]} turn={[0, Math.PI / 2, 0]} m={CHROME} />)}
-      <Pipe through={STRAP} r={0.1} m={red} /><Pipe through={STRAP2} r={0.1} m={red} />
+      <Strap />
 
       <group position={[0.55, -0.1, 0.8]}>
         <Disc r={1.46} w={0.14} at={[0, 0, 0.1]} m={CHROME} />
@@ -101,10 +100,24 @@ export function Superzoom({ flash }: { flash: React.RefObject<THREE.MeshBasicMat
         </group>
       </group>
 
-      {/* three legs, a head and a handle */}
+      <Tripod />
+    </group>
+  );
+}
+
+/** Three legs, a head and a handle. */
+export function Tripod() {
+  return (
+    <>
       <Disc r={0.5} w={0.3} at={[0, -1.5, 0]} m={STEEL} /><Box size={[1.1, 0.16, 0.9]} at={[0, -1.4, 0]} m={GREY} />
       <Rod a={[0.2, -1.6, -0.2]} b={[1.6, -2, -1.4]} r={0.06} m={STEEL} />
       {([[-1.1, 0.9], [0.1, -1.4], [1.3, 0.9]] as const).map(([x, z]) => <group key={x}><Rod a={[x * 0.2, -1.6, z * 0.2]} b={[x * 0.75, -2.7, z * 0.75]} r={0.13} m={DARK} /><Rod a={[x * 0.7, -2.6, z * 0.7]} b={[x, -3.4, z]} r={0.08} m={CHROME} /></group>)}
-    </group>
+    </>
   );
+}
+
+/** Red, so that black and white can't have it. */
+export function Strap() {
+  const red = paint("#d7263d", 0.4);
+  return <>{[2.35, -2.35].map((x) => <Hoop key={x} r={0.16} tube={0.035} at={[x, 0.85, 0]} turn={[0, Math.PI / 2, 0]} m={CHROME} />)}<Pipe through={STRAP} r={0.1} m={red} /><Pipe through={STRAP2} r={0.1} m={red} /></>;
 }

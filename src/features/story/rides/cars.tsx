@@ -1,9 +1,8 @@
 import { useMemo } from "react";
-import { Hero } from "../hero/Hero";
-import { NOW } from "../hero/wardrobe";
 import { boardTexture } from "../materials";
 import * as THREE from "three";
 import { AMBER, Ball, Box, CHROME, CREAM, DARK, Disc, GLASS, GREY, Hoop, LAMP, LEATHER, loft, Pipe, Rod, RUBBER, TAIL, Wheel } from "./kit";
+import { Driver, Hatch } from "./Rider";
 import { usePaint } from "./store";
 
 const BOTH = [1, -1] as const;
@@ -19,7 +18,7 @@ export function Plate({ x, y, w = 0.62, back }: { x: number; y: number; w?: numb
 
 /** A long bonnet, two seats and no roof. */
 export function Roadster({ driver }: { driver?: boolean }) {
-  const paint = usePaint("#16181f", 0.2);
+  const paint = usePaint("roadster", 0.2);
   const body = useMemo(() => loft([[-2.2, 0.7, 0.5, 0.92], [-2.08, 0.86, 0.36, 1.0], [-1.55, 0.95, 0.28, 1.02], [-0.8, 0.9, 0.25, 0.95], [0.2, 0.89, 0.25, 0.93], [0.9, 0.91, 0.26, 0.92], [1.45, 0.96, 0.28, 0.9], [1.95, 0.88, 0.32, 0.8], [2.22, 0.66, 0.4, 0.66]], 3.4), []);
   const bonnet = useMemo(() => loft([[0.25, 0.5, 0.8, 0.96], [0.9, 0.5, 0.8, 1.0], [1.6, 0.4, 0.7, 0.93], [2.1, 0.24, 0.6, 0.76]], 2.4), []);
   const deck = useMemo(() => loft([[-2.24, 0.62, 0.92, 1.06], [-2.0, 0.74, 0.8, 1.05], [-1.5, 0.66, 0.8, 1.04], [-1.2, 0.5, 0.8, 1.0]], 3), []);
@@ -73,14 +72,50 @@ export function Roadster({ driver }: { driver?: boolean }) {
       <Plate x={2.24} y={0.41} w={0.5} /><Plate x={-2.23} y={0.7} w={0.5} back />
 
       {BOTH.flatMap((s) => [1.45, -1.45].map((x) => <Wheel key={`${x}${s}`} x={x} z={s * 0.95} r={0.46} w={0.3} spokes={5} thick={0.15} />))}
-      {driver && <group position={[-0.72, 0.48, 0.37]}><Hero at={[0, 0, 0]} turn={Math.PI / 2} stop={NOW} pose="drive" scale={0.72} /></group>}
+      {driver && <Driver at={[-0.72, 0.48, 0.37]} scale={0.72} />}
+    </>
+  );
+}
+
+/** Round in all the places a brick would be square. It has been to every railway station in the city, the long way. */
+export function Taxi({ driver }: { driver?: boolean }) {
+  const paint = usePaint("taxi", 0.35);
+  const { body, hump, glass, roof } = useMemo(() => ({
+    body: loft([[-2.24, 0.5, 0.52, 0.86], [-2.05, 0.8, 0.38, 1.06], [-1.2, 0.92, 0.3, 1.16], [0, 0.94, 0.28, 1.16], [1.0, 0.9, 0.3, 1.14], [1.75, 0.76, 0.36, 1.08], [2.12, 0.56, 0.44, 0.96], [2.22, 0.36, 0.52, 0.84]], 3.2),
+    hump: loft([[0.7, 0.5, 1.0, 1.16], [1.2, 0.5, 1.0, 1.28], [1.8, 0.4, 0.9, 1.2], [2.2, 0.28, 0.7, 1.0]], 2.2),
+    glass: loft([[-1.5, 0.56, 1.0, 1.14], [-1.1, 0.74, 1.05, 1.66], [-0.5, 0.8, 1.05, 1.86], [0.3, 0.78, 1.05, 1.86], [0.75, 0.72, 1.05, 1.62], [1.08, 0.62, 1.0, 1.12]], 3),
+    roof: loft([[-1.3, 0.5, 1.5, 1.56], [-1.0, 0.72, 1.62, 1.82], [-0.5, 0.78, 1.7, 1.98], [0.3, 0.76, 1.7, 1.98], [0.62, 0.6, 1.68, 1.82]], 2.6),
+  }), []);
+  const sign = useMemo(() => [new THREE.MeshBasicMaterial({ map: boardTexture("TAXI", "#14151d", "#ffd21f", 256, 96) }), DARK], []);
+  return (
+    <>
+      <mesh geometry={body} material={paint} /><mesh geometry={hump} material={paint} /><mesh geometry={glass} material={DARK_WINDOW} /><mesh geometry={roof} material={paint} />
+      {BOTH.map((s) => (
+        <group key={s}>
+          {[[0.52, -0.2], [-0.42, 0], [-1.12, 0.28]].map(([x, l]) => <Box key={x} size={[0.1, 0.74, 0.08]} r={0.03} at={[x, 1.48, s * 0.74]} turn={[s * -0.16, 0, -l]} m={paint} />)}
+          {[[1.35, 0.56], [-1.35, 0.6]].map(([x, h]) => <Ball key={x} r={1} squash={[0.74, h, 0.26]} at={[x, 0.52, s * 0.82]} m={paint} />)}
+          {[1.35, -1.35].map((x) => <Disc key={x} r={0.47} w={0.12} at={[x, 0.48, s * 1.03]} m={DARK} />)}
+          <Box size={[4, 0.1, 0.05]} r={0.02} at={[-0.05, 0.86, s * 0.945]} m={DARK} /><Box size={[1.9, 0.1, 0.2]} r={0.04} at={[0, 0.3, s * 0.9]} m={DARK} />
+          {[0.5, -0.45].map((x) => <Box key={x} size={[0.02, 0.6, 0.03]} r={0} at={[x, 0.8, s * 0.94]} m={DARK} />)}
+          {[0.3, -0.65].map((x) => <Box key={x} size={[0.2, 0.05, 0.06]} at={[x, 1.02, s * 0.94]} m={CHROME} />)}
+          <Disc r={0.2} w={0.14} facing="x" at={[2.02, 0.9, s * 0.56]} m={CHROME} /><Disc r={0.16} w={0.18} facing="x" at={[2.02, 0.9, s * 0.56]} m={LAMP} /><Box size={[0.1, 0.22, 0.14]} r={0.05} at={[-2.12, 0.86, s * 0.6]} m={TAIL} />
+          <Ball r={0.05} at={[2.06, 0.62, s * 0.62]} m={AMBER} />
+        </group>
+      ))}
+      {/* a smile full of chrome */}
+      <Box size={[0.1, 0.3, 0.6]} r={0.05} at={[2.2, 0.74, 0]} m={CHROME} />{[-0.18, -0.06, 0.06, 0.18].map((z) => <Box key={z} size={[0.11, 0.22, 0.05]} r={0.01} at={[2.21, 0.74, z]} m={DARK} />)}
+      <Box size={[0.16, 0.16, 1.7]} r={0.07} at={[2.2, 0.44, 0]} m={CHROME} /><Box size={[0.16, 0.16, 1.7]} r={0.07} at={[-2.24, 0.46, 0]} m={CHROME} />
+      <Plate x={2.29} y={0.46} w={0.46} /><Plate x={-2.33} y={0.48} w={0.46} back />
+      <mesh position={[-1.08, 1.94, 0]} material={[sign[0], sign[0], DARK, DARK, DARK, DARK]}><boxGeometry args={[0.14, 0.26, 0.7]} /></mesh>
+      <Hatch at={[-0.5, 1.98, 0]} driver={driver} />
+      {BOTH.flatMap((s) => [1.35, -1.35].map((x) => <Wheel key={`${x}${s}`} x={x} z={s * 0.96} r={0.42} w={0.24} rim={CHROME} spokes={12} thick={0.06} />))}
     </>
   );
 }
 
 /** A shoebox with ambition: three doors, round eyes and a spare wheel for a tail. */
 export function Boxy({ driver }: { driver?: boolean }) {
-  const paint = usePaint("#4a8a3c", 0.4);
+  const paint = usePaint("boxy", 0.4);
   return (
     <>
       <Box size={[3.5, 0.62, 1.56]} r={0.1} at={[0, 0.98, 0]} m={paint} />
@@ -129,6 +164,7 @@ export function Boxy({ driver }: { driver?: boolean }) {
       <Rod a={[0.35, 2.05, 0.5]} b={[-0.1, 2.5, 0.55]} r={0.012} m={DARK} />
       {BOTH.flatMap((s) => [1.18, -1.2].map((x) => <Wheel key={`${x}${s}`} x={x} z={s * 0.78} r={0.5} w={0.3} rim={GREY} spokes={5} thick={0.2} knobs />))}
       <Rod a={[1.18, 0.5, -0.7]} b={[1.18, 0.5, 0.7]} r={0.06} m={DARK} /><Rod a={[-1.2, 0.5, -0.7]} b={[-1.2, 0.5, 0.7]} r={0.06} m={DARK} />
+      <Hatch at={[-0.55, 2.06, 0]} driver={driver} />
       {driver && <RoofBox />}
     </>
   );
@@ -137,5 +173,5 @@ const DARK_WINDOW = new THREE.MeshStandardMaterial({ color: "#26344d", roughness
 
 /** On the road it carries somebody's whole life on its roof. */
 function RoofBox() {
-  return <><Box size={[0.8, 0.32, 0.9]} at={[-1.1, 2.28, 0]} m={LEATHER} /><Box size={[0.62, 0.24, 0.7]} at={[-0.3, 2.24, 0.06]} m={CREAM} /></>;
+  return <><Box size={[0.8, 0.32, 0.9]} at={[-1.25, 2.24, 0]} m={LEATHER} /><Box size={[0.62, 0.24, 0.7]} at={[-1.25, 2.52, 0.06]} m={CREAM} /></>;
 }

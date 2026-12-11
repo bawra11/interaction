@@ -1,12 +1,17 @@
 "use client";
 
+import { onEditing } from "@/features/remix";
+
 /** Eight tiny sounds, made on the spot so there is nothing to download. Silent until switched on. */
 let on = false;
 let audio: AudioContext | null = null;
 
+const listeners = new Set<() => void>();
 export const isOn = () => on;
+export const subscribe = (l: () => void) => { listeners.add(l); return () => { listeners.delete(l); }; };
 export function setOn(next: boolean) {
   on = next;
+  listeners.forEach((l) => l());
   if (on) { audio ??= new AudioContext(); void audio.resume(); }
 }
 
@@ -45,3 +50,6 @@ export type Sound = keyof typeof SOUNDS;
 export function play(name: Sound) {
   if (on && audio) SOUNDS[name]();
 }
+
+// Whoever is editing the site gets to hear it.
+onEditing(() => { setOn(true); play("ding"); });

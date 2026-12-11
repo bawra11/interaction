@@ -44,7 +44,7 @@ function drop(object: THREE.Object3D, i: number): Part {
 
 /** Whatever you are driving. At the first stop it comes apart. */
 export function Ride() {
-  const { driving } = useGarage();
+  const { driving, seated } = useGarage();
   const root = useRef<THREE.Group>(null!);
   const body = useRef<THREE.Group>(null!);
   const parts = useRef<Part[]>([]);
@@ -57,7 +57,7 @@ export function Ride() {
     while (pieces.length === 1) pieces = pieces[0].children;
     body.current.updateWorldMatrix(true, true);
     parts.current = pieces.map(drop);
-  }, [driving]);
+  }, [driving, seated]);
 
   useFrame(() => {
     const { pose } = live;
@@ -94,7 +94,7 @@ export function Ride() {
       {/* A bicycle is mostly gaps: this is what a finger can hit. */}
       <mesh visible={false} position-y={1.5}><boxGeometry args={[4, 3, 1.8]} /></mesh>
       <Headlights />
-      <group ref={body}><RideBody key={driving} name={driving} driver /></group>
+      <group ref={body}><RideBody key={driving} name={driving} driver={!seated} /></group>
     </group>
   );
 }
