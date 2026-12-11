@@ -48,7 +48,7 @@ export function Sketch() {
     // Pencil, then paint thrown at it, then the colours flood out from where it landed. The button does it without waiting for the scroll.
     const wash = Math.max(clamp01((local - 0.48) / 0.2), clamp01((since - 0.7) / 1.5));
     const splash = Math.max(clamp01((local - 0.42) / 0.09), clamp01(since / 0.8));
-    page.show(clamp01((local - 0.1) / 0.26), splash, wash);
+    page.show(clamp01((local - 0.2) / 0.2), splash, wash);
     live.fx.fill = 0.06 + 0.5 * splash ** 0.6 + 0.6 * wash ** 1.4;
   });
 

@@ -11,7 +11,7 @@ export const LEG = 19;
 export const STAGE = 10;
 
 /** How long half a corner is. A stop runs from half way round one corner to half way round the next. */
-const HALF = 3.5;
+const HALF = 3;
 /** Half a corner, in steps: the steering wheel goes over gently and comes back gently. How far on, how far to the side and how far turned. */
 const BEND = [{ on: 0, side: 0, turned: 0 }], STEPS = 200;
 const steer = (a: number) => { const t = a / (2 * HALF); return (Math.PI / 2) * t * t * (3 - 2 * t); };

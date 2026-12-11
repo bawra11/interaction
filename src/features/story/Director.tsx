@@ -8,6 +8,7 @@ import { chase } from "./chase";
 import { live, rewindIfNeeded } from "./live";
 import { LOOKS, NUMBER_KEYS } from "./looks";
 import { CRASH_STOP, RUN_UP } from "./crash";
+import { upAt } from "./popup";
 import { aimAt, legAt, poseAt, STOP_COUNT, type Pose } from "./route";
 import { FROM, held, holdAt } from "./smash";
 import { leadAt } from "./stretch";
@@ -61,8 +62,14 @@ export function Director() {
     const { stop, local } = pose;
 
     const a = LOOKS[stop], b = LOOKS[Math.min(stop + 1, LOOKS.length - 1)];
-    const t = smooth(clamp01((local - 0.9) / 0.1));
+    const t = smooth(clamp01((local - 0.88) / 0.12)), up = upAt(stop, local);
+    // Left behind on a longer street, a scene folds away before it slides under the words.
+    live.up = up * (1 - smooth(clamp01((live.gone - 9) / 7)));
     for (const k of NUMBER_KEYS) live.look[k] = live.fx[k] ?? a[k] + (b[k] - a[k]) * t;
+    // What is drawn on the floor runs along the street, so no turning on it.
+    live.look.ruled = a.ruled * clamp01(up); live.look.grid = a.grid * clamp01(up);
+    // And flat colours flash when they change, so they wait too.
+    live.look.poster = a.poster; live.look.print = a.print * clamp01(up);
     const { scenes, views } = remix();
     live.paper.set(scenes[stop] ?? a.paper).lerp(paperA.set(scenes[stop + 1] ?? b.paper), t);
     live.fx = {}; // stops refill this every frame they are on stage

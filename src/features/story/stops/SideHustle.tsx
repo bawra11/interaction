@@ -67,7 +67,7 @@ export function SideHustle() {
   useStage(6, (local, dt, time) => {
     hands.current[0]?.position.set(3.2 + Math.sin(time * 1.3) * 0.5, 2.6 + Math.sin(time * 1.9) * 0.4, 0.7);
     hands.current[1]?.position.set(2.5 + Math.sin(time * 0.9 + 2) * 0.3, -1.4 + Math.sin(time * 2.3) * 0.25, 0.9);
-    const t = clamp01((local - 0.1) / 0.38);
+    const t = clamp01((local - 0.2) / 0.28);
     const count = Math.round(GOAL * (1 - (1 - t) ** 3)) + (t === 1 ? extra.current : 0);
     if (count !== shown.current) {
       if (Math.floor(count / 600) !== Math.floor(shown.current / 600)) pop();

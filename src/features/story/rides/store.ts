@@ -11,10 +11,10 @@ const listeners = new Set<() => void>();
 
 export const garage = () => ({ ...looking, driving: remix().ride, four: remix().table });
 export function look(next: Looking) { looking = next; listeners.forEach((l) => l()); }
-/** Drives off in the one in front. What you came in takes its place on the turntable. */
+/** Drives off in the one that was picked, if any. What you came in takes its place on the turntable. */
 export function driveOff() {
-  const { place, four, driving } = garage();
-  if (four[place] !== driving) change((now) => ({ ...now, ride: four[place], table: seat(four, place, driving) }));
+  const { place, picked, four, driving } = garage();
+  if (picked) change((now) => ({ ...now, ride: four[place], table: seat(four, place, driving) }));
 }
 /** Back on the bicycle. If that is on the turntable, what you came in goes there. */
 export function startAgain() {

@@ -63,7 +63,7 @@ export function Garage() {
         <mesh position-y={0.21} rotation-x={Math.PI / 2}><torusGeometry args={[5.3, 0.05, 8, 80]} /><meshBasicMaterial color="#f9c80e" toneMapped={false} /></mesh>
         <group position-y={0.2}>
           {four.map((name, i) => (
-            <group key={i} rotation-y={(i * Math.PI) / 2} onClick={(e) => { if (live.pose.stop !== 10) return; e.stopPropagation(); touched(10); look({ place: i, picked: true }); say(10, RIDES[name].say); }}>
+            <group key={i} rotation-y={(i * Math.PI) / 2} onClick={(e) => { if (live.pose.stop !== 10) return; e.stopPropagation(); touched(10); look({ place: i, picked: up[i] === name }); say(10, RIDES[up[i]].say); }}>
               <group position={[0, 0, 3.1]} rotation-y={-0.25}><RideBody key={up[i]} name={up[i]} /></group>
             </group>
           ))}
