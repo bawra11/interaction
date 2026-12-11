@@ -6,7 +6,6 @@ import { toCreasedNormals } from "three/addons/utils/BufferGeometryUtils.js";
 import { useRemix } from "@/features/remix";
 import { boardTexture, canvasTexture, displayFont } from "../materials";
 import { Box, CHROME, CREAM, DARK, DARK_GLASS, Disc, GREY, Hoop, LAMP, AMBER, LEATHER, Rod, RUBBER, STEEL, TAIL, Wheel } from "./kit";
-import { Hatch } from "./Rider";
 import { useColour } from "./store";
 
 const BOTH = [1, -1] as const;
@@ -53,7 +52,7 @@ const SIDE: [THREE.BufferGeometry, THREE.Material | "stripe"][] = [
 ];
 
 /** The red toy bus. Route 11, full of itself, and shaped like the van that takes every family to every wedding. */
-export function Bus({ driver }: { driver?: boolean }) {
+export function Bus() {
   const bus = useRemix((r) => r.bus);
   const coat = useMemo(() => new THREE.MeshStandardMaterial({ roughness: 0.6 }), []);
   const stripe = useMemo(() => new THREE.MeshStandardMaterial({ roughness: 0.6 }), []);
@@ -106,8 +105,7 @@ export function Bus({ driver }: { driver?: boolean }) {
       <Box size={[0.24, 0.26, 1.96]} r={0.09} at={[-2.24, 0.5, 0]} m={DARK} />
 
       {/* roof: ribs, a hatch that says who built it, the route boards and a rack with somebody's luggage */}
-      <Hatch at={[0.1, 2.52, 0]} driver={driver} scale={0.66} />
-      <group position={[0.02, 2.46, 0]}><Box size={[1.2, 0.12, 1.1]} r={0.06} m={stripe} /><mesh material={words.roof} position={[-0.46, 0.066, 0]} rotation-x={-Math.PI / 2}><planeGeometry args={[0.26, 0.16]} /></mesh></group>
+      <group position={[0.02, 2.46, 0]}><Box size={[1.2, 0.12, 1.1]} r={0.06} m={stripe} /><mesh material={words.roof} position={[0, 0.066, 0]} rotation-x={-Math.PI / 2}><planeGeometry args={[1.1, 0.66]} /></mesh></group>
       {BOTH.map((s) => <mesh key={s} position={s > 0 ? [0.86, 2.44, 0] : [-2.2, 2.28, 0]} rotation-z={s > 0 ? 0 : 0.05} material={s > 0 ? [board, DARK, DARK, DARK, DARK, DARK] : [DARK, board, DARK, DARK, DARK, DARK]}><boxGeometry args={[0.16, s > 0 ? 0.42 : 0.3, s > 0 ? 1.15 : 0.82]} /></mesh>)}
       {BOTH.map((s) => <group key={s}><Rod a={[-2, 2.6, s * 0.72]} b={[-0.75, 2.6, s * 0.72]} r={0.03} m={CHROME} />{[-2, -1.38, -0.75].map((x) => <Rod key={x} a={[x, 2.38, s * 0.72]} b={[x, 2.6, s * 0.72]} r={0.025} m={CHROME} />)}</group>)}
       {[-2, -1.38, -0.75].map((x) => <Rod key={x} a={[x, 2.6, 0.72]} b={[x, 2.6, -0.72]} r={0.025} m={CHROME} />)}

@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { boardTexture } from "../materials";
 import * as THREE from "three";
 import { AMBER, Ball, Box, CHROME, CREAM, DARK, Disc, GLASS, GREY, Hoop, LAMP, LEATHER, loft, Pipe, Rod, RUBBER, TAIL, Wheel } from "./kit";
-import { Driver, Hatch } from "./Rider";
+import { Driver } from "./Rider";
 import { usePaint } from "./store";
 
 const BOTH = [1, -1] as const;
@@ -78,7 +78,7 @@ export function Roadster({ driver }: { driver?: boolean }) {
 }
 
 /** Round in all the places a brick would be square. It has been to every railway station in the city, the long way. */
-export function Taxi({ driver }: { driver?: boolean }) {
+export function Taxi() {
   const paint = usePaint("taxi", 0.35);
   const { body, hump, glass, roof } = useMemo(() => ({
     body: loft([[-2.24, 0.5, 0.52, 0.86], [-2.05, 0.8, 0.38, 1.06], [-1.2, 0.92, 0.3, 1.16], [0, 0.94, 0.28, 1.16], [1.0, 0.9, 0.3, 1.14], [1.75, 0.76, 0.36, 1.08], [2.12, 0.56, 0.44, 0.96], [2.22, 0.36, 0.52, 0.84]], 3.2),
@@ -106,8 +106,7 @@ export function Taxi({ driver }: { driver?: boolean }) {
       <Box size={[0.1, 0.3, 0.6]} r={0.05} at={[2.2, 0.74, 0]} m={CHROME} />{[-0.18, -0.06, 0.06, 0.18].map((z) => <Box key={z} size={[0.11, 0.22, 0.05]} r={0.01} at={[2.21, 0.74, z]} m={DARK} />)}
       <Box size={[0.16, 0.16, 1.7]} r={0.07} at={[2.2, 0.44, 0]} m={CHROME} /><Box size={[0.16, 0.16, 1.7]} r={0.07} at={[-2.24, 0.46, 0]} m={CHROME} />
       <Plate x={2.29} y={0.46} w={0.46} /><Plate x={-2.33} y={0.48} w={0.46} back />
-      <mesh position={[-1.08, 1.94, 0]} material={[sign[0], sign[0], DARK, DARK, DARK, DARK]}><boxGeometry args={[0.14, 0.26, 0.7]} /></mesh>
-      <Hatch at={[-0.5, 1.98, 0]} driver={driver} />
+      <mesh position={[-0.1, 2.08, 0]} material={[sign[0], sign[0], DARK, DARK, DARK, DARK]}><boxGeometry args={[0.14, 0.26, 0.7]} /></mesh>
       {BOTH.flatMap((s) => [1.35, -1.35].map((x) => <Wheel key={`${x}${s}`} x={x} z={s * 0.96} r={0.42} w={0.24} rim={CHROME} spokes={12} thick={0.06} />))}
     </>
   );
@@ -164,7 +163,6 @@ export function Boxy({ driver }: { driver?: boolean }) {
       <Rod a={[0.35, 2.05, 0.5]} b={[-0.1, 2.5, 0.55]} r={0.012} m={DARK} />
       {BOTH.flatMap((s) => [1.18, -1.2].map((x) => <Wheel key={`${x}${s}`} x={x} z={s * 0.78} r={0.5} w={0.3} rim={GREY} spokes={5} thick={0.2} knobs />))}
       <Rod a={[1.18, 0.5, -0.7]} b={[1.18, 0.5, 0.7]} r={0.06} m={DARK} /><Rod a={[-1.2, 0.5, -0.7]} b={[-1.2, 0.5, 0.7]} r={0.06} m={DARK} />
-      <Hatch at={[-0.55, 2.06, 0]} driver={driver} />
       {driver && <RoofBox />}
     </>
   );

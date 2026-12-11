@@ -4,7 +4,6 @@ import { canvasTexture } from "../materials";
 import { bar, flat, SHELL } from "./bus";
 import { Plate } from "./cars";
 import { AMBER, Ball, Box, CHROME, coat, CREAM, DARK, DARK_GLASS, Disc, GREY, Hoop, LAMP, loft, Rod, STEEL, TAIL, Wheel } from "./kit";
-import { Hatch } from "./Rider";
 import { useColour, usePaint } from "./store";
 
 const BOTH = [1, -1] as const;
@@ -20,7 +19,7 @@ const AMBULANCE: [THREE.BufferGeometry, THREE.Material][] = [
 ];
 
 /** For websites with a pulse, just about. */
-export function Ambulance({ driver }: { driver?: boolean }) {
+export function Ambulance() {
   const colour = useColour("ambulance"), shell = useMemo(() => new THREE.MeshStandardMaterial({ color: colour, roughness: 0.5 }), [colour]);
   const pulse = useMemo(() => new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, map: canvasTexture(512, 192, (c) => { c.strokeStyle = "#d7263d"; c.lineWidth = 16; c.lineJoin = c.lineCap = "round"; c.beginPath(); [[10, 100], [150, 100], [185, 60], [215, 100], [245, 20], [285, 176], [320, 100], [352, 100], [380, 70], [405, 100], [502, 100]].forEach(([x, y]) => c.lineTo(x, y)); c.stroke(); }) }), []);
   return (
@@ -39,14 +38,14 @@ export function Ambulance({ driver }: { driver?: boolean }) {
       ))}
       <Box size={[0.3, 0.08, 1.24]} r={0.03} at={[0.82, 2.32, 0]} m={DARK} /><Box size={[0.96, 0.05, 1.5]} r={0.02} at={[1.2, 1.85, 0]} turn={[0, 0, -0.765]} m={DARK_GLASS} /><Box size={[0.1, 0.24, 1.02]} r={0.05} at={[2.24, 0.98, 0]} m={DARK} />
       <Box size={[0.34, 0.38, 1.94]} r={0.12} at={[2.2, 0.5, 0]} m={GREY} /><Box size={[0.24, 0.26, 1.96]} r={0.09} at={[-2.24, 0.5, 0]} m={GREY} />{BOTH.map((s) => <Box key={s} size={[0.06, 0.6, 0.6]} r={0.06} at={[-2.25, 1.78, s * 0.4]} turn={[0, 0, 0.05]} m={DARK_GLASS} />)}
-      <Plate x={2.38} y={0.5} w={0.46} /><Plate x={-2.37} y={0.5} w={0.46} back /><Hatch at={[-0.2, 2.43, 0]} driver={driver} scale={0.66} />
+      <Plate x={2.38} y={0.5} w={0.46} /><Plate x={-2.37} y={0.5} w={0.46} back />
       {[1.5, -1.42].flatMap((x) => BOTH.map((s) => <Wheel key={`${x}${s}`} x={x} z={s * 0.93} r={0.45} w={0.34} rim={STEEL} spokes={6} thick={0.16} />))}
     </>
   );
 }
 
 /** A freezer with a hat. The hat is also a freezer. */
-export function IceCream({ driver }: { driver?: boolean }) {
+export function IceCream() {
   const paint = usePaint("icecream", 0.5), nose = useMemo(() => loft([[0.7, 0.9, 0.36, 1.2], [1.4, 0.88, 0.36, 1.2], [1.9, 0.8, 0.4, 1.14], [2.2, 0.64, 0.46, 1.0], [2.3, 0.4, 0.54, 0.86]], 3.6), []);
   return (
     <>
@@ -64,7 +63,6 @@ export function IceCream({ driver }: { driver?: boolean }) {
       {/* the hat */}
       <group position={[-1.35, 2.2, 0]} rotation-z={0.16}><mesh material={WAFER} position-y={0.36} rotation-x={Math.PI}><coneGeometry args={[0.42, 1.1, 20]} /></mesh><Ball r={0.44} at={[0, 1.05, 0]} m={PINK} /><Ball r={0.34} at={[0.04, 1.55, 0]} m={CREAM} /><Ball r={0.12} at={[0.04, 1.94, 0]} m={RED} />{[0, 1, 2, 3, 4, 5].map((i) => <Box key={i} size={[0.05, 0.16, 0.05]} r={0.02} at={[Math.cos(i) * 0.4, 1.18 + (i % 2) * 0.1, Math.sin(i) * 0.4]} turn={[i, 0, i]} m={[MINT, BROWN, RED][i % 3]} />)}</group>
       <Box size={[0.2, 0.2, 1.8]} r={0.08} at={[2.2, 0.5, 0]} m={CHROME} /><Plate x={2.31} y={0.5} w={0.46} /><Plate x={-2.28} y={0.66} w={0.46} back />
-      <Hatch at={[-0.1, 2.23, 0]} driver={driver} scale={0.62} />
     </>
   );
 }

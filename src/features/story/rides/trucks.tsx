@@ -3,7 +3,7 @@ import * as THREE from "three";
 import { boardTexture, canvasTexture, displayFont } from "../materials";
 import { Plate } from "./cars";
 import { AMBER, Ball, Box, CHROME, coat, CREAM, DARK, DARK_GLASS, Disc, GLASS, GOLD, GREY, Hoop, LAMP, LEATHER, loft, Pipe, Rod, RUBBER, STEEL, TAIL, Wheel } from "./kit";
-import { Driver, Hatch } from "./Rider";
+import { Driver } from "./Rider";
 import { usePaint } from "./store";
 
 const BOTH = [1, -1] as const;
@@ -25,7 +25,7 @@ const lorryArt = () => canvasTexture(1024, 400, (c) => {
 });
 
 /** Nine tonnes of somebody else's decisions, beautifully decorated. */
-export function Truck({ driver }: { driver?: boolean }) {
+export function Truck() {
   const paint = usePaint("truck", 0.5), art = useMemo(() => new THREE.MeshStandardMaterial({ map: lorryArt(), roughness: 0.6 }), []);
   const board = useMemo(() => new THREE.MeshBasicMaterial({ map: boardTexture("OK BYE", "#b51f35", "#f9c80e", 384, 72) }), []);
   return (
@@ -52,13 +52,12 @@ export function Truck({ driver }: { driver?: boolean }) {
         </group>
       ))}
       <Box size={[0.06, 0.12, 1.9]} r={0.02} at={[-2.28, 1.0, 0]} m={BLUE} /><Plate x={2.44} y={0.36} w={0.46} /><Plate x={-2.33} y={1.0} w={0.46} back />
-      <Hatch at={[1.5, 2.34, 0]} driver={driver} scale={0.64} />
     </>
   );
 }
 
 /** A grand old lady of a fire engine: no roof, one bell, and a ladder to somewhere. */
-export function FireTruck({ driver }: { driver?: boolean }) {
+export function FireTruck() {
   const paint = usePaint("firetruck", 0.3);
   const bonnet = useMemo(() => loft([[0.66, 0.6, 0.7, 1.3], [1.2, 0.56, 0.7, 1.36], [1.9, 0.46, 0.7, 1.3], [2.1, 0.4, 0.74, 1.2]], 3.4), []);
   const ladder: [number, number] = [2.08, 0.42];
@@ -80,7 +79,6 @@ export function FireTruck({ driver }: { driver?: boolean }) {
         </group>
       ))}
       <Box size={[0.16, 0.16, 1.7]} r={0.07} at={[2.26, 0.56, 0]} m={CHROME} /><Ball r={0.16} at={[1.2, 1.5, 0.2]} m={GOLD} /><Hoop r={0.16} tube={0.03} at={[1.2, 1.4, 0.2]} turn={[Math.PI / 2, 0, 0]} m={GOLD} /><Ball r={0.12} at={[1.64, 1.44, -0.1]} m={SIREN} /><Plate x={2.35} y={0.56} w={0.46} /><Plate x={-2.29} y={1.2} w={0.46} back />
-      {driver && <Driver at={[0.02, 1.08, 0]} scale={0.6} />}
     </>
   );
 }

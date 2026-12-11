@@ -28,6 +28,6 @@ export function StoryLink() {
   };
 
   return past
-    ? <Link href="#story" onClick={rewatch}><Word k="top.again">Rewatch my life story</Word></Link>
-    : <Link href="#toys"><Word k="top.skip">Skip my life story (rude)</Word></Link>;
+    ? <Link href="#story" onClick={rewatch}><Word k="top.again">Rewatch story (Sweet!)</Word></Link>
+    : <Link href="#toys"><Word k="top.skip">Skip my story (rude!!)</Word></Link>;
 }

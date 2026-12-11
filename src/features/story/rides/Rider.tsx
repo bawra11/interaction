@@ -3,7 +3,7 @@ import { useFrame } from "@react-three/fiber";
 import type { Group, Mesh } from "three";
 import { Hero, type Rig } from "../hero/Hero";
 import { NOW } from "../hero/wardrobe";
-import { CHROME, DARK, Disc, GREY, Hoop, Box, Rod, RUBBER, type V3 } from "./kit";
+import { CHROME, DARK, Disc, GREY, Box, Rod, RUBBER, type V3 } from "./kit";
 
 const BOTH = [1, -1] as const;
 
@@ -12,21 +12,6 @@ export const Rider = ({ seat, scale, rig, pose }: { seat: [number, number]; scal
 
 /** In a seat, at the wheel. */
 export const Driver = ({ at, scale }: { at: V3; scale: number }) => <group name="rider" position={at}><Hero at={[0, 0, 0]} turn={Math.PI / 2} stop={NOW} pose="drive" scale={scale} /></group>;
-
-/** The hair didn't fit under a roof, so the driver and the steering wheel have moved upstairs. `at` is on the roof. */
-export function Hatch({ at: [x, y, z], driver, scale = 0.7 }: { at: V3; driver?: boolean; scale?: number }) {
-  return (
-    <>
-      <Hoop r={0.46 * scale} tube={0.07} at={[x, y, z]} turn={[Math.PI / 2, 0, 0]} m={DARK} />
-      {driver ? (
-        <>
-          <Driver at={[x, y - 0.54 * scale, z]} scale={scale} />
-          <Rod a={[x + 1.1 * scale, y - 0.1, z]} b={[x + 0.92 * scale, y + 0.3 * scale, z]} r={0.03} m={DARK} /><Hoop r={0.25 * scale} tube={0.035} at={[x + 0.9 * scale, y + 0.32 * scale, z]} turn={[0.5, Math.PI / 2, 0]} m={DARK} />
-        </>
-      ) : <mesh material={DARK} position={[x, y, z]}><cylinderGeometry args={[0.46 * scale, 0.46 * scale, 0.08, 28]} /></mesh>}
-    </>
-  );
-}
 
 /** How far round pedals go. */
 export const CRANK = 0.24;

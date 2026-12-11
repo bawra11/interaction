@@ -18,7 +18,7 @@ const BODIES: Record<RideName, (p: { driver?: boolean }) => React.ReactNode> = {
   superbike: Superbike, sidecar: Sidecar, taxi: Taxi, formula: Formula, monster: Monster, tractor: Tractor, truck: Truck, firetruck: FireTruck, ambulance: Ambulance, icecream: IceCream,
 };
 
-/** One of the rides, nose towards +x. `driver` puts somebody in it. */
+/** One of the rides, nose towards +x. `driver` puts somebody in it; where the hair wouldn't fit under the roof, they are assumed to be inside. */
 export function RideBody({ name, driver }: { name: RideName; driver?: boolean }) {
   const Body = BODIES[name];
   const ref = useRef<THREE.Group>(null!);
