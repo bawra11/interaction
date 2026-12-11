@@ -88,10 +88,10 @@ export function Sketch() {
       </group>
 
       {/* the board outside my school */}
-      <group position={[11.9, 0, -5.2]} rotation-y={-0.3}>
-        <mesh position-y={4.6}><planeGeometry args={[7.4, 2.146]} /><meshBasicMaterial map={school} toneMapped={false} /></mesh>
-        <mesh position={[0, 4.6, -0.1]} material={paint("#b98a55")} castShadow><boxGeometry args={[7.7, 2.45, 0.16]} /></mesh>
-        {[-2.9, 2.9].map((x) => <mesh key={x} position={[x, 3, -0.35]} material={paint("#8a5a2b")} castShadow><boxGeometry args={[0.32, 6, 0.32]} /></mesh>)}
+      <group position={[13.3, 0, -5.2]} rotation-y={-0.3}>
+        <mesh position-y={5.9}><planeGeometry args={[5.55, 1.61]} /><meshBasicMaterial map={school} toneMapped={false} /></mesh>
+        <mesh position={[0, 5.9, -0.1]} material={paint("#b98a55")} castShadow><boxGeometry args={[5.8, 1.85, 0.14]} /></mesh>
+        {[-2.2, 2.2].map((x) => <mesh key={x} position={[x, 3.4, -0.3]} material={paint("#8a5a2b")} castShadow><boxGeometry args={[0.26, 6.8, 0.26]} /></mesh>)}
       </group>
 
       {/* a stack of sketchbooks */}
