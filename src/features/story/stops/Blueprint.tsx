@@ -60,6 +60,15 @@ function sheet(c: CanvasRenderingContext2D) {
   text("REV: FINAL_FINAL_V2_REAL", 1080, 500, 62);
 }
 
+/** Where I studied. Brighter than any light, so that the blueprint prints it solid: once over for paper, twice for white. */
+const PAPER = "#bcbcbc", BRIGHT = new THREE.Color(6, 6, 6);
+function crest() {
+  const t = canvasTexture(1024, 1024, (c) => { c.fillStyle = PAPER; c.fillRect(0, 0, 1024, 1024); }), logo = new Image();
+  logo.onload = () => { (t.image as HTMLCanvasElement).getContext("2d")!.drawImage(logo, 42, 40, 940, 944); t.needsUpdate = true; };
+  logo.src = "/story/iiest.png";
+  return t;
+}
+
 /** A bridge drawn to scale. Drop everything on it at once: it bends in the middle, like anything held up at both ends. */
 export function Blueprint() {
   const blocks = useRef<THREE.Group>(null!), bridge = useRef<THREE.Group>(null!), steel = useRef<THREE.Group>(null!), caption = useRef<THREE.Mesh>(null!);
@@ -72,7 +81,7 @@ export function Blueprint() {
   const flat = useMemo(() => Array.from({ length: deck.attributes.position.count }, (_, i) => deck.attributes.position.getY(i)), [deck]);
   const sums = useMemo(() => ({ readout: canvasTexture(1200, 300, (c) => readout(c, 0)), shown: 0 }), []);
   const white = paint("#e9f0ff"), mid = paint("#9db8ee");
-  const notes = useMemo(() => ({ load: note("LOAD: ONE SMALL CHANGE", 1200), span: note("7 x 2.0 = 14.0 m", 700), height: note("2.4", 200), pin: note("PIN", 240), roller: note("ROLLER", 340), sheet: canvasTexture(2048, 600, sheet), words: STRESS.map((w) => canvasTexture(400, 200, (c) => { c.fillStyle = "#ffffff"; c.font = `104px ${displayFont()}`; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(w, 200, 104, 350); })) }), []);
+  const notes = useMemo(() => ({ load: note("LOAD: ONE SMALL CHANGE", 1200), span: note("7 x 2.0 = 14.0 m", 700), height: note("2.4", 200), pin: note("PIN", 240), roller: note("ROLLER", 340), sheet: canvasTexture(2048, 600, sheet), crest: crest(), words: STRESS.map((w) => canvasTexture(400, 200, (c) => { c.fillStyle = "#ffffff"; c.font = `104px ${displayFont()}`; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(w, 200, 104, 350); })) }), []);
 
   useEffect(() => { loose.current = bridge.current.children.filter((m) => m.name === "loose").flatMap((g) => g.children).map((m) => ({ m, x: m.position.x, y: m.position.y })); }, []);
   useEffect(() => onAct(5, () => { const p = pile.current; p.at = p.now; say(5, LINES[p.count++ % LINES.length]); }), []);
@@ -166,7 +175,10 @@ export function Blueprint() {
         <Flat map={notes.height} at={[8.9, 4.4, 1.2]} w={1.5} of={200} />
       </group>
 
-      <mesh position={[-5.2, 0.03, 4.4]} rotation={[-Math.PI / 2, 0, -0.42]}><planeGeometry args={[11.6, 3.4]} /><meshBasicMaterial map={notes.sheet} transparent depthWrite={false} /></mesh>
+      <group position={[-5.2, 0.03, 4.4]} rotation={[-Math.PI / 2, 0, -0.42]}>
+        <mesh><planeGeometry args={[11.6, 3.4]} /><meshBasicMaterial map={notes.sheet} transparent depthWrite={false} /></mesh>
+        <mesh position={[7.9, 0.53, 0]}><planeGeometry args={[4, 4]} /><meshBasicMaterial map={notes.crest} color={BRIGHT} toneMapped={false} /></mesh>
+      </group>
       <Flat map={notes.span} at={[5, 0.04, 2.6]} w={6} of={700} lying />
       <mesh material={white} position={[2.2, 0.04, 2]}><boxGeometry args={[14, 0.03, 0.06]} /></mesh>
       {Array.from({ length: PANELS + 1 }, (_, i) => -4.8 + i * 2).map((x, i) => <mesh key={x} material={white} position={[x, 0.04, 2]} scale-z={i % PANELS ? 0.5 : 1}><boxGeometry args={[0.06, 0.03, 0.9]} /></mesh>)}

@@ -95,7 +95,8 @@ void main(){
     col = mix(col, mix(uPaper, uInk, 1.), e*u_edge*(1.-u_blue));
     if (u_blue > .01) {
       vec3 bp = mix(uPaper, vec3(1.), clamp(l-luma(uPaper), 0., 1.)*.22);
-      bp = mix(bp, vec3(1.), e*.92);
+      // Anything this bright is printed as it is, with no outlines: 3 is the paper, 6 is white.
+      bp = mix(mix(bp, vec3(1.), e*.92), mix(uPaper, vec3(1.), clamp((l-3.)/3., 0., 1.)), smoothstep(2.4, 2.8, l));
       col = mix(col, bp, u_blue);
     }
   }

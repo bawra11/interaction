@@ -18,7 +18,7 @@ type V = [number, number, number];
 const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
 const smooth = (t: number) => t * t * (3 - 2 * t);
 const spot = new THREE.Vector3();
-const SNAPS = ["Technically perfect. That's the criticism.", "Lovely composition. Your thumb is a natural.", "We can fix it in post. It's where we put everything we should have discussed."];
+const SNAPS = ["Technically perfect. That's the criticism.", "Lovely composition. Your index is natural.", "We can fix it in post. It's where we put everything we should have discussed."];
 
 /** An old Kolkata house front: louvred shutters, a balcony, and a hundred years of rain. */
 function facade(seed: number, w: number, h: number) {

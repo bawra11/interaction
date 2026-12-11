@@ -13,7 +13,7 @@ export const STOPS: StopText[] = [
   { name: "Drew outside the lines", line: "The brief said stay inside the lines. I asked who drew them.", action: "Splash some paint" },
   { name: "Fell for wheels", line: "One gear, no mirrors, and strong opinions about torque.", action: "Ring the bell", dark: true },
   { name: "Learned to see", line: "It had enough zoom to photograph people without having to meet them.", action: "Take a picture", dark: true },
-  { name: "Learned to wait", line: "Two hours of waiting for eleven seconds of film. I now bill by the hour.", action: "Take my card", dark: true },
+  { name: "Learned to wait", line: "Devils are always in details. Discovery takes time.", action: "Take my card", dark: true },
   { name: "Learned to build", line: "I trained on bridges, where \"we'll fix it in the next release\" is a crime.", action: "Drop stress on it", dark: true },
   { name: "Built the learnings", line: "10,000 people installed an app I designed, while I sat an exam on cement.", action: "Make it 10,001" },
   { name: "Taught machines to worry", line: "I predicted which windmills would fail. Nobody thanks you for the quiet ones.", action: "Show me the sick one", dark: true },

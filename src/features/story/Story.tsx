@@ -244,7 +244,7 @@ function Opening({ start }: { start: () => void }) {
       onPointerCancel={() => { drag.current = null; live.pull = 0; }}
     >
       <h1 className={css.title}><Word k="opening.title">Some assembly required.</Word></h1>
-      <p className={`hand ${css.intro}`}><Word k="opening.intro">{"I'm {name}. I build websites and apps. I'd call them excellent, but I'm biased, so I got a bicycle to vouch for me."}</Word></p>
+      <p className={`hand ${css.intro}`}><Word k="opening.intro">{"I'm {name}. I build websites and apps. I'd call them excellent, but I'm biased."}</Word></p>
       <button className="ticket" data-tone="red" onClick={() => spring(1, 320, (t) => t * (2 - t), go)}><Word k="opening.pull">Hold me back. It has been tried.</Word></button>
     </section>
   );
