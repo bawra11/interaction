@@ -45,10 +45,16 @@ function PopUp({ stop, children }: { stop: number; children: React.ReactNode }) 
     const { pose } = live;
     let up = 0;
     if (pose.stop === stop) up = (stop === 0 ? 1 : spring(clamp01(pose.local / 0.16))) * (stop === SCENES.length - 1 ? 1 : 1 - smooth(clamp01((pose.local - 0.84) / 0.1)));
+    // Left behind on a longer street, it folds away before it slides under the words.
+    if (pose.stop === stop) up *= 1 - smooth(clamp01((live.gone - 9) / 7));
     const shown = up > 0.01;
     ref.current.visible = shown;
     // A folded stop can still be tapped by accident, so it waits far below the page.
     ref.current.position.y = shown ? 0 : -500;
+    // Longer streets: it is the scene that stays behind, so that nothing further on has to move.
+    const far = STAGE - (pose.stop === stop ? live.gone : 0);
+    ref.current.position.x = leg.x + Math.cos(leg.heading) * far;
+    ref.current.position.z = leg.z - Math.sin(leg.heading) * far;
     ref.current.scale.set(1, Math.max(0.001, up), 1);
   });
 

@@ -7,7 +7,7 @@
 .opening {
   position: relative; z-index: 1; height: 100svh; touch-action: pan-y; cursor: grab;
   display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 1.5rem;
-  padding: 5rem clamp(1.25rem, 6vw, 6rem);
+  padding: 5rem clamp(1.25rem, 2.4vw, 1.75rem);
   user-select: none;
 }
 .opening:active { cursor: grabbing; }
@@ -19,12 +19,12 @@
 .panel {
   position: absolute; inset: 0; visibility: hidden; opacity: 0;
   display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 1.4rem;
-  padding: 5rem clamp(1.25rem, 6vw, 6rem);
+  padding: 5rem clamp(1.25rem, 2.4vw, 1.75rem);
   color: var(--ink);
 }
 .panel[data-dark] { color: #fff; }
 .panel :is(button, a) { pointer-events: auto; }
-.stop { display: inline-flex; align-items: center; gap: 0.6rem; font-weight: 700; }
+.stop { display: inline-flex; align-items: center; gap: 0.6rem; font-weight: 700; font-size: 1.15rem; }
 .stop b { display: grid; place-items: center; min-width: 2.2rem; height: 2.2rem; padding: 0 0.5rem; background: var(--red); color: #fff; border-radius: 6px; font: 400 1.05rem/1 var(--display); }
 .panel[data-dark] .stop b { background: var(--yellow); color: #16205c; }
 .line { max-width: 11.5ch; font-size: clamp(1.9rem, 4.5vw, 4.1rem); }
@@ -35,11 +35,14 @@
 .rides [aria-pressed="true"] { background: var(--yellow); border-color: var(--yellow); color: #16205c; }
 .world, .window { transition: opacity 0.4s; }
 .story[data-leaving] :is(.world, .window) { opacity: 0; }
+/* The answer takes the button's place, and nothing else moves. */
+.act[data-used] { display: none; }
+@media (min-width: 800px) { .act[data-used] ~ .said { min-height: calc(var(--line) * 2 + 4.4rem); } }
 .exits { display: flex; flex-wrap: wrap; gap: 0.75rem; }
 .said { min-height: calc(var(--line) * 2); max-width: 30ch; font-family: var(--creative); font-weight: 700; font-size: 1.2rem; }
 
 /* The light trails of the night shoot, and the windows of the broken page, fly right behind the words. */
-.panel:nth-of-type(5) .line { text-shadow: 0 0 0.12em #000, 0 0 0.4em #000; }
+.panel:is(:nth-of-type(4), :nth-of-type(5), :nth-of-type(8)) .line { text-shadow: 0 0 0.12em #000, 0 0 0.4em #000; }
 .panel:is(:nth-of-type(2), :nth-of-type(9)) .said { text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 6px #fff, 0 0 10px #fff; }
 @media (max-width: 799px) { .panel:nth-of-type(7) .said:not(:empty) { width: fit-content; padding: 0.35rem 0.6rem; border-radius: 8px; background: #ffd23f; } }
 

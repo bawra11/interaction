@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { HEIGHT, JOINTS, SPAN, safety, sag, shareOut, truss, worst } from "./truss.ts";
+import { droop, HEIGHT, JOINTS, SPAN, safety, sag, shareOut, truss, worst } from "./truss.ts";
 
 const near = (a: number, b: number, slack = 1e-6) => assert.ok(Math.abs(a - b) < slack, `${a} is not ${b}`);
 const mixed = [0, 20, 5, 90, 0, 40, 10, 0];
@@ -53,4 +53,14 @@ test("full of buses, the factor of safety is exactly 11, and an empty bridge can
   near(safety(full, worst(full)), 11);
   assert.ok(safety(shareOut([7], 59), worst(full)) > 11);
   assert.equal(safety(new Array(8).fill(0), worst(full)), Infinity);
+});
+
+test("it bends like a beam on two piers: not at the ends, deepest in the middle, and leaning towards the load", () => {
+  const even = [0, 10, 10, 10, 10, 10, 10, 0], at = (loads: number[]) => Array.from({ length: 57 }, (_, i) => droop(loads, (i * SPAN) / 56));
+  const full = at(even);
+  near(full[0], 0); near(full[56], 0);
+  for (let i = 1; i <= 28; i++) { assert.ok(full[i] > full[i - 1]); near(full[i], full[56 - i]); }
+  const left = at([0, 50, 0, 0, 0, 0, 0, 0]), deepest = left.indexOf(Math.max(...left));
+  assert.ok(deepest > 18 && deepest < 28, `${deepest}`);
+  near(droop(even.map((n) => n * 2), 5), droop(even, 5) * 2);
 });

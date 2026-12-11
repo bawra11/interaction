@@ -6,13 +6,13 @@ export type ColourName = keyof typeof COLOURS;
 export const SCENE_COLOURS = ["#f7f9fc", "#fffdf6", "#b5482a", "#6b6b69", "#060a1f", "#1746a2", "#ffd23f", "#04191c", "#eef0f2", "#d8e2ea", "#12131a"];
 
 export const GENDERS = ["he", "she", "they"] as const;
-export const HAIRS = ["curly", "long", "bun", "short", "none"] as const;
+/** Everything there is to ride. What each is like lives in the story. */
+export const RIDE_NAMES = { climber: "Hill bicycle", bus: "Old bus", roadster: "Roadster", tourer: "Big tourer", boxy: "Little 4x4" } as const;
+export type RideName = keyof typeof RIDE_NAMES;
 
 export type Hero = {
   gender: (typeof GENDERS)[number];
-  hair: (typeof HAIRS)[number];
   glasses: boolean;
-  beard: boolean;
   skin: string;
   hairColour: string;
   shirt: string;
@@ -26,6 +26,7 @@ export type Remix = {
   /** Background of each story stop. */
   scenes: Record<string, string>;
   hero: Hero;
+  ride: RideName;
   bus: { number: string; body: string; stripe: string };
 };
 
@@ -35,15 +36,9 @@ export const DEFAULTS: Remix = {
   inks: {},
   colours: {},
   scenes: {},
-  hero: { gender: "he", hair: "curly", glasses: false, beard: true, skin: "#c4916b", hairColour: "#17171a", shirt: "#d8952a" },
+  hero: { gender: "he", glasses: false, skin: "#c4916b", hairColour: "#17171a", shirt: "#d8952a" },
+  ride: "climber",
   bus: { number: "11", body: "#d7263d", stripe: "#f9c80e" },
-};
-
-/** Where each gender starts; every part can still be changed on its own. */
-export const PRESETS: Record<Hero["gender"], Partial<Hero>> = {
-  he: { hair: "curly", beard: true },
-  she: { hair: "long", beard: false },
-  they: { hair: "bun", beard: false },
 };
 
 /** Has the visitor changed anything? Takes a tidy Remix, as `clean` returns it. */
@@ -74,13 +69,12 @@ export function clean(saved: unknown): Remix {
     scenes: keep(s.scenes, isColour),
     hero: {
       gender: pick(hero.gender, oneOf(GENDERS), d.hero.gender),
-      hair: pick(hero.hair, oneOf(HAIRS), d.hero.hair),
       glasses: pick(hero.glasses, isBool, d.hero.glasses),
-      beard: pick(hero.beard, isBool, d.hero.beard),
       skin: pick(hero.skin, isColour, d.hero.skin),
       hairColour: pick(hero.hairColour, isColour, d.hero.hairColour),
       shirt: pick(hero.shirt, isColour, d.hero.shirt),
     },
+    ride: pick(s.ride, oneOf(Object.keys(RIDE_NAMES) as RideName[]), d.ride),
     bus: {
       number: pick(bus.number, isName(4), d.bus.number),
       body: pick(bus.body, isColour, d.bus.body),

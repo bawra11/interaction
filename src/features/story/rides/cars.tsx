@@ -3,7 +3,8 @@ import { Hero } from "../hero/Hero";
 import { NOW } from "../hero/wardrobe";
 import { boardTexture } from "../materials";
 import * as THREE from "three";
-import { AMBER, Ball, Box, CHROME, coat, CREAM, DARK, Disc, GLASS, GREY, Hoop, LAMP, LEATHER, loft, Pipe, Rod, RUBBER, TAIL, Wheel } from "./kit";
+import { AMBER, Ball, Box, CHROME, CREAM, DARK, Disc, GLASS, GREY, Hoop, LAMP, LEATHER, loft, Pipe, Rod, RUBBER, TAIL, Wheel } from "./kit";
+import { usePaint } from "./store";
 
 const BOTH = [1, -1] as const;
 
@@ -18,7 +19,7 @@ export function Plate({ x, y, w = 0.62, back }: { x: number; y: number; w?: numb
 
 /** A long bonnet, two seats and no roof. */
 export function Roadster({ driver }: { driver?: boolean }) {
-  const paint = useMemo(() => coat("#16181f", 0.2), []);
+  const paint = usePaint("#16181f", 0.2);
   const body = useMemo(() => loft([[-2.2, 0.7, 0.5, 0.92], [-2.08, 0.86, 0.36, 1.0], [-1.55, 0.95, 0.28, 1.02], [-0.8, 0.9, 0.25, 0.95], [0.2, 0.89, 0.25, 0.93], [0.9, 0.91, 0.26, 0.92], [1.45, 0.96, 0.28, 0.9], [1.95, 0.88, 0.32, 0.8], [2.22, 0.66, 0.4, 0.66]], 3.4), []);
   const bonnet = useMemo(() => loft([[0.25, 0.5, 0.8, 0.96], [0.9, 0.5, 0.8, 1.0], [1.6, 0.4, 0.7, 0.93], [2.1, 0.24, 0.6, 0.76]], 2.4), []);
   const deck = useMemo(() => loft([[-2.24, 0.62, 0.92, 1.06], [-2.0, 0.74, 0.8, 1.05], [-1.5, 0.66, 0.8, 1.04], [-1.2, 0.5, 0.8, 1.0]], 3), []);
@@ -79,7 +80,7 @@ export function Roadster({ driver }: { driver?: boolean }) {
 
 /** A shoebox with ambition: three doors, round eyes and a spare wheel for a tail. */
 export function Boxy({ driver }: { driver?: boolean }) {
-  const paint = useMemo(() => coat("#4a8a3c", 0.4), []);
+  const paint = usePaint("#4a8a3c", 0.4);
   return (
     <>
       <Box size={[3.5, 0.62, 1.56]} r={0.1} at={[0, 0.98, 0]} m={paint} />

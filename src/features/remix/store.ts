@@ -23,7 +23,12 @@ export function change(fn: (now: Remix) => Remix) {
   listeners.forEach((l) => l());
 }
 
-export const startOver = () => change(() => DEFAULTS);
+/** Everything back to how baWra made it, and the story from the very beginning: nothing starts cleaner than a fresh page. */
+export function startOver() {
+  try { sessionStorage.clear(); localStorage.clear(); } catch { /* storage blocked: there was nothing in it */ }
+  history.scrollRestoration = "manual";
+  location.replace("/");
+}
 
 const subscribe = (l: () => void) => { listeners.add(l); return () => { listeners.delete(l); }; };
 export const useRemix = () => useSyncExternalStore(subscribe, remix, () => DEFAULTS);

@@ -23,7 +23,7 @@ export function Sketch() {
     c.font = `700 38px ${pageFont()}`; c.textBaseline = "middle"; c.fillStyle = "#ffffff"; c.fillText("Photoshop: Layers", 20, 37);
     ["sun", "sun copy", "sun copy FINAL", "hut_v11", "DO NOT TOUCH"].forEach((name, i) => { const y = 112 + i * 82; c.fillStyle = i === 2 ? "#ffe58a" : "#eef1f8"; c.fillRect(12, y - 34, 360, 70); c.fillStyle = ["#f9c80e", "#f9c80e", "#ff7a1a", "#d7263d", "#2a9d5c"][i]; c.fillRect(24, y - 24, 50, 50); c.fillStyle = "#16205c"; c.fillText(name, 90, y + 3, 270); });
   }), []);
-  const spines = useMemo(() => ["PHOTOSHOP", "ILLUSTRATOR", "AFTER EFFECTS", "REAL PAPER"].map((words, i) => canvasTexture(640, 90, (c) => { c.fillStyle = i === 3 ? "#16205c" : "#ffffff"; c.font = `62px ${displayFont()}`; c.textAlign = "center"; c.fillText(words, 320, 68, 600); })), []);
+  const spines = useMemo(() => ["PHOTOSHOP", "ILLUSTRATOR", "AFTER EFFECTS", "ENGG DRAWINGS"].map((words, i) => canvasTexture(640, 90, (c) => { c.fillStyle = i === 3 ? "#16205c" : "#ffffff"; c.font = `62px ${displayFont()}`; c.textAlign = "center"; c.fillText(words, 320, 68, 600); })), []);
   const dab = useRef({ hue: 0, x: -1, y: -1 });
 
   const splash = (x: number, y: number, size: number) => {

@@ -12,25 +12,26 @@ test("broken saved data gives the site as baWra made it", () => {
 });
 
 test("good changes survive", () => {
-  const mine = clean({ words: { "story.0.line": "আমি ভাঙিনি" }, inks: { "story.0.line": "#00ff88" }, colours: { red: "#123456" }, scenes: { 3: "#ffffff" }, name: "Mira", hero: { gender: "she", hair: "bun", glasses: false }, bus: { number: "47" } });
+  const mine = clean({ words: { "story.0.line": "আমি ভাঙিনি" }, inks: { "story.0.line": "#00ff88" }, colours: { red: "#123456" }, scenes: { 3: "#ffffff" }, name: "Mira", ride: "boxy", hero: { gender: "she", glasses: true }, bus: { number: "47" } });
   assert.equal(mine.words["story.0.line"], "আমি ভাঙিনি");
   assert.equal(mine.inks["story.0.line"], "#00ff88");
   assert.equal(mine.colours.red, "#123456");
   assert.equal(mine.scenes[3], "#ffffff");
   assert.equal(mine.name, "Mira");
   assert.equal(mine.hero.gender, "she");
-  assert.equal(mine.hero.hair, "bun");
-  assert.equal(mine.hero.glasses, false);
+  assert.equal(mine.ride, "boxy");
+  assert.equal(mine.hero.glasses, true);
   assert.equal(mine.hero.shirt, DEFAULTS.hero.shirt);
   assert.equal(mine.bus.number, "47");
 });
 
 test("one bad value loses only that value", () => {
-  const mine = clean({ inks: { a: "red;background:url(x)", b: "#abcdef" }, colours: { red: "url(evil)", ink: "#000000", madeUp: "#000000" }, hero: { gender: "dragon", hair: "bun" }, words: { a: "x".repeat(301), b: "fine" }, name: 9 });
+  const mine = clean({ inks: { a: "red;background:url(x)", b: "#abcdef" }, colours: { red: "url(evil)", ink: "#000000", madeUp: "#000000" }, ride: "spaceship", hero: { gender: "dragon", skin: "#111111" }, words: { a: "x".repeat(301), b: "fine" }, name: 9 });
   assert.deepEqual(mine.inks, { b: "#abcdef" });
   assert.deepEqual(mine.colours, { ink: "#000000" });
   assert.equal(mine.hero.gender, DEFAULTS.hero.gender);
-  assert.equal(mine.hero.hair, "bun");
+  assert.equal(mine.hero.skin, "#111111");
+  assert.equal(mine.ride, DEFAULTS.ride);
   assert.deepEqual(mine.words, { b: "fine" });
   assert.equal(mine.name, DEFAULTS.name);
 });
@@ -49,7 +50,7 @@ test("it knows when a visitor has changed something, and when it's all back", ()
   assert.equal(isChanged(DEFAULTS), false);
   assert.equal(isChanged(clean(undefined)), false);
   assert.equal(isChanged(clean({ words: { a: "mine" } })), true);
-  assert.equal(isChanged(clean({ hero: { beard: false } })), true);
+  assert.equal(isChanged(clean({ hero: { glasses: true } })), true);
   assert.equal(isChanged(clean({ bus: { number: "47" } })), true);
   assert.equal(isChanged(clean({ words: {}, inks: {}, name: DEFAULTS.name })), false);
 });

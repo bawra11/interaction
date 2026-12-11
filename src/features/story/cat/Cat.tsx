@@ -21,7 +21,7 @@ function coatOf(who: Name) {
     sorse: new THREE.BufferAttribute(coat((part, ring, up) => {
       if (part === "body") return up < -0.7 ? pale : up > 0.9 || ring % 3 === 0 ? dark : fur;
       if (part === "tail") return ring > 8 || ring % 3 === 0 ? dark : fur;
-      return ring > 4 ? pale : ring % 2 ? dark : fur;
+      return ring > 5 ? pale : ring % 2 ? dark : fur;
     }), 3),
   })[who];
 }

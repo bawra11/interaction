@@ -4,20 +4,20 @@ import dynamic from "next/dynamic";
 import { Component, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { saveCard } from "@/features/card";
-import { Word } from "@/features/remix";
+import { RIDE_NAMES, Word } from "@/features/remix";
 import { play, SoundButton } from "@/features/sound";
 import { STOPS } from "./copy";
 import { Finder } from "./Finder";
-import { emitAct, findCat, hasFound, live, onAct, onSay, say } from "./live";
+import { emitAct, findCat, hasFound, live, onAct, onRewind, onSay, say } from "./live";
 import { CRASH_STOP, RUN_UP } from "./crash";
 import { chain, EXTRA, glide } from "./glide";
-import { LAP } from "./lap";
 import { onTable, RIDES } from "./rides/garage";
 import { garage, setGarage, useGarage } from "./rides/store";
 import { FIRST_REST, follow, measure, roll, stopRolling } from "./roll";
-import { LEG, STOP_COUNT } from "./route";
+import { STOP_COUNT, STREET } from "./route";
 import { TO } from "./smash";
 import { Stills } from "./Stills";
+import { STRETCH } from "./stretch";
 import css from "./Story.module.css";
 
 const World = dynamic(() => import("./World"), { ssr: false });
@@ -26,7 +26,7 @@ const ACT_SOUNDS = ["pop", "pop", "bell", "shutter", "shutter", "pop", "ding", "
 
 /** Where in each stop the story rests when it drives itself. */
 const REST = [FIRST_REST, 0.39, 0.5, 0.68, 0.55, 0.42, 0.55, 0.5, 0.34, 0.5, 0.75];
-/** Where the loop begins once the ride is through the loading page. */
+/** Where the extra road begins once the ride is through the loading page. */
 const AFTER_PAGE = CRASH_STOP + 0.72;
 /** What is said over the wreck. */
 const WRECKS = ["It worked before. It works after. What happened in between is called research.", "Broken in half a second, fixed in two. Your last agency needed a Gantt chart.", "No screws left over this time. I honestly don't know why either."];
@@ -110,10 +110,10 @@ export function Story() {
   };
   // Or somebody taps the ride itself.
   useEffect(() => onAct(SMASH, () => { say(SMASH, WRECKS[wrecks.current++ % WRECKS.length]); next(SMASH); }), []);
-  /** On to the next stop, the long way round, so that what was just said can be read. */
+  /** On to the next stop, with more road on the way, so that what was just said can be read. */
   const next = (i: number) => {
     const from = measure(road.current!, STOP_COUNT).at, to = i + 1 + REST[i + 1];
-    const tour = (set: number, loop: number) => glide(set, to, { at: Math.max(set, loop), long: LAP / LEG, done: live.lap });
+    const tour = (set: number, open: number) => glide(set, to, { at: Math.max(set, open), long: STRETCH / STREET, done: live.stretch });
     const late = i === CRASH_STOP && !live.ramming && live.pose.local > RUN_UP;
     follow(road.current!, STOP_COUNT, late ? chain(glide(from, i + RUN_UP), tour(i + RUN_UP, AFTER_PAGE)) : tour(from, i === SMASH ? TO : i === CRASH_STOP ? AFTER_PAGE : from));
   };
@@ -166,7 +166,7 @@ export function Story() {
                 <p className={css.stop}><b>{i + 1}</b> <Word k={`stop${i + 1}.name`}>{s.name}</Word></p>
                 <h2 className={css.line} data-long={s.line.length > 55 || undefined}><Word k={`stop${i + 1}.line`}>{s.line}</Word></h2>
                 {i === LAST && <Rides />}
-                <button className="ticket" data-tone={i === LAST ? "paper" : s.dark ? "yellow" : "red"} onClick={() => act(i)}><Word k={`stop${i + 1}.action`}>{s.action}</Word></button>
+                <Act stop={i} tone={i === LAST ? "paper" : s.dark ? "yellow" : "red"} onPress={() => act(i)}><Word k={`stop${i + 1}.action`}>{s.action}</Word></Act>
                 <button className={css.catButton} onClick={() => findCat(i, hasFound(i, "posto") ? "sorse" : "posto")}>Find the cats</button>
                 {i === LAST && (
                   <p className={css.exits}>
@@ -187,6 +187,14 @@ export function Story() {
   );
 }
 
+/** A stop's button. Once pressed it gives its place to the answer, until you scroll back. */
+function Act({ stop, tone, onPress, children }: { stop: number; tone: string; onPress: () => void; children: React.ReactNode }) {
+  const [used, setUsed] = useState(false);
+  useEffect(() => onAct(stop, () => setUsed(true)), [stop]);
+  useEffect(() => onRewind(stop, () => setUsed(false)), [stop]);
+  return <button className={`ticket ${css.act}`} data-tone={tone} data-used={used || undefined} onClick={onPress}>{children}</button>;
+}
+
 /** What a stop says back. On its own, so that a joke never redraws the world. */
 function Said({ stop }: { stop: number }) {
   const [text, setText] = useState("");
@@ -200,7 +208,7 @@ function Rides() {
   return (
     <div className={css.rides} role="group" aria-label="Pick a ride">
       {onTable(driving).map((name, i) => (
-        <button key={name} aria-pressed={i === place} onClick={() => { setGarage({ place: i }); say(LAST, RIDES[name].say); play("ding"); }}><Word k={`ride.${name}`}>{RIDES[name].name}</Word></button>
+        <button key={name} aria-pressed={i === place} onClick={() => { setGarage({ place: i }); say(LAST, RIDES[name].say); play("ding"); }}><Word k={`ride.${name}`}>{RIDE_NAMES[name]}</Word></button>
       ))}
     </div>
   );

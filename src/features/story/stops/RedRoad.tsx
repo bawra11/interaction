@@ -8,6 +8,7 @@ import { pedal, seen } from "../hero/reach";
 import { play } from "@/features/sound";
 import { onAct, say, useStage } from "../live";
 import { canvasTexture, displayFont, pageFont, paint } from "../materials";
+import { LASTS, RINGS as WAVES, ringAt } from "./wave";
 
 /** Where along the stop the bell rings by itself. */
 const RINGS = 0.42;
@@ -87,7 +88,7 @@ function Bicycle({ bell }: { bell: React.RefObject<THREE.Group> }) {
 /** Birbhum: red soil, palms, a bicycle, and a wall of posters no film star ever made it onto. */
 export function RedRoad() {
   const bell = useRef<THREE.Group>(null!);
-  const ring = useRef<THREE.Mesh>(null!);
+  const waves = useRef<THREE.Group>(null!);
   const rung = useRef({ at: -9, now: 0, count: 0, local: 1 });
 
   const posters = useMemo(() => [
@@ -112,8 +113,14 @@ export function RedRoad() {
     r.local = local;
     const since = t - r.at;
     bell.current.rotation.z = since < 1.2 ? Math.sin(since * 60) * 0.5 * (1.2 - since) : 0;
-    ring.current.visible = since < 0.9;
-    ring.current.scale.setScalar(0.3 + since * 4);
+    waves.current.visible = since < LASTS;
+    waves.current.children.forEach((w, i) => {
+      const ring = ringAt(i, since);
+      w.visible = !!ring;
+      if (!ring) return;
+      w.scale.set(ring.radius, 0.12 + 0.75 * ring.fade, ring.radius); // the louder, the taller
+      ((w as THREE.Mesh).material as THREE.MeshBasicMaterial).opacity = 0.9 * ring.fade;
+    });
   });
 
   return (
@@ -134,7 +141,9 @@ export function RedRoad() {
       <group position={[5.6, 0, -4.2]} rotation-y={-0.35}>
         <Bicycle bell={bell} />
         <Hero at={[...SEAT, 0]} turn={Math.PI / 2} stop={3} pose="ride" mood="laugh" scale={SIZE} rig={RIG} />
-        <mesh ref={ring} position={[0.8, 2.5, 0.4]}><torusGeometry args={[0.5, 0.04, 8, 32]} /><meshBasicMaterial color="#fff6da" /></mesh>
+        <group ref={waves} position={[0.8, 2.5, 0.4]}>
+          {Array.from({ length: WAVES }, (_, i) => <mesh key={i} visible={false}><cylinderGeometry args={[1, 1, 1, 48, 1, true]} /><meshBasicMaterial color={i % 2 ? "#ffd23f" : "#fff6da"} transparent depthWrite={false} side={THREE.DoubleSide} /></mesh>)}
+        </group>
       </group>
 
       {/* a kilometre stone */}

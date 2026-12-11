@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { onTable, RIDES, START, turnTo } from "./garage.ts";
+import { DEFAULTS, RIDE_NAMES } from "../../remix/tokens.ts";
+import { onTable, RIDES, turnTo } from "./garage.ts";
 
 test("four rides always wait on the turntable, and never the one you are driving", () => {
   for (const now of ["bus", "roadster", "tourer", "boxy", "climber"] as const) {
@@ -24,7 +25,9 @@ test("the turntable takes the short way round and ends on the ride you picked", 
 });
 
 test("the story starts on the bicycle, and it is the only ride without a headlight", () => {
-  assert.equal(START, "climber");
-  assert.deepEqual(onTable(START), ["roadster", "tourer", "boxy", "bus"]);
+  assert.equal(DEFAULTS.ride, "climber");
+  assert.deepEqual(onTable(DEFAULTS.ride), ["roadster", "tourer", "boxy", "bus"]);
   for (const [name, r] of Object.entries(RIDES)) assert.equal(r.lamps.length > 0, name !== "climber");
 });
+
+test("every ride has a name to pick it by", () => assert.deepEqual(Object.keys(RIDE_NAMES).sort(), Object.keys(RIDES).sort()));

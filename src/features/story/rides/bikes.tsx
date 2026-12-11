@@ -2,7 +2,8 @@ import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { useRemix } from "@/features/remix";
+import { DEFAULTS } from "@/features/remix";
+import { usePaint } from "./store";
 import { Hero, type Rig } from "../hero/Hero";
 import { seen } from "../hero/reach";
 import { NOW } from "../hero/wardrobe";
@@ -49,7 +50,7 @@ const HILL_RIG: Rig = { grip: onHill(0.525, 1.74, 0.56), axle: onHill(...AXLE, 0
 
 /** The big one: a beak, a flat twin with its elbows out, and luggage for a war. */
 export function Tourer({ driver }: { driver?: boolean }) {
-  const white = useMemo(() => coat("#eef1f6"), []), blue = useMemo(() => coat("#2456b8"), []);
+  const white = useMemo(() => coat("#eef1f6"), []), blue = usePaint("#2456b8");
   const tank = useMemo(() => loft([[-0.22, 0.17, 1.12, 1.34], [0.1, 0.27, 1.06, 1.5], [0.42, 0.34, 1.04, 1.56], [0.7, 0.24, 1.14, 1.5]], 2.6), []);
   const seat = useMemo(() => loft([[-1.06, 0.14, 1.2, 1.36], [-0.8, 0.2, 1.16, 1.36], [-0.56, 0.19, 1.1, 1.27], [-0.2, 0.17, 1.06, 1.24], [0.0, 0.13, 1.12, 1.28]], 3), []);
   const beak = useMemo(() => loft([[0.55, 0.16, 1.28, 1.42], [0.85, 0.17, 1.2, 1.34], [1.25, 0.11, 1.14, 1.22], [1.5, 0.03, 1.12, 1.15]], 2.6), []);
@@ -101,7 +102,7 @@ const ROTOR_BLUE = coat("#7d93bd", 0.4), STAND = coat("#f9c80e", 0.5), GRIP_END 
 
 /** The hill bicycle: red frame, a coil where your dignity goes, tyres like a crocodile's back. Engine not included, engine is you. */
 export function Climber({ driver }: { driver?: boolean }) {
-  const { bus } = useRemix(), frame = useMemo(() => coat(bus.body, 0.35), [bus.body]);
+  const frame = usePaint(DEFAULTS.bus.body, 0.35);
   const crank = useRef<THREE.Group>(null), treads = useRef<(THREE.Mesh | null)[]>([]);
   const rig = useMemo(() => ({ ...HILL_RIG, turning: crank }), []);
   // However the cranks turn, a pedal stays level.

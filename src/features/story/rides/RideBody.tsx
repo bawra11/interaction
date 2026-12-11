@@ -5,7 +5,7 @@ import * as THREE from "three";
 import { Climber, Tourer } from "./bikes";
 import { Bus } from "./bus";
 import { Boxy, Roadster } from "./cars";
-import type { RideName } from "./garage";
+import type { RideName } from "@/features/remix";
 
 const BODIES = { bus: Bus, roadster: Roadster, tourer: Tourer, boxy: Boxy, climber: Climber };
 

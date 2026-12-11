@@ -17,9 +17,9 @@ const corner = (at: number) => (at < 0.5 ? 0 : Math.exp(-(((at - CORNER - Math.r
 /** The smash takes the time it takes, and after it there is ground to make up: no rushing. */
 const SMASH = LASTS / ((TO - FROM) * PACE), CATCH_UP = 2;
 const weight = (at: number, forwards: boolean) => (forwards && at > FROM && at < TO ? SMASH : (at > TO && at < 1 ? CATCH_UP : 1) + SLOWER * corner(at) + RAM_SLOWER * Math.exp(-(((at - RAM) / RAM_WIDTH) ** 2)));
-/** As fast as it goes past a scene anyway, a little slower round the two ends, and off again at the speed the road there has. `still`: it sets off from standing. */
-const loop = (part: number, place: number, still: boolean) => {
-  const round = 1.9 + 0.35 * (1 - Math.cos(4 * Math.PI * part)) + (still ? 14 * Math.max(0, 1 - part / 0.05) ** 2 : 0);
+/** The extra road: as fast as it goes past a scene anyway, and off again at the speed the road there has. `still`: it sets off from standing. */
+const straight = (part: number, place: number, still: boolean) => {
+  const round = 1.9 + (still ? 14 * Math.max(0, 1 - part / 0.05) ** 2 : 0);
   return round + (weight(place, true) / dawdling(place) - round) * ramp((part - 0.7) / 0.3) * 2;
 };
 
@@ -42,17 +42,17 @@ export const along = (page: number, top: number, rest: number) => (page >= rest 
 /** And the other way round: where the page should be, for a place of the ride. */
 export const pageAt = (at: number, top: number, rest: number) => (at >= rest ? roomy(at) : (at / rest) * (rest + top) - top);
 
-/** A drive: how long it takes, and at any part (0 to 1) of it, where you are and how far round the loop. */
-export type Trip = { seconds: number; at: (part: number) => number; lap: (part: number) => number };
+/** A drive: how long it takes, and at any part (0 to 1) of it, where you are and how much of the extra road is behind you. */
+export type Trip = { seconds: number; at: (part: number) => number; more: (part: number) => number };
 
 const STEPS = 800;
 
-/** The drive from one place to another, if you like with a loop on the way: where it starts, how long it is in stops, and how much of it is behind you already. */
+/** The drive from one place to another, if you like with extra road on the way: where that begins, how long it is in stops, and how much of it is behind you already. */
 export function glide(from: number, to: number, round?: { at: number; long: number; done?: number }): Trip {
   const way = Math.sign(to - from), done = round?.done ?? 0, long = (round?.long ?? 0) * (1 - done), before = round ? Math.max(0, round.at - from) : 0, whole = Math.abs(to - from) + long;
-  const on = (d: number) => (d > before && d < before + long ? { place: round!.at, lap: done + ((1 - done) * (d - before)) / long } : { place: from + way * (d > before ? d - long : d), lap: 0 });
+  const on = (d: number) => (d > before && d < before + long ? { place: round!.at, more: done + ((1 - done) * (d - before)) / long } : { place: from + way * (d > before ? d - long : d), more: d <= before ? done : 1 });
   const spent = [0];
-  for (let i = 0; i < STEPS; i++) { const { place, lap } = on((whole * (i + 0.5)) / STEPS); spent.push(spent[i] + (lap ? loop(lap, round!.at, round!.at === TO) : weight(place, way > 0))); }
+  for (let i = 0; i < STEPS; i++) { const d = (whole * (i + 0.5)) / STEPS, { place, more } = on(d); spent.push(spent[i] + (d > before && d < before + long ? straight(more, round!.at, round!.at === TO) : weight(place, way > 0))); }
   const total = spent[STEPS], far = PACE * whole * (total / STEPS); // the whole trip, in seconds at full speed
   // A trip too short for all that pulls away and stops sooner.
   const squeeze = Math.min(1, far / ((UP + DOWN) / 2)), up = UP * squeeze, down = DOWN * squeeze, seconds = far > 1e-6 ? far + (up + down) / 2 : 0;
@@ -64,12 +64,12 @@ export function glide(from: number, to: number, round?: { at: number; long: numb
     return on((whole * (lo + (want - spent[lo]) / (spent[hi] - spent[lo]))) / STEPS);
   };
   const over = (part: number) => part >= 1 || !seconds;
-  return { seconds, at: (part) => (over(part) ? to : where(part).place), lap: (part) => (over(part) ? 0 : where(part).lap) };
+  return { seconds, at: (part) => (over(part) ? to : where(part).place), more: (part) => { const { place, more } = where(Math.min(part, 1)); return round && Math.floor(place) === Math.floor(round.at) ? more : 0; } };
 }
 
 /** One drive and then another. */
 export function chain(a: Trip, b: Trip): Trip {
   const seconds = a.seconds + b.seconds, in2 = (part: number) => (part * seconds - a.seconds) / b.seconds;
   const pick = (part: number): [Trip, number] => (part * seconds < a.seconds ? [a, (part * seconds) / a.seconds] : [b, in2(part)]);
-  return { seconds, at: (part) => { const [t, p] = pick(part); return t.at(p); }, lap: (part) => { const [t, p] = pick(part); return t.lap(p); } };
+  return { seconds, at: (part) => { const [t, p] = pick(part); return t.at(p); }, more: (part) => { const [t, p] = pick(part); return t.more(p); } };
 }

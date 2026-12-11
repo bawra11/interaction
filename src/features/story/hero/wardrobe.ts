@@ -1,6 +1,6 @@
 import type { Hero } from "@/features/remix";
 
-export type Hairdo = Hero["hair"] | "baby" | "shaved" | "afro" | "straight" | "fountain" | "pigtails" | "plaits" | "ponytail" | "bob" | "buns" | "bowl" | "swept";
+export type Hairdo = "curly" | "long" | "bun" | "boycut" | "baby" | "shaved" | "afro" | "straight" | "fountain" | "pigtails" | "plaits" | "ponytail" | "bob" | "buns" | "bowl" | "swept";
 export type Look = {
   /** From 0, a toddler, to 1, now. */
   age: number;
@@ -53,10 +53,10 @@ const LOOKS: Record<Hero["gender"], Look[]> = {
     { ...HIS, wears: "holiday" },
   ]),
   she: grow({ hair: "long", face: "none", stubble: 0 }, [
-    { hair: "fountain", scalp: 0.5, wears: "frock" },
+    { hair: "fountain", wears: "frock" },
     { hair: "pigtails", wears: "vest" },
     { hair: "plaits" },
-    { hair: "shaved", scalp: 0.22, eyes: "winged", ears: "jhumka", nosePin: true },
+    { hair: "boycut", eyes: "winged", ears: "jhumka", nosePin: true },
     { hair: "afro", ears: "hoops", lips: "#b3123c" },
     { hair: "afro", ears: "hoops", lips: "#b3123c" },
     { hair: "plaits", tired: true },
@@ -80,12 +80,5 @@ const LOOKS: Record<Hero["gender"], Look[]> = {
   ]),
 };
 
-/** What the hero looks like at a stop, counted from 1. Whatever the visitor has changed, from where their pick began, wins. */
-export function dress(stop: number, hero: Pick<Hero, "gender" | "hair" | "beard">, preset: Partial<Hero>): Look {
-  const look = LOOKS[hero.gender][stop - 1], his = LOOKS.he[stop - 1];
-  return {
-    ...look,
-    ...(hero.hair !== preset.hair && { hair: hero.hair, scalp: 0 }),
-    ...(hero.beard !== preset.beard && (hero.beard ? { face: his.face, stubble: his.stubble } : { face: "none" as const, stubble: 0 })),
-  };
-}
+/** What the hero looks like at a stop, counted from 1. */
+export const dress = (stop: number, gender: Hero["gender"]): Look => LOOKS[gender][stop - 1];

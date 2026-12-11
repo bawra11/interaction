@@ -8,6 +8,8 @@ import { live, onAct } from "./live";
 
 const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
 const during = (local: number) => clamp01((local - 0.16) / 0.06) * (1 - clamp01((local - 0.84) / 0.05));
+/** Nothing left to look at on the extra road. */
+const here = () => 1 - clamp01((live.stretch - 0.12) / 0.1);
 
 /** Looking through the camera at stop 4: the numbers are worked out, the box follows the face. */
 function Viewfinder() {
@@ -20,7 +22,7 @@ function Viewfinder() {
     let frame = 0;
     const loop = () => {
       frame = requestAnimationFrame(loop);
-      const { stop, local } = live.pose, on = stop === 3 ? during(local) : 0, f = find.current, root = box.current!;
+      const { stop, local } = live.pose, on = stop === 3 ? during(local) * here() : 0, f = find.current, root = box.current!;
       root.style.opacity = String(on);
       root.style.visibility = on ? "visible" : "hidden";
       if (!on) return;

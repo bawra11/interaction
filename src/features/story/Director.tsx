@@ -7,17 +7,17 @@ import { remix } from "@/features/remix";
 import { live, rewindIfNeeded } from "./live";
 import { LOOKS, NUMBER_KEYS } from "./looks";
 import { CRASH_STOP, RUN_UP } from "./crash";
-import { lapped } from "./lap";
-import { aimAt, poseAt, STOP_COUNT, type Pose } from "./route";
+import { aimAt, legAt, poseAt, STOP_COUNT, type Pose } from "./route";
 import { FROM, held, holdAt } from "./smash";
+import { leadAt, STRETCH } from "./stretch";
 
 const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
 const smooth = (t: number) => t * t * (3 - 2 * t);
 const spot = new THREE.Vector3();
 /** Lean a little to one side of each stop, then to the other side of the next. */
 const lean = (at: number) => Math.PI / 4 + Math.sin(at * Math.PI) * 0.3;
-/** How far on each stop's loop goes before it turns off, so that it goes round what stands there and stays in the picture. */
-const ON = [4, 4, 5, 2.5, 3.2, 3, 4, 1.5, 4, 3];
+/** Scrolling back, in parts of the whole story: more than a dot or two. */
+const BACK = 3e-4;
 
 /** Straight at the loading page, once the button has been pressed and there is room for a run at it. Round it otherwise. */
 function aimAtPage({ stop, local }: Pose, dt: number) {
@@ -32,7 +32,7 @@ const paperA = new THREE.Color(), inkA = new THREE.Color();
 export function Director() {
   const { camera, scene, size, viewport, setDpr } = useThree();
   const aim = useRef(new THREE.Vector3());
-  const pace = useRef({ frames: 0, seconds: 0 });
+  const pace = useRef({ frames: 0, seconds: 0 }), back = useRef(false);
 
   useFrame((_, dt) => {
     const cam = camera as THREE.PerspectiveCamera;
@@ -46,13 +46,14 @@ export function Director() {
     }
     if (live.driven !== null) live.progress = Math.min(1, live.driven);
     else live.progress += (live.target - live.progress) * (1 - Math.exp(-Math.min(dt, 0.1) * 9));
-    // A loop that was cut short finishes by itself, the shorter way.
-    if (live.driven === null && live.lap) {
-      live.lap += Math.sign(live.lap - 0.35) * dt * 0.9;
-      if (live.lap <= 0 || live.lap >= 1) live.lap = 0;
-    }
+    // Extra road that was cut short is ridden to its end, or back to its beginning.
+    const way = live.target - live.progress;
+    if (live.driven !== null || Math.abs(way) > BACK) back.current = live.driven === null && way < 0;
+    if (live.driven === null && live.stretch) live.stretch = clamp01(live.stretch + dt * (back.current ? -0.9 : 0.3));
     const at = live.progress * STOP_COUNT, pose = poseAt(held(at) / STOP_COUNT, live.ram);
-    live.pose = live.lap ? lapped(pose, live.lap, ON[pose.stop]) : pose;
+    if (live.driven === null && pose.stop !== live.pose.stop) live.stretch = 0;
+    live.gone = live.stretch * STRETCH;
+    live.pose = pose;
     aimAtPage(pose, dt);
     rewindIfNeeded();
     const { stop, local } = pose;
@@ -71,8 +72,9 @@ export function Director() {
     aim.current.set(look.x, look.y, look.z);
     let azimuth = lean(at);
     const distance = live.look.dist * (portrait ? 1.7 : 1);
-    // A phone is too narrow for the whole loop, so there the camera looks after the ride.
-    if (portrait) { aim.current.x += (live.pose.x - pose.x) * 0.5; aim.current.z += (live.pose.z - pose.z) * 0.5; }
+    // On the extra road the ride gets ahead, and the camera comes after it.
+    const lead = leadAt(live.stretch, portrait ? 2 : 8), { heading } = legAt(stop);
+    aim.current.x -= Math.cos(heading) * lead; aim.current.z += Math.sin(heading) * lead;
     // While the ride is smashed, the camera goes wherever the ride goes: same distance, same side.
     const hold = holdAt(at);
     if (hold) {
@@ -91,7 +93,7 @@ export function Director() {
     // Make room for the words: on the left of a laptop, at the top of a phone.
     const w = size.width, h = size.height;
     if (portrait) cam.setViewOffset(w, h, 0, -h * 0.15, w, h);
-    else cam.setViewOffset(w, h, -w * 0.17, 0, w, h);
+    else cam.setViewOffset(w, h, -w * (0.07 - 0.05 * clamp01((w - 1440) / 480) + 0.08 * (1 - smooth(clamp01(at / 0.35)))), 0, w, h); // words only get so big, apart from the first ones
   });
 
   return null;

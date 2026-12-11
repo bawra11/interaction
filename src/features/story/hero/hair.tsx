@@ -115,6 +115,12 @@ const fringe = () => Array.from({ length: 15 }, (_, i) => {
   return lump(new THREE.Vector3(x, 0.55 - x * x * 0.1, 0.78 - x * x * 0.72), new THREE.Vector3(x * 0.15, -1, 0.1), 0.23, 0.085, 0.7);
 });
 
+/** A short fringe, brushed over to one side by hand. */
+const wisps = () => Array.from({ length: 12 }, (_, i) => {
+  const x = -0.5 + i * 0.09;
+  return lump(new THREE.Vector3(x, 0.62 - Math.max(0, x) * 0.16, 0.76 - x * x * 0.72), new THREE.Vector3(0.75, -0.8 + (i % 3) * 0.2, 0.15), 0.19, 0.085, 0.75);
+});
+
 /** The edge of a pudding basin, all the way round. */
 const basin = () => Array.from({ length: 44 }, (_, i) => {
   const a = (i / 44) * Math.PI * 2, x = Math.sin(a), z = Math.cos(a), low = 0.44 - Math.max(0, -z) * 0.3 - Math.abs(x) * 0.1;
@@ -122,7 +128,7 @@ const basin = () => Array.from({ length: 44 }, (_, i) => {
 });
 
 const bake = (list: THREE.Matrix4[], fine: boolean) => mergeGeometries(list.map((m) => new THREE.SphereGeometry(1, fine ? 12 : 9, fine ? 9 : 7).applyMatrix4(m)))!;
-const COMBS = { curly, underHat, baby, afro, straight, swept, plait, fringe, basin };
+const COMBS = { wisps, curly, underHat, baby, afro, straight, swept, plait, fringe, basin };
 const combed: Partial<Record<keyof typeof COMBS, THREE.BufferGeometry>> = {};
 const comb = (name: keyof typeof COMBS) => (combed[name] ??= bake(COMBS[name](), name !== "afro"));
 
@@ -165,7 +171,7 @@ const Plaits = ({ material }: { material: THREE.Material }) => SIDES.map((s) => 
 function Style({ style, material: m }: { style: Hairdo; material: THREE.Material }) {
   if (style === "fountain") return (
     <>
-      <mesh geometry={comb("baby")} material={m} />
+      <Shell kind="flat" material={m} /><mesh geometry={comb("baby")} material={m} />
       <Band at={[0, 1.1, 0.02]} r={0.1} />
       {[0, 1, 2, 3, 4, 5, 6].map((i) => { const a = i * 0.9, out = i ? 0.2 : 0; return <Lump key={i} material={m} at={[Math.cos(a) * out, i ? 1.28 : 1.34, Math.sin(a) * out]} size={[0.075, 0.2, 0.075]} lean={-Math.cos(a) * out * 3.4} />; })}
     </>
@@ -206,7 +212,7 @@ function Style({ style, material: m }: { style: Hairdo; material: THREE.Material
 }
 
 export function Hair({ style, material, hat }: { style: Hairdo; material: THREE.Material; hat?: boolean }) {
-  if (style === "none" || style === "shaved") return null;
+  if (style === "shaved") return null;
   if (hat) return <><mesh geometry={comb("underHat")} material={material} castShadow />{style === "plaits" && <Plaits material={material} />}{style === "bun" && <Lump material={material} at={[0.5, -0.5, -0.7]} size={[0.34, 0.34, 0.34]} />}</>;
   if (style === "baby") return <mesh geometry={comb("baby")} material={material} />;
   if (style === "afro") return (
@@ -216,9 +222,10 @@ export function Hair({ style, material, hat }: { style: Hairdo; material: THREE.
       <mesh geometry={comb("afro")} material={material} castShadow />
     </>
   );
+  if (style === "boycut") return <><Cap material={material} big={1.14} /><mesh geometry={comb("straight")} material={material} castShadow /><mesh geometry={comb("wisps")} material={material} castShadow /></>;
   if (style === "curly") return <><Cap material={material} big={1.15} /><mesh geometry={comb("curly")} material={material} castShadow /><Sideburns material={material} /></>;
   if (style === "straight") return <><Cap material={material} big={1.14} /><mesh geometry={comb("straight")} material={material} castShadow /><Sideburns material={material} /></>;
-  if (style !== "bun" && style !== "long" && style !== "short") return <Style style={style} material={material} />;
+  if (style !== "bun" && style !== "long") return <Style style={style} material={material} />;
   return (
     <>
       <Shell kind="flat" material={material} />

@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { along, chain, EXTRA, FADE, glide, pageAt } from "./glide.ts";
-import { LAP } from "./lap.ts";
-import { poseAt, STOP_COUNT } from "./route.ts";
+import { STRETCH } from "./stretch.ts";
+import { poseAt, STOP_COUNT, STREET } from "./route.ts";
 import { FROM, LASTS, TO } from "./smash.ts";
 
 const samples = (from: number, to: number) => {
@@ -44,25 +44,25 @@ test("a whole stop takes 3 to 5 seconds", () => {
 
 test("nowhere to go takes no time", () => { assert.ok(glide(2, 2).seconds < 0.01); assert.equal(glide(2, 2).at(1), 2); });
 
-const LOOP = LAP / 19;
+const LONGER = STRETCH / STREET;
 /** The trip a button starts, 60 times a second. */
 const pressed = (from: number, to: number, at = from) => {
-  const g = glide(from, to, { at, long: LOOP }), n = Math.round(g.seconds * 60);
-  return Array.from({ length: n + 1 }, (_, i) => ({ at: g.at(i / n), lap: g.lap(i / n) }));
+  const g = glide(from, to, { at, long: LONGER }), n = Math.round(g.seconds * 60);
+  return Array.from({ length: n + 1 }, (_, i) => ({ at: g.at(i / n), more: g.more(i / n) }));
 };
 /** How fast the ride really goes, in metres a second. */
-const speeds = (trip: { at: number; lap: number }[]) => trip.slice(1).map((b, i) => {
+const speeds = (trip: { at: number; more: number }[]) => trip.slice(1).map((b, i) => {
   const a = trip[i], p = poseAt(a.at / STOP_COUNT), q = poseAt(b.at / STOP_COUNT);
-  return (Math.hypot(q.x - p.x, q.z - p.z) + ((b.lap || (a.lap > 0.5 ? 1 : 0)) - a.lap) * LAP) * 60;
+  return (Math.hypot(q.x - p.x, q.z - p.z) + Math.max(0, b.more - a.more) * STRETCH) * 60;
 });
 
-test("a button takes the long way round: one whole loop, and time to read on the way", () => {
+test("a button makes the street longer: all of the extra road, and time to read on the way", () => {
   for (const [a, b] of [[1.39, 2.5], [3.68, 4.55], [6.55, 7.5], [9.5, 10.75]]) {
     const trip = pressed(a, b), stop = Math.floor(a);
-    assert.ok(Math.max(...trip.map((t) => t.lap)) > 0.97);
-    assert.equal(trip.at(-1)!.at, b); assert.equal(trip.at(-1)!.lap, 0);
+    assert.ok(Math.max(...trip.map((t) => t.more)) === 1);
+    assert.equal(trip.at(-1)!.at, b); assert.equal(trip.at(-1)!.more, 0);
     const read = trip.filter((t) => t.at < stop + FADE).length / 60;
-    assert.ok(read > 4 && read < 7, `${read} seconds to read`);
+    assert.ok(read > 5 && read < 8, `${read} seconds to read`);
   }
 });
 
@@ -74,17 +74,26 @@ test("and never dawdles: from the first half second to the next stop it keeps up
   }
 });
 
-test("the first stop: the smash takes as long as it should, then the loop", () => {
+test("the first stop: the smash takes as long as it should, then the extra road", () => {
   const trip = pressed(0.45, 1.39, TO), inside = trip.filter((t) => t.at > FROM && t.at < TO).length / 60;
   assert.ok(Math.abs(inside - LASTS) < 0.5, `${inside} seconds`);
-  assert.ok(Math.max(...trip.map((t) => t.lap)) > 0.97);
+  assert.ok(Math.max(...trip.map((t) => t.more)) === 1);
+});
+
+test("the extra road stays behind the ride until the next stop, and isn't there twice", () => {
+  const trip = pressed(1.39, 2.5);
+  let was = 0;
+  for (const { at, more } of trip) { if (at < 2) { assert.ok(more >= was); was = more; } else assert.equal(more, 0); }
+  const again = glide(1.39, 2.5, { at: 1.39, long: LONGER, done: 1 });
+  assert.ok(again.seconds < 5);
+  assert.equal(again.more(0.1), 1);
 });
 
 test("one trip after another", () => {
-  const c = chain(glide(8.7, 8.2), glide(8.2, 9.5, { at: 8.6, long: LOOP }));
+  const c = chain(glide(8.7, 8.2), glide(8.2, 9.5, { at: 8.6, long: LONGER }));
   assert.ok(Math.abs(c.at(0) - 8.7) < 1e-6 && Math.abs(c.at(1) - 9.5) < 1e-6);
-  let low = 9, last = 8.7, lap = 0; for (let i = 0; i <= 600; i++) { const a = c.at(i / 600); assert.ok(Math.abs(a - last) < 0.05); last = a; low = Math.min(low, a); lap = Math.max(lap, c.lap(i / 600)); }
-  assert.ok(Math.abs(low - 8.2) < 0.01 && lap > 0.95);
+  let low = 9, last = 8.7, more = 0; for (let i = 0; i <= 600; i++) { const a = c.at(i / 600); assert.ok(Math.abs(a - last) < 0.05); last = a; low = Math.min(low, a); more = Math.max(more, c.more(i / 600)); }
+  assert.ok(Math.abs(low - 8.2) < 0.01 && more > 0.95);
 });
 
 test("the bus sets off with the first dot of scrolling, not a whole screen later", () => {

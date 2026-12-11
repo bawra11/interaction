@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { blend, CHANGE, HOLD, MOODS, moment, PERCHED, POSES, type PoseName } from "./poses.ts";
-import { POINTS, skin } from "./skin.ts";
+import { limbs, POINTS, skin } from "./skin.ts";
 
 const names = Object.keys(POSES) as PoseName[];
 
@@ -52,5 +52,31 @@ test("a cat holds a pose, then moves to a different one", () => {
       seen.add(held.from);
     }
     assert.deepEqual([...seen].sort(), [...order].sort());
+  }
+});
+
+const far = (a: readonly number[], b: readonly number[]) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+/** The length of every bone. */
+const bones = (p: (typeof POSES)[PoseName]) => [p.spine, [p.spine[0], ...p.tail], ...limbs(p)].flatMap((chain) => chain.slice(1).map((q, i) => far(q, chain[i])));
+
+test("a cat has bones: whatever it does, and on the way there, not one of them changes length", () => {
+  const right = bones(POSES.sit);
+  for (const a of names) for (const b of names) for (const t of [0, 0.2, 0.4, 0.5, 0.7, 0.9, 1]) {
+    bones(blend(POSES[a], POSES[b], t)).forEach((l, i) => assert.ok(Math.abs(l - right[i]) < 1e-4, `bone ${i} is ${l} and not ${right[i]}, ${t} of the way from ${a} to ${b}`));
+  }
+});
+
+test("its paws take turns, and two of them are always where they belong", () => {
+  const a = POSES.sit, b = POSES.stalk;
+  for (let t = 0; t <= 1.0001; t += 0.02) {
+    const { paws } = blend(a, b, t), still = paws.filter((p, i) => far(p, a.paws[i]) < 1e-6 || far(p, b.paws[i]) < 1e-6);
+    assert.ok(still.length >= 2, `${still.length} at ${t}`);
+  }
+});
+
+test("from any pose to any other, nothing goes through the floor", () => {
+  for (const a of names) for (const b of names) for (const t of [0.25, 0.5, 0.75]) {
+    const body = skin(blend(POSES[a], POSES[b], t));
+    for (let i = 1; i < body.length; i += 3) assert.ok(body[i] > -0.1, `${a} to ${b}: ${body[i]}`);
   }
 });

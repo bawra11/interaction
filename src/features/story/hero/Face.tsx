@@ -129,7 +129,7 @@ export function Face({ hero, look, r, mood, hat, skin, hair, laughing }: { hero:
           {look.ears && <Earring kind={look.ears} at={[s * (head.x + 0.02), -0.42, 0.04]} />}
           <mesh ref={(e) => { shut.current[i] = e; }} geometry={g.shut} scale-x={s} material={ink} />
           <mesh ref={(e) => { smiles.current[i] = e; }} geometry={g.smile} scale-x={s} material={ink} />
-          {hero.hair !== "none" && <group scale-x={s}><mesh ref={(e) => { brows.current[i] = e; }} position={[BROW.x, BROW.y, surface(BROW.x, BROW.y, head)]} geometry={g.brow} material={hair} /></group>}
+          <group scale-x={s}><mesh ref={(e) => { brows.current[i] = e; }} position={[BROW.x, BROW.y, surface(BROW.x, BROW.y, head)]} geometry={g.brow} material={hair} /></group>
           {moustache && <mesh geometry={moustache} scale-x={s} material={hair} castShadow />}
           <mesh material={skin} position={[s * 0.085, -0.3, 0.86]} scale={[0.07, 0.06, 0.07]}><sphereGeometry args={[1, 14, 10]} /></mesh>
           {hero.glasses && <mesh material={BLACK} position={[s * EYE.x, EYE.y, 0.9]}><torusGeometry args={[0.24, 0.035, 8, 30]} /></mesh>}

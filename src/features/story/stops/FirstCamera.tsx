@@ -7,9 +7,10 @@ import { Cat } from "../cat/Cat";
 import { Hero } from "../hero/Hero";
 import { blurAt, focusAt, zoomAt } from "../lens";
 import { live, onAct, say, useStage } from "../live";
-import { canvasTexture, paint } from "../materials";
+import { canvasTexture, displayFont, pageFont, paint } from "../materials";
 import { Superzoom } from "./Superzoom";
 
+type V = [number, number, number];
 const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
 const smooth = (t: number) => t * t * (3 - 2 * t);
 const spot = new THREE.Vector3();
@@ -62,7 +63,7 @@ export function FirstCamera() {
     live.fx.fov = 33 - 9 * zoomAt(local);
     // Hunt with everything soft, then pull focus on to the person and leave the street behind.
     live.fx.focus = 6 + (away - 7.6) * focusAt(local);
-    live.fx.blur = (13 - 6 * focusAt(local)) * blurAt(local) * (1 - smooth(clamp01((local - 0.78) / 0.1))) * live.dpr;
+    live.fx.blur = (13 - 6 * focusAt(local)) * blurAt(local) * (1 - smooth(clamp01((local - 0.78) / 0.1))) * (1 - smooth(clamp01(live.stretch / 0.12))) * live.dpr;
     live.fx.flash = fired;
   });
 
@@ -79,13 +80,55 @@ export function FirstCamera() {
       <Hero at={[6, 0, -3.4]} turn={-0.7} stop={4} pose="hips" scale={1.25} />
       <primitive object={face} position={[6, 3.4, -3.4]} />
 
-      {/* two rolls of film */}
-      {[0, 1].map((i) => (
-        <group key={i} position={[12.4, 0.95 + i * 1.9, -3.4 + i * 0.3]}>
-          <mesh material={paint(i ? "#e9e6dd" : "#d7263d")} castShadow><cylinderGeometry args={[1, 1, 1.4, 28]} /></mesh>
-          {[-0.82, 0.82].map((y) => <mesh key={y} material={body} position-y={y} castShadow><cylinderGeometry args={[1.08, 1.08, 0.24, 28]} /></mesh>)}
-        </group>
-      ))}
+      <Film at={[9.6, 0, 0.6]} turn={-0.5} /><Film at={[11.3, 0, -1]} turn={0.5} colour="#e9e6dd" /><Film at={[10.2, 0.42, 2.1]} turn={0.7} lying />
+      {[[8.3, 0.06, 2.3, 0.3], [8.8, 0.06, 3.3, -0.5], [8.7, 0.18, 2.55, 1]].map(([x, y, z, turn]) => <Card key={turn} at={[x, y, z]} turn={turn} />)}
+    </group>
+  );
+}
+
+/** A roll of film, with its tongue out: 36 chances, and no way to check. */
+function Film({ at, turn, colour = "#d7263d", lying }: { at: V; turn: number; colour?: string; lying?: boolean }) {
+  const label = useMemo(() => new THREE.MeshStandardMaterial({ roughness: 0.5, map: canvasTexture(512, 200, (c) => {
+    c.fillStyle = colour; c.fillRect(0, 0, 512, 200);
+    c.fillStyle = "#16161a"; c.fillRect(0, 130, 512, 70);
+    for (const x of [20, 276]) { c.fillStyle = colour === "#d7263d" ? "#ffffff" : "#d7263d"; c.font = `96px ${displayFont()}`; c.fillText("400", x, 110, 210); c.fillStyle = "#ffffff"; c.font = `700 34px ${pageFont()}`; c.fillText("36 EXP, 1 GOOD", x, 178, 220); }
+  }) }), [colour]);
+  const tongue = useMemo(() => {
+    const strip = canvasTexture(512, 160, (c) => { c.fillStyle = "#3a2a22"; c.fillRect(0, 0, 512, 160); c.clearRect(400, 0, 112, 80); for (let x = 12; x < 512; x += 32) { c.clearRect(x, 10, 16, 18); c.clearRect(x, 132, 16, 18); } });
+    const g = new THREE.PlaneGeometry(2.6, 1.1, 24, 1).translate(1.3, 0, 0), p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) { const x = p.getX(i); p.setZ(i, Math.sin(x * 1.5) * 0.22 * x); } // film never lies flat again
+    g.computeVertexNormals();
+    return { g, m: new THREE.MeshStandardMaterial({ map: strip, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.4 }) };
+  }, []);
+  const black = paint("#26262a", 0.45);
+  return (
+    <group position={at} rotation={[lying ? Math.PI / 2 : 0, turn, 0]} scale={0.75}>
+      <group position-y={lying ? 0 : 0.95}>
+        <mesh material={label} castShadow><cylinderGeometry args={[0.62, 0.62, 1.3, 28, 1, true]} /></mesh>
+        {[-0.7, 0.7].map((y) => <mesh key={y} material={black} position-y={y} castShadow><cylinderGeometry args={[0.66, 0.66, 0.12, 28]} /></mesh>)}
+        <mesh material={black} position-y={0.9} castShadow><cylinderGeometry args={[0.2, 0.2, 0.34, 12]} /></mesh>
+        <mesh material={label} position={[0.62, 0, 0.3]} castShadow><boxGeometry args={[0.5, 1.3, 0.2]} /></mesh>
+        <mesh geometry={tongue.g} material={tongue.m} position={[0.8, 0, 0.3]} castShadow />
+      </group>
+    </group>
+  );
+}
+
+/** What replaced it: a thousand chances, none of them looked at. */
+function Card({ at, turn }: { at: V; turn: number }) {
+  const { body, label, gold } = useMemo(() => {
+    const s = new THREE.Shape([[-0.5, -0.66], [0.5, -0.66], [0.5, 0.42], [0.26, 0.66], [-0.5, 0.66]].map(([x, y]) => new THREE.Vector2(x, y)));
+    return {
+      body: new THREE.ExtrudeGeometry(s, { depth: 0.1, bevelEnabled: false }).translate(0, 0, -0.05),
+      label: canvasTexture(256, 220, (c) => { c.fillStyle = "#d7263d"; c.fillRect(0, 0, 256, 64); c.fillStyle = "#f4f1e8"; c.fillRect(0, 64, 256, 156); c.fillStyle = "#16161a"; c.font = `84px ${displayFont()}`; c.fillText("64", 16, 150); c.font = `700 40px ${pageFont()}`; c.fillText("GB", 170, 148); c.font = `700 30px ${pageFont()}`; c.fillText("3 good photos", 16, 200, 230); c.fillStyle = "#ffffff"; c.fillText("SD", 16, 44); }),
+      gold: new THREE.MeshStandardMaterial({ color: "#d9b25a", roughness: 0.3, metalness: 0.4 }),
+    };
+  }, []);
+  return (
+    <group position={at} rotation={[-Math.PI / 2, 0, turn]}>
+      <mesh geometry={body} material={paint("#2b3a67", 0.5)} castShadow />
+      <mesh position={[0, -0.14, 0.056]}><planeGeometry args={[0.86, 0.74]} /><meshBasicMaterial map={label} /></mesh>
+      {[0, 1, 2, 3, 4].map((i) => <mesh key={i} material={gold} position={[-0.38 + i * 0.15, 0.48, 0.055]}><boxGeometry args={[0.09, 0.2, 0.02]} /></mesh>)}
     </group>
   );
 }

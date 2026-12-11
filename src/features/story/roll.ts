@@ -35,7 +35,7 @@ export function follow(road: HTMLElement, stops: number, trip: Trip) {
     start ??= now;
     const part = Math.min(1, (now - start) / (trip.seconds * 1000 || 1)), at = trip.at(part);
     live.driven = Math.max(0, at / stops);
-    live.lap = trip.lap(part);
+    live.stretch = trip.more(part);
     const { top, stop } = measure(road, stops);
     scrollTo({ top: top + pageAt(at, top / stop, FIRST_REST) * stop, behavior: "instant" });
     if (part < 1) requestAnimationFrame(step); else mine.abort();

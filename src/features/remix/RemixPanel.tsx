@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { HeroFace } from "./HeroFace";
 import { change, startOver, useRemix } from "./store";
-import { COLOURS, GENDERS, HAIRS, isChanged, PRESETS, SCENE_COLOURS, type ColourName, type Hero, type Remix } from "./tokens";
+import { COLOURS, GENDERS, isChanged, RIDE_NAMES, SCENE_COLOURS, type ColourName, type Hero, type Remix, type RideName } from "./tokens";
 import { originals } from "./Word";
 import css from "./RemixPanel.module.css";
 
@@ -90,11 +90,9 @@ export function RemixPanel() {
               <div className={css.hero}>
                 <div className={css.face}><HeroFace hero={r.hero} /></div>
                 <label className={css.text}>Name<input value={r.name} maxLength={24} onChange={(e) => set({ name: e.target.value || " " })} onFocus={(e) => e.target.select()} /></label>
-                <Choice label="The hero is a" options={GENDERS} value={r.hero.gender} onChange={(gender) => setHero({ gender, ...PRESETS[gender] })} />
-                <Choice label="Hair" options={HAIRS} value={r.hero.hair} onChange={(hair) => setHero({ hair })} />
+                <Choice label="The hero is a" options={GENDERS} value={r.hero.gender} onChange={(gender) => setHero({ gender })} />
                 <div className={css.ticks}>
                   <label><input type="checkbox" checked={r.hero.glasses} onChange={(e) => setHero({ glasses: e.target.checked })} /> Glasses</label>
-                  <label><input type="checkbox" checked={r.hero.beard} onChange={(e) => setHero({ beard: e.target.checked })} /> Beard</label>
                 </div>
                 <div className={css.swatches}>
                   <Swatch label="Skin" value={r.hero.skin} onChange={(skin) => setHero({ skin })} />
@@ -106,10 +104,11 @@ export function RemixPanel() {
 
             {tab === "Ride" && (
               <>
-                <label className={css.text}>Bus number<input value={r.bus.number} maxLength={4} onChange={(e) => set({ bus: { ...r.bus, number: e.target.value || " " } })} onFocus={(e) => e.target.select()} /></label>
+                <Choice label="Ride" options={Object.keys(RIDE_NAMES) as RideName[]} names={RIDE_NAMES} value={r.ride} onChange={(ride) => set({ ride })} />
+                {r.ride === "bus" && <label className={css.text}>Bus number<input value={r.bus.number} maxLength={4} onChange={(e) => set({ bus: { ...r.bus, number: e.target.value || " " } })} onFocus={(e) => e.target.select()} /></label>}
                 <div className={css.swatches}>
                   <Swatch label="Paint" value={r.bus.body} onChange={(body) => set({ bus: { ...r.bus, body } })} />
-                  <Swatch label="Bus stripe" value={r.bus.stripe} onChange={(stripe) => set({ bus: { ...r.bus, stripe } })} />
+                  {r.ride === "bus" && <Swatch label="Bus stripe" value={r.bus.stripe} onChange={(stripe) => set({ bus: { ...r.bus, stripe } })} />}
                 </div>
               </>
             )}
@@ -123,7 +122,7 @@ export function RemixPanel() {
       <div className={css.buttons}>
         {changed && !open && <button className={css.toggle} onClick={() => setOpen(true)}>Edit</button>}
         {changed
-          ? <button ref={toggle} className={css.toggle} data-restore onClick={() => { startOver(); setPicked(null); }}>Restore original</button>
+          ? <button ref={toggle} className={css.toggle} data-restore onClick={startOver}>Restore original</button>
           : <button ref={toggle} className={css.toggle} aria-expanded={open} onClick={() => (open ? close() : setOpen(true))}>Make it yours</button>}
       </div>
     </aside>
@@ -150,12 +149,12 @@ function Swatch({ label, value, onChange }: { label: string; value: string; onCh
   return <label className={css.swatch}><input type="color" value={value} onChange={(e) => onChange(e.target.value)} />{label}</label>;
 }
 
-function Choice<T extends string>({ label, options, value, onChange }: { label: string; options: readonly T[]; value: T; onChange: (v: T) => void }) {
+function Choice<T extends string>({ label, options, names, value, onChange }: { label: string; options: readonly T[]; names?: Record<T, string>; value: T; onChange: (v: T) => void }) {
   return (
     <fieldset className={css.choice}>
       <legend>{label}</legend>
       {options.map((o) => (
-        <label key={o}><input type="radio" name={label} checked={o === value} onChange={() => onChange(o)} /><span>{o}</span></label>
+        <label key={o}><input type="radio" name={label} checked={o === value} onChange={() => onChange(o)} /><span>{names?.[o] ?? o}</span></label>
       ))}
     </fieldset>
   );

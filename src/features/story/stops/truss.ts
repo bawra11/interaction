@@ -56,3 +56,9 @@ export function shareOut(places: number[], each: number) {
 export const worst = (loads: number[]) => Math.max(...truss(loads).members.map((m) => Math.abs(m.force)));
 /** The steel was chosen so that the fullest bridge is still eleven times stronger than it has to be. */
 export const safety = (loads: number[], fullest: number) => { const now = worst(loads); return now ? (11 * fullest) / now : Infinity; };
+
+/** How far a beam on two piers dips at x, under loads on the joints: the textbook curve, for a stiffness of 1. */
+export const droop = (loads: number[], x: number) => loads.reduce((sum, load, i) => {
+  const a = i * PANEL, [near, b] = x <= a ? [x, SPAN - a] : [SPAN - x, a];
+  return sum + (load * b * near * (SPAN * SPAN - b * b - near * near)) / (6 * SPAN);
+}, 0);

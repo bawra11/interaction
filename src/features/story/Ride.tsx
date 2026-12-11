@@ -5,6 +5,7 @@ import { useLayoutEffect, useRef } from "react";
 import * as THREE from "three";
 import { play } from "@/features/sound";
 import { emitAct, live } from "./live";
+import { Headlights } from "./rides/Headlights";
 import { RideBody } from "./rides/RideBody";
 import { useGarage } from "./rides/store";
 import { STOP_COUNT } from "./route";
@@ -48,7 +49,7 @@ export function Ride() {
   const body = useRef<THREE.Group>(null!);
   const parts = useRef<Part[]>([]);
   const smash = useRef(-9);
-  const rolled = useRef({ x: 0, z: 0, angle: 0 });
+  const rolled = useRef({ x: 0, z: 0, gone: 0, angle: 0 });
 
   // Every ride comes apart at the same joints: whatever it is made of, one piece each.
   useLayoutEffect(() => {
@@ -67,10 +68,11 @@ export function Ride() {
 
     const r = rolled.current;
     // Never more than half the gap between two spokes at once, or the wheels seem to flicker and turn backwards.
-    const rolledOn = ((root.current.position.x - r.x) * Math.cos(pose.heading) - (root.current.position.z - r.z) * Math.sin(pose.heading)) / 0.5;
+    const rolledOn = ((root.current.position.x - r.x) * Math.cos(pose.heading) - (root.current.position.z - r.z) * Math.sin(pose.heading) + live.gone - r.gone) / 0.5;
     r.angle += Math.max(-0.16, Math.min(0.16, rolledOn));
     r.x = root.current.position.x;
     r.z = root.current.position.z;
+    r.gone = live.gone;
 
     const t = smashAt(live.progress * STOP_COUNT), since = t === null ? -9 : t - HIT, apart = piecesAt(since), up = apart * (1 - apart);
     if (smash.current > -9 && smash.current < 0 && since >= 0) play("crash");
@@ -91,6 +93,7 @@ export function Ride() {
     <group ref={root} onClick={click}>
       {/* A bicycle is mostly gaps: this is what a finger can hit. */}
       <mesh visible={false} position-y={1.5}><boxGeometry args={[4, 3, 1.8]} /></mesh>
+      <Headlights />
       <group ref={body}><RideBody key={driving} name={driving} driver /></group>
     </group>
   );

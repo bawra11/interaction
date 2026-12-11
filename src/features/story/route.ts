@@ -13,6 +13,8 @@ export const STAGE = 10;
 /** How wide the corners are. A stop runs from half way round one corner to half way round the next. */
 const TURN = 3;
 const STRAIGHT = LEG - 2 * TURN, HALF = (TURN * Math.PI) / 4;
+/** How long the road through one stop really is. */
+export const STREET = STRAIGHT + 2 * HALF;
 /** How much slower the bus goes past a stop than between stops: 0 is steady, 1 stands still. */
 const BUS_EASE = 0.5;
 const VIEW_EASE = 0.3;
@@ -38,7 +40,7 @@ export function poseAt(progress: number, ram = 0): Pose {
   const local = clamp(along - stop);
 
   // How far up the street (u), how far to the left of it (v), and how far turned to the left.
-  const gone = (STRAIGHT + 2 * HALF) * dawdle(local, BUS_EASE) - HALF, left = stop % 2 ? 1 : -1;
+  const gone = STREET * dawdle(local, BUS_EASE) - HALF, left = stop % 2 ? 1 : -1;
   let u = TURN + gone, v = 0, turned = 0;
   if (gone < 0 && stop > 0) {
     const a = -gone / TURN;

@@ -2,22 +2,16 @@
 
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { Cat } from "../cat/Cat";
 import { Hero } from "../hero/Hero";
 import { onAct, onRewind, say, useStage } from "../live";
 import { canvasTexture, displayFont, paint, pageFont } from "../materials";
-import { HEIGHT, JOINTS, momentAt, PANELS, safety, sag, shareOut, SPAN, truss, worst } from "./truss";
+import { droop, HEIGHT, JOINTS, PANELS, safety, sag, shareOut, SPAN, truss, worst } from "./truss";
 
-const MAX = 24;
-const LINES: Record<number, string> = {
-  1: "One bus. The bridge hasn't been told.",
-  4: "Four buses. The bridge is checking its phone.",
-  8: "Eight. In software this would be a successful launch.",
-  12: "Twelve. This is contingency, when nobody cuts it from the quote.",
-  18: "Eighteen. At this point you're the one being tested.",
-  24: "You've run out of buses. The factor of safety sends its regards.",
-};
+/** What lands on a bridge, or on me: twelve tonnes each, shared by two trusses, and in the middle first. */
+const STRESS = ["DEADLINE", "REVISIONS", "BUDGET", "MONDAY", "ASAP", "YOU"];
+const EACH = 59, PLACES = [-0.95, 0.95, -2.85, 2.85, -4.75, 4.75];
+const LINES = ["Deadlines, revisions, Monday, you. It bent. It did not break. It did not write a post about it.", "Six kinds of stress. The bridge bends, comes back, and charges nothing. I only do two of those."];
 
 const note = (text: string, w = 900, h = 96) => canvasTexture(w, h, (c) => {
   c.fillStyle = "#ffffff";
@@ -25,14 +19,11 @@ const note = (text: string, w = 900, h = 96) => canvasTexture(w, h, (c) => {
   c.textBaseline = "middle";
   c.fillText(text, 8, h / 2);
 });
-/** Where bus number n comes to rest: rows of six along the deck, in layers. */
-const seat = (n: number) => ({ x: -4.6 + (n % 6) * 1.85 + (Math.floor(n / 6) % 2) * 0.35, y: 3.5 + Math.floor(n / 6) * 0.95, tilt: ((n * 37) % 11 - 5) * 0.015, yaw: ((n * 53) % 13 - 6) * 0.04 });
-
-/** One bus, twelve tonnes, shared by two trusses. */
-const BUS = 59;
-const loadOf = (count: number) => shareOut(Array.from({ length: count }, (_, n) => seat(n).x + SPAN / 2), BUS);
-const FULLEST = worst(loadOf(MAX));
-const LIFT = 3.2;
+const loadOf = (count: number) => shareOut(PLACES.slice(0, count).map((x) => x + SPAN / 2), EACH);
+const FULLEST = worst(loadOf(STRESS.length)), DEEPEST = droop(loadOf(STRESS.length), SPAN / 2);
+const LIFT = 3.2, TOP = LIFT + HEIGHT + 0.1;
+/** How far the steel is seen to dip in the middle, where in truth it is millimetres; the spring in it; and how finely it bends. */
+const DIP = 0.62, SPRING = 130, DAMP = 3.2, BITS = 28;
 
 /** A white pen on clear film. */
 function pen(c: CanvasRenderingContext2D) {
@@ -40,22 +31,7 @@ function pen(c: CanvasRenderingContext2D) {
   c.lineJoin = c.lineCap = "round";
   const line = (points: number[][], width = 3, dash: number[] = []) => { c.lineWidth = width; c.setLineDash(dash); c.beginPath(); points.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.stroke(); c.setLineDash([]); };
   const text = (words: string, x: number, y: number, size = 34, align: CanvasTextAlign = "left") => { c.font = `700 ${size}px ${pageFont()}`; c.textAlign = align; c.textBaseline = "middle"; c.fillText(words, x, y); };
-  const arrow = (x: number, y: number, length: number) => { line([[x, y - length], [x, y]], 4); line([[x - 10, y - 16], [x, y], [x + 10, y - 16]], 4); };
-  return { line, text, arrow };
-}
-
-/** What the buses are doing to the bridge: the push on every joint, and the bending between the piers. Drawn to the bridge's own scale. */
-function diagram(c: CanvasRenderingContext2D, count: number) {
-  const { line, text, arrow } = pen(c), W = 1460, loads = loadOf(count), px = (x: number) => 30 + x * 100;
-  c.clearRect(0, 0, W, 380);
-  const peak = momentAt(loadOf(MAX), SPAN / 2), y0 = 372;
-  if (!count) { text("LOAD: ONE SMALL CHANGE", W / 2, 320, 60, "center"); return; }
-  const curve = Array.from({ length: 57 }, (_, i) => [px((i * SPAN) / 56), y0 - (momentAt(loads, (i * SPAN) / 56) / peak) * 210]);
-  line([[px(0), y0], [px(SPAN), y0]], 4);
-  line(curve, 6);
-  curve.forEach(([x, y], i) => { if (i % 3 === 0) line([[x, y0], [x, y]], 2); });
-  loads.forEach((load, i) => { if (load > 1) arrow(px((i * SPAN) / PANELS), y0 - (momentAt(loads, (i * SPAN) / PANELS) / peak) * 210 - 12, 20 + (load / BUS) * 9); });
-  text(`BENDING ${Math.round(Math.max(...loads.map((_, i) => momentAt(loads, (i * SPAN) / PANELS))))} kNm`, W / 2, 60, 60, "center");
+  return { line, text };
 }
 
 /** The instrument panel under the deck. */
@@ -63,7 +39,7 @@ function readout(c: CanvasRenderingContext2D, count: number) {
   const { line, text } = pen(c), loads = loadOf(count), fos = safety(loads, FULLEST);
   c.clearRect(0, 0, 1200, 300);
   line([[6, 6], [1194, 6], [1194, 294], [6, 294], [6, 6]], 6); line([[560, 6], [560, 294]], 3); line([[6, 150], [560, 150]], 3);
-  text(`${count} ${count === 1 ? "BUS" : "BUSES"}, ${count * 12} t`, 40, 80, 64); text(`SAGS ${sag(loads).toFixed(1)} mm`, 40, 224, 64);
+  text(`STRESS ${count * 12} t`, 40, 80, 64); text(`SAGS ${sag(loads).toFixed(1)} mm`, 40, 224, 64);
   text("FACTOR OF SAFETY", 600, 66, 56);
   c.font = `132px ${displayFont()}`; c.textBaseline = "alphabetic"; c.fillText(Number.isFinite(fos) ? fos.toFixed(fos < 100 ? 1 : 0) : "INFINITE", 600, 244, 560);
 }
@@ -84,50 +60,63 @@ function sheet(c: CanvasRenderingContext2D) {
   text("REV: FINAL_FINAL_V2_REAL", 1080, 500, 62);
 }
 
-/** A bridge drawn to scale, and then some. Drop buses on it until you feel silly. */
+/** A bridge drawn to scale. Drop everything on it at once: it bends in the middle, like anything held up at both ends. */
 export function Blueprint() {
-  const buses = useRef<THREE.Group>(null!);
-  const bridge = useRef<THREE.Group>(null!);
-  const pile = useRef({ count: 0, falling: [] as { n: number; y: number; v: number }[], shake: 0 });
-  const busGeo = useMemo(() => [new RoundedBoxGeometry(1.6, 0.62, 0.8, 2, 0.1), new THREE.CylinderGeometry(0.17, 0.17, 0.9, 14).rotateX(Math.PI / 2)], []);
-  const sums = useMemo(() => ({ diagram: canvasTexture(1460, 380, (c) => diagram(c, 0)), readout: canvasTexture(1200, 300, (c) => readout(c, 0)), shown: 0 }), []);
-  const steel = useRef<THREE.Group>(null!);
+  const blocks = useRef<THREE.Group>(null!), bridge = useRef<THREE.Group>(null!), steel = useRef<THREE.Group>(null!), caption = useRef<THREE.Mesh>(null!);
+  const pile = useRef({ at: Infinity, now: 0, count: 0, landed: 0, down: STRESS.map(() => false) });
+  /** The curve of the bridge: how far down each bit of it is, how fast that changes, and where it wants to be. */
+  const curve = useRef({ y: new Float32Array(BITS + 1), v: new Float32Array(BITS + 1), to: new Float32Array(BITS + 1) });
+  /** Everything that bends, and where it is when it doesn't. */
+  const loose = useRef<{ m: THREE.Object3D; x: number; y: number }[]>([]);
+  const deck = useMemo(() => new THREE.BoxGeometry(14.6, 0.24, 2, BITS), []);
+  const flat = useMemo(() => Array.from({ length: deck.attributes.position.count }, (_, i) => deck.attributes.position.getY(i)), [deck]);
+  const sums = useMemo(() => ({ readout: canvasTexture(1200, 300, (c) => readout(c, 0)), shown: 0 }), []);
   const white = paint("#e9f0ff"), mid = paint("#9db8ee");
-  const notes = useMemo(() => ({ span: note("7 x 2.0 = 14.0 m", 700), height: note("2.4", 200), pin: note("PIN", 240), roller: note("ROLLER", 340), sheet: canvasTexture(2048, 600, sheet) }), []);
+  const notes = useMemo(() => ({ load: note("LOAD: ONE SMALL CHANGE", 1200), span: note("7 x 2.0 = 14.0 m", 700), height: note("2.4", 200), pin: note("PIN", 240), roller: note("ROLLER", 340), sheet: canvasTexture(2048, 600, sheet), words: STRESS.map((w) => canvasTexture(400, 200, (c) => { c.fillStyle = "#ffffff"; c.font = `104px ${displayFont()}`; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(w, 200, 104, 350); })) }), []);
 
-  useEffect(() => onAct(5, () => {
-    const p = pile.current;
-    if (p.count >= MAX) { say(5, LINES[MAX]); return; }
-    p.falling.push({ n: p.count, y: 12, v: 0 });
-    p.count += 1;
-    if (LINES[p.count]) say(5, LINES[p.count]);
+  useEffect(() => { loose.current = bridge.current.children.filter((m) => m.name === "loose").flatMap((g) => g.children).map((m) => ({ m, x: m.position.x, y: m.position.y })); }, []);
+  useEffect(() => onAct(5, () => { const p = pile.current; p.at = p.now; say(5, LINES[p.count++ % LINES.length]); }), []);
+  useEffect(() => onRewind(5, () => {
+    const p = pile.current, { y, v, to } = curve.current;
+    p.at = Infinity; p.landed = 0; p.down.fill(false);
+    for (const a of [y, v, to]) a.fill(0);
   }), []);
 
-  useEffect(() => onRewind(5, () => { pile.current = { count: 0, falling: [], shake: 0 }; }), []);
+  useStage(5, (_, dt, t) => {
+    const p = pile.current, { y, v, to } = curve.current;
+    p.now = t;
+    caption.current.visible = p.at === Infinity;
+    for (let i = 0; i <= BITS; i++) { v[i] += ((to[i] - y[i]) * SPRING - v[i] * DAMP) * dt; y[i] += v[i] * dt; }
+    /** How far down the bridge is at x, counted from its middle. */
+    const dip = (x: number) => { const u = Math.min(BITS - 1e-3, Math.max(0, ((x + SPAN / 2) / SPAN) * BITS)), i = Math.floor(u); return y[i] + (y[i + 1] - y[i]) * (u - i); };
 
-  useStage(5, (_, dt) => {
-    const p = pile.current;
-    for (let i = 0; i < MAX; i++) buses.current.children[i].visible = i < p.count;
-    p.falling = p.falling.filter((f) => {
-      const s = seat(f.n), m = buses.current.children[f.n];
-      f.v -= 30 * dt;
-      f.y += f.v * dt;
-      let landed = false;
-      if (f.y <= s.y) { f.y = s.y; p.shake = Math.max(p.shake, Math.min(0.25, Math.abs(f.v) * 0.015)); f.v = Math.abs(f.v) > 3 ? -f.v * 0.28 : 0; landed = f.v === 0; }
-      m.position.set(s.x, f.y, 0);
-      m.rotation.set(0, s.yaw, landed ? s.tilt : s.tilt + f.v * 0.01);
-      return !landed;
+    p.down.forEach((down, i) => {
+      const b = blocks.current.children[i], x = PLACES[i], since = t - p.at - i * 0.16, high = down ? 0 : Math.max(0, 9 - 14 * since * since);
+      b.visible = since > 0;
+      if (!b.visible) return;
+      if (!down && high === 0) {
+        p.down[i] = true;
+        const loads = loadOf(++p.landed);
+        for (let k = 0; k <= BITS; k++) to[k] = (droop(loads, (k * SPAN) / BITS) / DEEPEST) * DIP;
+      }
+      b.position.set(x, TOP + 0.5 + high - dip(x), 0);
+      b.rotation.z = high ? Math.sin(i * 9 + since * 5) * 0.12 : dip(x - 0.5) - dip(x + 0.5);
     });
-    p.shake *= Math.exp(-dt * 5);
-    // Every bus that has landed changes the sums: members thicken with the force in them.
-    const landed = p.count - p.falling.length;
-    if (landed !== sums.shown) {
-      sums.shown = landed;
-      for (const [texture, draw] of [[sums.diagram, diagram], [sums.readout, readout]] as const) { draw((texture.image as HTMLCanvasElement).getContext("2d")!, landed); texture.needsUpdate = true; }
-      const { members } = truss(loadOf(landed));
+    // Every load that has landed changes the sums: members thicken with the force in them.
+    if (p.landed !== sums.shown) {
+      sums.shown = p.landed;
+      readout((sums.readout.image as HTMLCanvasElement).getContext("2d")!, p.landed); sums.readout.needsUpdate = true;
+      const { members } = truss(loadOf(p.landed));
       steel.current.children.forEach((m, i) => { const thick = 1 + Math.abs(members[i % members.length].force) / FULLEST; m.scale.set(1, thick, thick); });
     }
-    bridge.current.position.y = -Math.abs(Math.sin(performance.now() * 0.03)) * p.shake;
+    steel.current.children.forEach((m, i) => {
+      const { a, b } = bones[i % bones.length], ya = a.y - dip(a.x - SPAN / 2), yb = b.y - dip(b.x - SPAN / 2);
+      m.position.y = (ya + yb) / 2 + LIFT; m.rotation.z = Math.atan2(yb - ya, b.x - a.x);
+    });
+    for (const { m, x, y: rest } of loose.current) m.position.y = rest - dip(x);
+    const at = deck.attributes.position;
+    for (let i = 0; i < at.count; i++) at.setY(i, flat[i] - dip(at.getX(i)));
+    at.needsUpdate = true;
   });
 
   const beam = (key: string, a: [number, number], b: [number, number], z: number, w = 0.17) => {
@@ -141,18 +130,19 @@ export function Blueprint() {
       <Cat stop={5} at={[-5.2, 2.8, -4.3]} turn={-0.3} posto={[-3.6, 0, -1.6]} />
       <group position={[2.2, 0, -5.2]}>
         <group ref={bridge}>
-          <mesh material={white} position-y={2.98}><boxGeometry args={[14.6, 0.24, 2]} /></mesh>
+          <mesh geometry={deck} material={white} position-y={2.98} />
           <group ref={steel}>{[1.1, -1.1].flatMap((z) => bones.map((m, i) => beam(`${z}${i}`, [m.a.x - SPAN / 2, m.a.y + LIFT], [m.b.x - SPAN / 2, m.b.y + LIFT], z)))}</group>
           {/* the plates that hold each joint, the beams across the deck, the crosses overhead */}
+          <group name="loose">
           {JOINTS.flatMap((j) => [1.2, -1.2].map((z) => <mesh key={`${j.x}${j.y}${z}`} material={mid} position={[j.x - SPAN / 2, j.y + LIFT, z]} rotation={[Math.PI / 2, Math.PI / 8, 0]}><cylinderGeometry args={[0.3, 0.3, 0.06, 8]} /></mesh>))}
           {JOINTS.map((j) => <mesh key={`${j.x}`} material={mid} position={[j.x - SPAN / 2, j.y ? j.y + LIFT : 2.7, 0]}><boxGeometry args={[0.12, j.y ? 0.12 : 0.3, 2.4]} /></mesh>)}
           {Array.from({ length: PANELS - 1 }, (_, k) => [1, -1].map((s) => <mesh key={`${k}${s}`} material={mid} position={[-5 + k * 2, HEIGHT + LIFT, 0]} rotation-y={s * Math.atan2(2.2, 2)}><boxGeometry args={[Math.hypot(2.2, 2), 0.06, 0.06]} /></mesh>))}
-          <group ref={buses}>
-            {Array.from({ length: MAX }, (_, i) => (
-              <group key={i} visible={false}>
-                <mesh geometry={busGeo[0]} material={white} position-y={0.18} />
-                {[-0.45, 0.45].map((x) => <mesh key={x} geometry={busGeo[1]} material={mid} position={[x, -0.15, 0]} />)}
-                <mesh material={mid} position={[0, 0.28, 0]}><boxGeometry args={[1.3, 0.22, 0.84]} /></mesh>
+          </group>
+          <group ref={blocks}>
+            {STRESS.map((word, i) => (
+              <group key={word} visible={false}>
+                <mesh material={white}><boxGeometry args={[1.7, 1, 1.7]} /></mesh>
+                <mesh position={[0, 0, 0.87]}><planeGeometry args={[1.6, 0.8]} /><meshBasicMaterial map={notes.words[i]} transparent depthWrite={false} /></mesh>
               </group>
             ))}
           </group>
@@ -168,7 +158,7 @@ export function Blueprint() {
               : [-0.22, 0.22].map((dx) => <mesh key={`${z}${dx}`} material={white} position={[dx, 2.5, z]} rotation-x={Math.PI / 2}><cylinderGeometry args={[0.18, 0.18, 0.4, 14]} /></mesh>)))}
           </group>
         ))}
-        <mesh position={[0, 7.75, 0]}><planeGeometry args={[14.6, 3.8]} /><meshBasicMaterial map={sums.diagram} transparent depthWrite={false} /></mesh>
+        <mesh ref={caption} position={[0, 6.4, 0]}><planeGeometry args={[9, 0.72]} /><meshBasicMaterial map={notes.load} transparent depthWrite={false} /></mesh>
         <mesh position={[1.4, 1.75, 0.6]}><planeGeometry args={[7.2, 1.8]} /><meshBasicMaterial map={sums.readout} transparent depthWrite={false} /></mesh>
         <Flat map={notes.pin} at={[-7, 1.25, 1.45]} w={1.9} of={240} /><Flat map={notes.roller} at={[7.2, 1.25, 1.45]} w={2.5} of={340} />
         <mesh material={white} position={[8, 4.4, 1.2]}><boxGeometry args={[0.04, 2.4, 0.04]} /></mesh>

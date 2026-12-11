@@ -7,7 +7,7 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { Cat } from "../cat/Cat";
 import { Hero } from "../hero/Hero";
 import { Lamp } from "../Lamps";
-import { onAct, onRewind, say, useStage } from "../live";
+import { live, onAct, onRewind, say, useStage } from "../live";
 import { canvasTexture, pageFont, paint } from "../materials";
 
 const COUNT = 200;
@@ -70,7 +70,9 @@ export function Windmills() {
     else say(7, WRONG[g.wrong++ % WRONG.length]);
   };
 
-  useStage(7, (_, dt, t) => {
+  useStage(7, (local, dt, t) => {
+    // Past the farm, what light there was is gone: some more, to ride by.
+    if (live.stretch && local < 0.9) { const by = Math.min(1, live.stretch * 3); live.fx.sun = 0.7 + 1.1 * by; live.fx.sky = 0.5 + 0.5 * by; }
     const bad = sick(), { shown } = game.current;
     for (let i = 0; i < COUNT; i++) {
       const [x, y, z] = spot(i), ill = i === bad;
