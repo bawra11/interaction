@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { Word } from "@/features/remix";
 import { resetStory } from "./live";
 import { setGarage } from "./rides/store";
@@ -27,6 +28,6 @@ export function StoryLink() {
   };
 
   return past
-    ? <a href="#story" onClick={rewatch}><Word k="top.again">Rewatch my life story</Word></a>
-    : <a href="#toys"><Word k="top.skip">Skip my life story (rude)</Word></a>;
+    ? <Link href="#story" onClick={rewatch}><Word k="top.again">Rewatch my life story</Word></Link>
+    : <Link href="#toys"><Word k="top.skip">Skip my life story (rude)</Word></Link>;
 }

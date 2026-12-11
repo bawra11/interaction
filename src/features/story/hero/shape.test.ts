@@ -11,6 +11,12 @@ test("the face is where the head is", () => {
   assert.equal(surface(HEAD.x * 2, 0), 0);
 });
 
+test("the jaw is sharp: the face narrows to the chin, and not above the cheekbones", () => {
+  const p = skull(false).attributes.position, widest = (from: number, to: number) => { let w = 0; for (let i = 0; i < p.count; i++) if (p.getY(i) > from && p.getY(i) < to) w = Math.max(w, Math.abs(p.getX(i))); return w; };
+  assert.ok(widest(0, 0.2) > 0.78);
+  assert.ok(widest(-0.85, -0.75) < widest(0.75, 0.85) * 0.75, "as wide at the chin as on top of the head");
+});
+
 test("what is drawn on the face lies on it and looks outwards", () => {
   const g = ribbon([[0.2, 0.2], [0.35, 0.28], [0.5, 0.2]], () => 0.04, 0.01), p = g.attributes.position, n = g.attributes.normal;
   for (let i = 0; i < p.count; i++) { assert.ok(Math.abs(p.getZ(i) - surface(p.getX(i), p.getY(i)) - 0.01) < 1e-4); assert.ok(n.getZ(i) > 0); }

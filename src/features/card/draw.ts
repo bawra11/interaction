@@ -23,12 +23,12 @@ export async function drawCard(me: Me, light?: CanvasImageSource | null): Promis
   if (light) { c.save(); c.globalAlpha = 0.4; c.globalCompositeOperation = "lighter"; c.drawImage(light, 0, 0, left, H); c.restore(); }
 
   const room = left - EDGE * 2;
-  // The name as it is on the site: the b, the W and the r in white, the number on a red plate.
-  const [word, number] = nameParts(me.name);
+  // The name as it is on the site: the b, the W and the r in yellow, the number on a red plate.
+  const [word, number] = nameParts(me.nickname);
   c.font = `250px ${display}`;
   const plate = number ? 108 : 0, big = `${250 * Math.min(1, room / (c.measureText(word).width + plate + c.measureText(number).width + 36))}px ${display}`;
   let x = EDGE;
-  for (const p of pieces(word)) { write(p.text, x, 360, big, p.loud ? "#ffffff" : YELLOW, room); x += c.measureText(p.text).width; }
+  for (const p of pieces(word)) { write(p.text, x, 360, big, p.loud ? YELLOW : "#ffffffb8", room); x += c.measureText(p.text).width; }
   if (number) {
     c.fillStyle = "#f0384d"; c.beginPath(); c.roundRect(x + 36, 165, c.measureText(number).width + 72, 230, 22); c.fill();
     write(number, x + 72, 360, big, "#000000", room);

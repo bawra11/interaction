@@ -21,8 +21,8 @@ const make = () => ({
   lid: ribbon([[0.145, -0.1], [0.21, 0.04], [0.34, 0.095], [0.47, 0.04], [0.55, -0.075]], taper(0.024), 0.072),
   shut: ribbon([[0.17, -0.09], [0.26, -0.135], [0.36, -0.145], [0.46, -0.13], [0.54, -0.085]], taper(0.02), 0.016),
   smile: ribbon([[0.17, -0.13], [0.24, -0.06], [0.34, -0.03], [0.45, -0.06], [0.54, -0.12]], taper(0.022), 0.016),
-  tache: ribbon([[0.015, -0.43], [0.12, -0.42], [0.22, -0.45], [0.31, -0.515]], (t) => 0.021 * (1 - 0.6 * t), 0.02, 0.012),
-  tuft: ribbon([[0, -0.7], [0, -0.78], [0, -0.86], [0, -0.94], [0, -1]], (t) => 0.075 + 0.26 * t ** 1.8, 0.015, 0.03),
+  tache: ribbon([[0.015, -0.43], [0.12, -0.42], [0.22, -0.45], [0.31, -0.515]], (t) => 0.046 * (1 - 0.62 * t), 0.02, 0.03),
+  tuft: ribbon([[0, -0.7], [0, -0.78], [0, -0.86], [0, -0.94], [0, -1]], (t) => 0.075 + 0.17 * t ** 1.8, 0.015, 0.03),
   lipTop: ribbon([[-0.25, -0.56], [-0.11, -0.525], [0, -0.532], [0.11, -0.525], [0.25, -0.56]], taper(0.036), 0.014, 0.03),
   lipLow: ribbon([[-0.21, -0.58], [-0.1, -0.618], [0, -0.628], [0.1, -0.618], [0.21, -0.58]], taper(0.048), 0.012, 0.035),
   line: ribbon([[-0.24, -0.568], [0, -0.57], [0.24, -0.568]], taper(0.013), 0.048),
@@ -37,11 +37,11 @@ const CURLS = (() => {
   // Fat leaves of hair, swept across and forward, with two that always fall over the forehead.
   const out: THREE.Matrix4[] = [], up = new THREE.Vector3(0, 1, 0), flow = new THREE.Vector3(0.75, -0.35, 0.7);
   const add = (p: THREE.Vector3, along: THREE.Vector3, long: number, fat: number) => out.push(new THREE.Matrix4().compose(p, new THREE.Quaternion().setFromUnitVectors(up, along.clone().normalize()), new THREE.Vector3(fat, long, fat * 0.86)));
-  const N = 64;
+  const N = 78;
   for (let i = 0; i < N; i++) {
-    const y = 1 - (i / N) * 1.12, a = i * 2.39996, ring = Math.sqrt(Math.max(0, 1 - y * y)), n = new THREE.Vector3(Math.cos(a) * ring, y, Math.sin(a) * ring);
+    const y = 1 - (i / N) * 1.36, a = i * 2.39996, ring = Math.sqrt(Math.max(0, 1 - y * y)), n = new THREE.Vector3(Math.cos(a) * ring, y, Math.sin(a) * ring);
     if (n.z > 0.05 && n.y < 0.7) continue; // the face
-    if (Math.abs(n.x) > 0.5 && n.z > -0.2 && n.y < 0.2) continue; // the ears
+    if (Math.abs(n.x) > 0.5 && n.z > -0.22 && n.y < (n.z > 0 ? 0.2 : 0.04)) continue; // the ears
     const top = Math.max(0, n.y), p = new THREE.Vector3(n.x * HEAD.x, n.y * HEAD.y, n.z * HEAD.z).addScaledVector(n, 0.05 + top * 0.08);
     const along = flow.clone().addScaledVector(n, -flow.dot(n)).normalize().addScaledVector(n, 0.35 + top * 0.3);
     add(p, along, 0.2 + top * 0.09 + ((i * 7) % 5) * 0.012, 0.145 + top * 0.04);
@@ -51,6 +51,9 @@ const CURLS = (() => {
     [-0.66, 0.4, 0.3, -0.5, -1, 0.17, 0.12], [-0.55, 0.62, 0.4, -0.8, -0.6, 0.18, 0.13], [-0.36, 0.76, 0.52, -1, -0.4, 0.21, 0.14], [-0.1, 0.8, 0.6, -0.8, -0.5, 0.2, 0.14],
     [-0.5, 0.78, 0.36, -1, -0.1, 0.22, 0.16], [-0.2, 0.92, 0.46, -0.9, -0.2, 0.24, 0.17], [0.16, 0.92, 0.5, 0.6, -0.5, 0.25, 0.17], [0.46, 0.8, 0.38, 0.8, -0.4, 0.23, 0.16],
     [0.12, 0.72, 0.7, 0.1, -1, 0.2, 0.145], [0.38, 0.68, 0.6, 0.25, -1, 0.25, 0.155], [0.58, 0.62, 0.42, 0.5, -1, 0.21, 0.14], [0.69, 0.4, 0.3, 0.3, -1, 0.18, 0.12],
+    [0.71, 0.6, 0.24, 0.4, -1, 0.2, 0.15], [-0.71, 0.6, 0.22, -0.4, -1, 0.2, 0.15], [0.7, 0.72, 0.1, 0.6, -0.6, 0.2, 0.16], [-0.7, 0.72, 0.08, -0.6, -0.6, 0.2, 0.16],
+    // and the fringe, hanging over the forehead
+    [-0.54, 0.54, 0.56, -0.5, -1, 0.19, 0.14], [-0.36, 0.62, 0.66, -0.45, -1, 0.21, 0.155], [-0.13, 0.64, 0.74, -0.2, -1, 0.22, 0.155], [0.12, 0.61, 0.76, 0.15, -1, 0.25, 0.16], [0.37, 0.6, 0.68, 0.3, -1, 0.24, 0.155], [0.57, 0.52, 0.53, 0.35, -1, 0.2, 0.14],
   ]) add(new THREE.Vector3(x, y, z), new THREE.Vector3(dx, dy, 0.32), long, fat);
   return out;
 })();
@@ -132,7 +135,7 @@ export function Face({ hero, r, mood, grown, hat, skin, hair, laughing }: { hero
       {beard && (
         <>
           <mesh geometry={g.tuft} material={hair} />
-          <mesh material={hair} position={[0, -0.94, 0.36]} scale={[0.3, 0.14, 0.3]} castShadow><sphereGeometry args={[1, 24, 16]} /></mesh>
+          <mesh material={hair} position={[0, -0.95, 0.38]} scale={[0.22, 0.14, 0.27]} castShadow><sphereGeometry args={[1, 24, 16]} /></mesh>
         </>
       )}
       {mood === "sleep" && [0, 1, 2].map((i) => <sprite key={i} ref={(e) => { zs.current[i] = e; }}><spriteMaterial map={zMap} transparent depthWrite={false} toneMapped={false} /></sprite>)}
@@ -153,12 +156,12 @@ const ink = new THREE.MeshStandardMaterial({ color: "#0b0b0d", roughness: 0.5 })
 
 function Hair({ style, material }: { style: Hero["hair"]; material: THREE.Material }) {
   if (style === "none") return null;
-  const cap = <mesh material={material} rotation-x={-0.36} scale={[HEAD.x * 1.06, HEAD.y * 1.04, HEAD.z * 1.1]} castShadow><sphereGeometry args={[1, 32, 18, 0, Math.PI * 2, 0, Math.PI * 0.45]} /></mesh>;
+  const cap = <mesh material={material} rotation-x={-0.36} scale={[HEAD.x * 1.15, HEAD.y * 1.13, HEAD.z * 1.17]} castShadow><sphereGeometry args={[1, 32, 18, 0, Math.PI * 2, 0, Math.PI * 0.45]} /></mesh>;
   if (style === "curly") return (
     <>
       {cap}
       <mesh geometry={(curls ??= bake(CURLS))} material={material} castShadow />
-      {SIDES.map((s) => <mesh key={s} material={material} position={[s * 0.7, 0.14, 0.2]} rotation-z={s * 0.05} scale={[0.05, 0.22, 0.09]}><sphereGeometry args={[1, 10, 8]} /></mesh>)}
+      {SIDES.map((s) => <mesh key={s} material={material} position={[s * 0.755, 0.1, 0.15]} rotation-z={s * 0.02} scale={[0.05, 0.3, 0.1]}><sphereGeometry args={[1, 10, 8]} /></mesh>)}
     </>
   );
   return (

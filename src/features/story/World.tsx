@@ -1,7 +1,7 @@
 "use client";
 
-import { Canvas, useFrame } from "@react-three/fiber";
-import { useEffect, useRef, useState } from "react";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { Director } from "./Director";
 import { Ground } from "./Ground";
@@ -32,6 +32,16 @@ function Lights() {
   );
 }
 
+/** Tells when the graphics card drops the picture. A canvas that is being thrown away loses it too, on purpose, and that doesn't count. */
+function Pulse({ onLost }: { onLost: () => void }) {
+  const canvas = useThree((s) => s.gl.domElement);
+  useLayoutEffect(() => {
+    canvas.addEventListener("webglcontextlost", onLost);
+    return () => canvas.removeEventListener("webglcontextlost", onLost);
+  }, [canvas, onLost]);
+  return null;
+}
+
 /** Sharp, but never more dots than a laptop can redraw smoothly: a huge screen gets bigger dots, not a slower bus. */
 const DOTS = 2_800_000;
 const sharpest = () => Math.min(devicePixelRatio, 1.75, Math.sqrt(DOTS / (innerWidth * innerHeight)));
@@ -52,8 +62,9 @@ export default function World({ page, awake, onLost }: { page: React.RefObject<H
       shadows="percentage"
       gl={{ antialias: false, powerPreference: "high-performance" }}
       camera={{ near: 4, far: 160, fov: 30 }}
-      onCreated={({ gl }) => { gl.toneMapping = THREE.NoToneMapping; live.dpr = gl.getPixelRatio(); gl.domElement.addEventListener("webglcontextlost", onLost); }}
+      onCreated={({ gl }) => { gl.toneMapping = THREE.NoToneMapping; live.dpr = gl.getPixelRatio(); }}
     >
+      <Pulse onLost={onLost} />
       <Director />
       <Lights />
       <Lamps />

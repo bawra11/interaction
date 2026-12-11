@@ -15,7 +15,7 @@ export function TopBar({ children }: { children?: React.ReactNode }) {
       </Link>
       <nav className={css.links}>
         {children ?? <Link href="/play/"><Word k="top.play">Play</Word></Link>}
-        <a href="#hire" className={css.hire}><Word k="top.hire">Hire me</Word></a>
+        <Link href="#hire" className={css.hire}><Word k="top.hire">Hire me</Word></Link>
       </nav>
     </header>
   );

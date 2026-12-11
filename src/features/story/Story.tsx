@@ -1,7 +1,8 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { Component, useEffect, useRef, useState } from "react";
+import { Component, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { saveCard } from "@/features/card";
 import { Word } from "@/features/remix";
 import { play, SoundButton } from "@/features/sound";
@@ -24,14 +25,19 @@ const ACT_SOUNDS = ["crash", "pop", "bell", "shutter", "shutter", "pop", "ding",
 /** Where in each stop the story rests when it drives itself, and how many seconds each button's trick needs the stage for. */
 const REST = [FIRST_REST, 0.39, 0.5, 0.68, 0.55, 0.42, 0.55, 0.5, 0.35, 0.5, 0.75];
 const TRICK = [2.1, 1.6, 1.1, 1, 1.2, 1.7, 1.2, 1.6, 0, 2];
+const REBUILDS = 3;
 const CARD = 4, LAST = STOP_COUNT - 1;
 
 const canDo3D = () => {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return false;
-  try { return !!document.createElement("canvas").getContext("webgl2"); } catch { return false; }
+  try {
+    const gl = document.createElement("canvas").getContext("webgl2");
+    gl?.getExtension("WEBGL_lose_context")?.loseContext(); // a browser only allows so many at once
+    return !!gl;
+  } catch { return false; }
 };
 
-/** If the 3D world breaks for any reason, the pictures take over. */
+/** Reports when the 3D world breaks, for any reason. */
 class Safe extends Component<{ onBreak: () => void; children: React.ReactNode }, { broke: boolean }> {
   state = { broke: false };
   static getDerivedStateFromError() { return { broke: true }; }
@@ -46,12 +52,14 @@ export function Story() {
   const handing = useRef(false);
   const [mode, setMode] = useState<"deciding" | "3d" | "still">("deciding");
   const [awake, setAwake] = useState(true);
+  const [world, setWorld] = useState(0);
+  const broken = useRef({ times: 0, last: 0 });
 
   useEffect(() => setMode(canDo3D() ? "3d" : "still"), []);
   useEffect(() => onSay((stop, text) => { told.current[stop] = text; }), []);
 
-  // Scroll position is the whole timeline.
-  useEffect(() => {
+  // Scroll position is the whole timeline. (A layout effect: it stops in the same breath as the page goes.)
+  useLayoutEffect(() => {
     if (mode !== "3d") return;
     let frame = 0;
     const panels = [...road.current!.querySelectorAll<HTMLElement>("[data-panel]")];
@@ -77,6 +85,16 @@ export function Story() {
   }, []);
 
   useEffect(() => stopRolling, []);
+
+  /** Graphics cards drop 3D pictures now and then: too many tabs, a laptop waking up. Build it again, and only show the still pictures if it keeps happening. */
+  const rebuild = useCallback(() => {
+    const b = broken.current, now = performance.now();
+    b.times = now - b.last < 60_000 ? b.times + 1 : 1;
+    b.last = now;
+    if (b.times > REBUILDS) return setMode("still");
+    const again = () => setWorld((n) => n + 1);
+    setTimeout(() => (document.hidden ? addEventListener("visibilitychange", again, { once: true }) : again()), 400);
+  }, []);
 
   const driveTo = (stop: number, wait = 0, trick = 0, from?: number) => roll(road.current!, STOP_COUNT, stop + REST[stop], wait, trick, from);
   const act = (i: number) => {
@@ -125,7 +143,7 @@ export function Story() {
       {mode === "3d" && (
         <div className={css.sky} aria-hidden>
           <div className={css.world}>
-            <Safe onBreak={() => setMode("still")}><World page={root} awake={awake} onLost={() => setMode("still")} /></Safe>
+            <Safe key={world} onBreak={rebuild}><World page={root} awake={awake} onLost={rebuild} /></Safe>
           </div>
         </div>
       )}
@@ -144,8 +162,8 @@ export function Story() {
                 <button className={css.catButton} onClick={() => findCat(i, hasFound(i, "posto") ? "sorse" : "posto")}>Find the cats</button>
                 {i === LAST && (
                   <p className={css.exits}>
-                    <a className="ticket" href="#toys"><Word k="stop11.play">Play with my toys</Word></a>
-                    <a className="ticket" data-tone="red" href="#hire"><Word k="stop11.hire">Fine, hire me</Word></a>
+                    <Link className="ticket" href="#toys"><Word k="stop11.play">Play with my toys</Word></Link>
+                    <Link className="ticket" data-tone="red" href="#hire"><Word k="stop11.hire">Fine, hire me</Word></Link>
                   </p>
                 )}
                 <Said stop={i} />

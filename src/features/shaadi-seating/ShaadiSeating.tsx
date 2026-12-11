@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { Word } from "@/features/remix";
 import { play } from "@/features/sound";
 import { fights, grudgesOf, GUESTS, hint, SEATS, START, swap, tableOf, TABLES } from "./seating";
@@ -162,7 +163,7 @@ export function ShaadiSeating() {
             <>
               <h2><Word k="ss.over">Quick, take the photo.</Word></h2>
               <p><Word k="ss.pitch">This is my whole job, by the way. Your budget, your deadline and your brother-in-law's opinion, all at one table, not fighting.</Word></p>
-              <a className="ticket" data-tone="red" href="#hire"><Word k="ss.hire">Hire me before they wake up</Word></a>
+              <Link className="ticket" data-tone="red" href="#hire"><Word k="ss.hire">Hire me before they wake up</Word></Link>
             </>
           ) : (
             <>

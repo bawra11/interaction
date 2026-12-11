@@ -7,12 +7,12 @@
 .bar > * { pointer-events: auto; }
 
 .board {
-  --loud: #fff;
+  --loud: var(--yellow);
   flex: none; display: flex; overflow: hidden;
   border-radius: 6px; text-decoration: none; letter-spacing: 0.02em; white-space: pre;
   font: 400 1.05rem / 1 var(--display);
 }
-.board > * { padding: 0.72rem 0.8rem; background: #14151d; color: var(--yellow); }
+.board > * { padding: 0.72rem 0.8rem; background: #14151d; color: #ffffffb8; }
 .board > .number { padding-inline: 0.6rem; background: #f0384d; color: #000; }
 
 .links { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; justify-content: flex-end; }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { Word } from "@/features/remix";
 import css from "./Finder.module.css";
 import { apertureAt, EXPOSURE, FRAMES, focalAt, frameAt, locked, openFor, shutterAt, zoomAt } from "./lens";
@@ -16,7 +16,7 @@ function Viewfinder() {
   const spot = (name: string) => (el: HTMLElement | null) => { find.current[name] = el; };
 
   useEffect(() => onAct(3, () => { left.current -= 1; }), []);
-  useEffect(() => {
+  useLayoutEffect(() => {
     let frame = 0;
     const loop = () => {
       frame = requestAnimationFrame(loop);
@@ -58,7 +58,7 @@ function Viewfinder() {
 /** The bars at stop 5: one thirty-second exposure after another, which is how a time-lapse is made. */
 function Slate() {
   const box = useRef<HTMLDivElement>(null), time = useRef<HTMLSpanElement>(null), frames = useRef<HTMLSpanElement>(null), line = useRef<HTMLElement>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     let frame = 0;
     const loop = () => {
       frame = requestAnimationFrame(loop);
