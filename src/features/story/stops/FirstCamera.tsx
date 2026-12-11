@@ -76,8 +76,8 @@ export function FirstCamera() {
 
       <group ref={model} position={[1.2, 3.4, -6]} rotation={[0.06, -0.28, 0]}><Superzoom flash={flash} /></group>
 
-      <Hero at={[6, 0, -3.4]} turn={-0.7} age={0.4} pose="hips" scale={1.25} />
-      <primitive object={face} position={[6, 3.1, -3.4]} />
+      <Hero at={[6, 0, -3.4]} turn={-0.7} stop={4} pose="hips" scale={1.25} />
+      <primitive object={face} position={[6, 3.4, -3.4]} />
 
       {/* two rolls of film */}
       {[0, 1].map((i) => (

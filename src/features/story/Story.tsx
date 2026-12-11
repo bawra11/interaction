@@ -10,7 +10,7 @@ import { STOPS } from "./copy";
 import { Finder } from "./Finder";
 import { emitAct, findCat, hasFound, live, onAct, onSay, say } from "./live";
 import { CRASH, CRASH_STOP } from "./crash";
-import { trickTime } from "./glide";
+import { reading, trickTime } from "./glide";
 import { onTable, RIDES } from "./rides/garage";
 import { garage, setGarage, useGarage } from "./rides/store";
 import { FIRST_REST, follow, measure, roll, stopRolling } from "./roll";
@@ -26,6 +26,8 @@ const ACT_SOUNDS = ["pop", "pop", "bell", "shutter", "shutter", "pop", "ding", "
 /** Where in each stop the story rests when it drives itself, and how many seconds each button's trick needs the stage for. */
 const REST = [FIRST_REST, 0.39, 0.5, 0.68, 0.55, 0.42, 0.55, 0.5, 0.35, 0.5, 0.75];
 const TRICK = [0, 1.6, 1.1, 1, 1.2, 1.7, 1.2, 1.6, 0, 2];
+/** What is said over the wreck. */
+const WRECKS = ["It worked before. It works after. What happened in between is called research.", "Broken in half a second, fixed in two. Your last agency needed a Gantt chart.", "No screws left over this time. I honestly don't know why either."];
 const REBUILDS = 3;
 const SMASH = 0, CARD = 4, LAST = STOP_COUNT - 1;
 
@@ -50,7 +52,7 @@ export function Story() {
   const root = useRef<HTMLElement>(null);
   const road = useRef<HTMLDivElement>(null);
   const told = useRef<Record<number, string>>({});
-  const handing = useRef(false);
+  const handing = useRef(false), wrecks = useRef(0);
   const [mode, setMode] = useState<"deciding" | "3d" | "still">("deciding");
   const [awake, setAwake] = useState(true);
   const [world, setWorld] = useState(0);
@@ -108,9 +110,9 @@ export function Story() {
   };
   useEffect(() => onAct(SMASH, () => {
     const now = performance.now(), busy = live.smash && now < live.smash.began + (live.smash.hit + LEAVE) * 1000;
-    if (!busy) live.smash = { ...plan(live.pose.local), began: now };
-    const { began, ...smash } = live.smash!;
-    follow(road.current!, STOP_COUNT, () => smashTrip(smash, SMASH + 1 + REST[SMASH + 1]), 0, began);
+    if (!busy) live.smash = { ...plan(live.pose.local), began: now, says: WRECKS[wrecks.current++ % WRECKS.length] };
+    const { began, says, ...smash } = live.smash!;
+    follow(road.current!, STOP_COUNT, () => smashTrip(smash, SMASH + 1 + REST[SMASH + 1], reading(says) / 1000), 0, began);
   }), []);
   const next = (i: number) => {
     // The bus rolls on slowly while the trick plays and the joke lands. Going through the page is part of the drive, so that goes straight away.

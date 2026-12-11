@@ -101,7 +101,7 @@ export function Windmills() {
 
       {/* where all of this actually started: a spreadsheet */}
       <group position={[6.1, 2.1, 2.4]} rotation-y={-0.4} scale={0.9}><mesh><planeGeometry args={[4.4, 3.1]} /><meshBasicMaterial map={sheet} toneMapped={false} /></mesh><mesh position={[0, -2, 0]} material={paint("#1a6b68")}><cylinderGeometry args={[0.06, 0.06, 1.2, 8]} /></mesh></group>
-      <Hero at={[6.2, 0, -2.6]} turn={-0.6} age={0.78} pose="hips" mood="doubt" scale={1.25} />
+      <Hero at={[6.2, 0, -2.6]} turn={-0.6} stop={8} pose="hips" mood="doubt" scale={1.25} />
       <Lamp stop={7} at={[5, 5, 5]} power={90} colour="#b8fff0" reach={22} />
 
       {/* a rack of servers that has read everything */}

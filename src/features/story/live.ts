@@ -22,8 +22,8 @@ export const live = {
   /** How far the bus is pulled back at the start, 0 to 1. */
   pull: 0,
   dpr: 1,
-  /** The bus being smashed at the first stop, and when that began. */
-  smash: null as (Plan & { began: number }) | null,
+  /** The bus being smashed at the first stop, when that began, and what is said about it. */
+  smash: null as (Plan & { began: number; says: string }) | null,
   /** What the visitor has painted with light at the night shoot, if anything. */
   light: null as HTMLCanvasElement | null,
   /** How far the camera stands from what it looks at. */

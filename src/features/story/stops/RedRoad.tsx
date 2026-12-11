@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { Cat } from "../cat/Cat";
-import { Hero } from "../hero/Hero";
+import { Hero, type Rig } from "../hero/Hero";
+import { pedal, seen } from "../hero/reach";
 import { onAct, say, useStage } from "../live";
 import { canvasTexture, displayFont, pageFont, paint } from "../materials";
 
@@ -49,6 +50,11 @@ function Tube({ a, b, r = 0.06, colour }: { a: [number, number]; b: [number, num
   return <mesh material={paint(colour)} position={[(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 0]} rotation-z={Math.atan2(dy, dx) - Math.PI / 2} castShadow><cylinderGeometry args={[r, r, Math.hypot(dx, dy), 10]} /></mesh>;
 }
 
+/** The bicycle is an adult's. The rider has had to adapt. */
+const SEAT: [number, number] = [-0.5, 1.86], SIZE = 1.15, AXLE = [-0.1, 0.8] as const, CRANK = 0.3, HELD = 0.5;
+const on = seen(SEAT, SIZE);
+const RIG: Rig = { grip: on(0.75, 2.38, 0.52), axle: on(...AXLE, 0), tread: 0.3 / SIZE, crank: CRANK / SIZE, arm: 1.1, leg: 1.5 };
+
 function Bicycle({ bell }: { bell: React.RefObject<THREE.Group> }) {
   return (
     <group>
@@ -59,11 +65,17 @@ function Bicycle({ bell }: { bell: React.RefObject<THREE.Group> }) {
         </group>
       ))}
       <Tube a={[-1.15, 0.85]} b={[-0.45, 1.9]} colour="#14784f" /><Tube a={[-1.15, 0.85]} b={[-0.1, 0.8]} colour="#14784f" />
-      <Tube a={[-0.1, 0.8]} b={[-0.5, 2.1]} colour="#14784f" /><Tube a={[-0.1, 0.8]} b={[0.8, 1.9]} colour="#14784f" />
+      <Tube a={[-0.1, 0.8]} b={[-0.46, 1.95]} colour="#14784f" /><Tube a={[-0.1, 0.8]} b={[0.8, 1.9]} colour="#14784f" />
       <Tube a={[-0.45, 1.9]} b={[0.8, 2]} colour="#14784f" /><Tube a={[1.15, 0.85]} b={[0.75, 2.35]} colour="#14784f" />
-      <mesh material={paint("#3b2416")} position={[-0.52, 2.16, 0]} scale={[1.5, 0.45, 1]} castShadow><sphereGeometry args={[0.24, 14, 10]} /></mesh>
+      <mesh material={paint("#3b2416")} position={[-0.48, 2, 0]} scale={[1.5, 0.45, 1]} castShadow><sphereGeometry args={[0.24, 14, 10]} /></mesh>
       <mesh material={paint("#d8d8d8", 0.2)} position={[0.75, 2.36, 0]} rotation-x={Math.PI / 2}><cylinderGeometry args={[0.05, 0.05, 1.3, 10]} /></mesh>
       <group ref={bell} position={[0.8, 2.48, 0.4]}><mesh material={paint("#ffe9a8", 0.15)}><sphereGeometry args={[0.15, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2]} /></mesh></group>
+      {[1, -1].map((s) => { const [x, y] = pedal(s, -HELD); return (
+        <group key={s} position={[...AXLE, 0]}>
+          <mesh material={paint("#d8d8d8")} position={[(x * CRANK) / 2, (y * CRANK) / 2, s * 0.14]} rotation-z={HELD}><boxGeometry args={[CRANK, 0.07, 0.05]} /></mesh>
+          <mesh material={paint("#1c1c24")} position={[x * CRANK, y * CRANK, s * 0.28]} castShadow><boxGeometry args={[0.26, 0.07, 0.26]} /></mesh>
+        </group>
+      ); })}
       <mesh material={paint("#d8d8d8")} position={[-0.1, 0.8, 0]} rotation-x={Math.PI / 2}><cylinderGeometry args={[0.2, 0.2, 0.12, 14]} /></mesh>
     </group>
   );
@@ -116,7 +128,7 @@ export function RedRoad() {
 
       <group position={[5.6, 0, -4.2]} rotation-y={-0.35}>
         <Bicycle bell={bell} />
-        <Hero at={[-0.55, 1.45, 0]} turn={Math.PI / 2 - 0.2} age={0.28} pose="ride" mood="laugh" />
+        <Hero at={[...SEAT, 0]} turn={Math.PI / 2} stop={3} pose="ride" mood="laugh" scale={SIZE} rig={RIG} />
         <mesh ref={ring} position={[0.8, 2.5, 0.4]}><torusGeometry args={[0.5, 0.04, 8, 32]} /><meshBasicMaterial color="#fff6da" /></mesh>
       </group>
 

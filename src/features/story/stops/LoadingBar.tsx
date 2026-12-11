@@ -87,7 +87,7 @@ export function LoadingBar() {
         </group>
       </group>
 
-      <Hero at={[-1.3, 0, -6]} turn={0.1} age={0.86} pose="shrug" mood="roll" scale={1.25} />
+      <Hero at={[-1.3, 0, -6]} turn={0.1} stop={9} pose="shrug" mood="roll" scale={1.25} />
     </group>
   );
 }

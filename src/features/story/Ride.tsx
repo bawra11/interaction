@@ -4,13 +4,15 @@ import { useFrame, type ThreeEvent } from "@react-three/fiber";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import * as THREE from "three";
 import { play } from "@/features/sound";
-import { cutSmash, emitAct, live, onRewind, smashTime } from "./live";
+import { cutSmash, emitAct, live, onRewind, say, smashTime } from "./live";
 import { RideBody } from "./rides/RideBody";
 import { useGarage } from "./rides/store";
 import { heightAt, HOME, piecesAt } from "./smash";
 
 /** A piece: where it belongs, where its middle is, where it lands, and which way up. */
 type Part = { object: THREE.Object3D; at: THREE.Vector3; turn: THREE.Quaternion; middle: THREE.Vector3; lands: THREE.Vector3; flat: THREE.Quaternion };
+/** What turns as it rolls, and how fast next to the wheels. */
+const GEARS: Record<string, number> = { wheel: 1, crank: 0.5 };
 const spin = new THREE.Quaternion(), off = new THREE.Vector3(), Z = new THREE.Vector3(0, 0, 1);
 
 /** How much room something takes, measured from inside `space`. */
@@ -72,7 +74,7 @@ export function Ride() {
     r.z = root.current.position.z;
 
     const t = smashTime(), since = t === null || !live.smash ? -1 : t - live.smash.hit, apart = piecesAt(since), up = apart * (1 - apart);
-    if (smash.current < 0 && since >= 0) play("crash");
+    if (smash.current < 0 && since >= 0) { play("crash"); say(0, live.smash!.says); }
     if (smash.current < HOME && since >= HOME) play("ding");
     smash.current = since;
     body.current.scale.y = heightAt(since);
@@ -81,7 +83,7 @@ export function Ride() {
       object.position.copy(middle).lerp(lands, apart).add(off.copy(at).sub(middle).applyQuaternion(spin));
       object.position.y += up * (1.6 + (i % 4));
       object.quaternion.copy(spin).multiply(turn);
-      if (object.name === "wheel") object.quaternion.multiply(spin.setFromAxisAngle(Z, -r.angle));
+      if (object.name in GEARS) object.quaternion.multiply(spin.setFromAxisAngle(Z, -r.angle * GEARS[object.name]));
     });
   });
 

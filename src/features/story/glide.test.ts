@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { along, glide, pageAt, reading, trickTime } from "./glide.ts";
+import { along, FADE, glide, pageAt, reading, trickTime } from "./glide.ts";
 
 const samples = (from: number, to: number) => {
   const g = glide(from, to), n = Math.round(g.seconds * 60);
@@ -36,7 +36,7 @@ test("the corner, where the bus turns and the world changes, takes about a secon
 });
 
 test("a whole stop takes 3 to 5 seconds", () => {
-  for (let s = 0; s < 10; s++) { const { seconds } = glide(s + 0.5, s + 1.6); assert.ok(seconds > 3 && seconds < (s === 8 ? 6.5 : 5), `${seconds}`); }
+  for (let s = 0; s < 10; s++) { const { seconds } = glide(s + 0.5, s + 1.6); assert.ok(seconds > 3 && seconds < (s === 8 ? 10 : s === 7 ? 6 : 5), `${seconds}`); }
 });
 
 test("nowhere to go takes no time", () => { assert.ok(glide(2, 2).seconds < 0.01); assert.equal(glide(2, 2).at(1), 2); });
@@ -44,8 +44,8 @@ test("nowhere to go takes no time", () => { assert.ok(glide(2, 2).seconds < 0.01
 test("a joke stays long enough to read, but not all day", () => {
   assert.equal(reading(""), 0);
   assert.ok(reading("Saved. Frame it. Credit me.") > 1500);
-  assert.ok(reading("x".repeat(70)) > 3000);
-  assert.ok(reading("x".repeat(500)) <= 4500);
+  assert.ok(reading("x".repeat(70)) > 5000);
+  assert.ok(reading("x".repeat(500)) <= 8000);
 });
 
 test("a button that does a trick first: the bus is already moving, and never stands still again", () => {
@@ -69,9 +69,17 @@ test("with no trick it pulls away briskly", () => {
 
 test("the slow roll lasts as long as the trick and the joke need, but never past the words fading", () => {
   assert.equal(trickTime(1.5, "", 0.4), 1.5);
-  assert.ok(trickTime(1, "x".repeat(60), 0.4) > 2);
-  assert.ok(trickTime(3, "x".repeat(60), 0.7) < 1);
+  assert.ok(trickTime(1, "x".repeat(60), 0.4) > 4.5);
+  assert.ok(trickTime(1, "x".repeat(60), 0.68) > 4.5);
   assert.equal(trickTime(2, "", 0.9), 0);
+});
+
+test("however long the joke, the words are still there when it has been read", () => {
+  for (const local of [0.39, 0.5, 0.55, 0.68, 0.79]) for (const read of [2, 4, 6, 8]) {
+    const g = glide(3 + local, 4.55, read), still = g.at(read / g.seconds);
+    assert.ok(still < 3 + FADE + 1e-6, `gone at ${still}`);
+    assert.ok(still > 3 + local + 0.01, "stands still");
+  }
 });
 
 test("the bus sets off with the first dot of scrolling, not a whole screen later", () => {
@@ -84,4 +92,10 @@ test("the bus sets off with the first dot of scrolling, not a whole screen later
 
 test("the page keeps up with the bus: one is the other, read backwards", () => {
   for (const at of [-0.99, -0.5, 0, 0.45, 2.2]) assert.ok(Math.abs(pageAt(along(at, 0.99, 0.45), 0.99, 0.45) - at) < 1e-9);
+});
+
+test("the page breaking takes long enough to read what it says about it", () => {
+  const g = glide(8.35, 9.5), n = Math.round(g.seconds * 60); let seen = 0;
+  for (let i = 0; i <= n; i++) { const at = g.at(i / n); if (at > 8.5 && at < 8 + FADE) seen += 1 / 60; }
+  assert.ok(seen > 3.5, `${seen} seconds`);
 });

@@ -1,16 +1,17 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { FADE } from "./glide.ts";
 import { childAt, holdAt, LEAVE, piecesAt, plan, smashTrip } from "./smash.ts";
 
-const REST = 0.45, NEXT = 1.39;
-const frames = (from: number) => { const p = plan(from), trip = smashTrip(p, NEXT), n = Math.round(trip.seconds * 60); return { p, at: Array.from({ length: n + 1 }, (_, i) => trip.at(i / n)) }; };
+const REST = 0.45, NEXT = 1.39, READ = 5;
+const frames = (from: number) => { const p = plan(from), trip = smashTrip(p, NEXT, READ), n = Math.round(trip.seconds * 60); return { p, at: Array.from({ length: n + 1 }, (_, i) => trip.at(i / n)) }; };
 
 test("the bus moves ahead straight away, and the mallet stops it dead", () => {
   const { p, at } = frames(REST), hit = Math.round(p.hit * 60);
   assert.ok(at[15] - REST > 0.005, "still standing a quarter of a second after the press");
   assert.ok(p.to - REST > 0.1, "barely moves ahead");
   for (let i = 1; i <= hit; i++) assert.ok(at[i] > at[i - 1]);
-  for (let i = hit + 1; i <= Math.floor((p.hit + LEAVE) * 60); i++) assert.ok(Math.abs(at[i] - p.to) < 1e-9, "creeps while it is in pieces");
+  for (let i = hit + 1; i < Math.floor((p.hit + LEAVE) * 60); i++) assert.ok(Math.abs(at[i] - p.to) < 1e-9, "creeps while it is in pieces");
 });
 
 test("once it is whole again it drives on to the next stop, and never backwards", () => {
@@ -20,6 +21,11 @@ test("once it is whole again it drives on to the next stop, and never backwards"
     for (let i = 1; i < at.length; i++) assert.ok(at[i] >= at[i - 1] - 1e-9);
     assert.ok(Math.abs(at.at(-1)! - NEXT) < 1e-9);
   }
+});
+
+test("after the hit there is time to read before the words go", () => {
+  const { p, at } = frames(REST);
+  assert.ok(at[Math.round((p.hit + READ) * 60)] < FADE + 0.01);
 });
 
 test("whole until it is hit, in pieces after, whole before it leaves", () => {

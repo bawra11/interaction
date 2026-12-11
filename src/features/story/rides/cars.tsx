@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { Hero } from "../hero/Hero";
+import { NOW } from "../hero/wardrobe";
 import { boardTexture } from "../materials";
 import * as THREE from "three";
 import { AMBER, Ball, Box, CHROME, coat, CREAM, DARK, Disc, GLASS, GREY, Hoop, LAMP, LEATHER, loft, Pipe, Rod, RUBBER, TAIL, Wheel } from "./kit";
@@ -71,7 +72,7 @@ export function Roadster({ driver }: { driver?: boolean }) {
       <Plate x={2.24} y={0.41} w={0.5} /><Plate x={-2.23} y={0.7} w={0.5} back />
 
       {BOTH.flatMap((s) => [1.45, -1.45].map((x) => <Wheel key={`${x}${s}`} x={x} z={s * 0.95} r={0.46} w={0.3} spokes={5} thick={0.15} />))}
-      {driver && <group position={[-0.72, 0.48, -0.37]}><Hero at={[0, 0, 0]} turn={Math.PI / 2} age={1} pose="drive" scale={0.72} /></group>}
+      {driver && <group position={[-0.72, 0.48, -0.37]}><Hero at={[0, 0, 0]} turn={Math.PI / 2} stop={NOW} pose="drive" scale={0.72} /></group>}
     </>
   );
 }

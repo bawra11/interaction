@@ -1,9 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { HEAD, ribbon, skull, stubble, surface } from "./shape.ts";
+import { HEADS, ribbon, skull, stubble, surface } from "./shape.ts";
+
+const HEAD = HEADS.egg;
 
 test("the face is where the head is", () => {
-  const p = skull(false).attributes.position;
+  const p = skull(0.3).attributes.position;
   let checked = 0;
   for (let i = 0; i < p.count; i++) if (p.getZ(i) > 0.2) { checked++; assert.ok(Math.abs(surface(p.getX(i), p.getY(i)) - p.getZ(i)) < 1e-4); }
   assert.ok(checked > 500);
@@ -12,9 +14,15 @@ test("the face is where the head is", () => {
 });
 
 test("the jaw is sharp: the face narrows to the chin, and not above the cheekbones", () => {
-  const p = skull(false).attributes.position, widest = (from: number, to: number) => { let w = 0; for (let i = 0; i < p.count; i++) if (p.getY(i) > from && p.getY(i) < to) w = Math.max(w, Math.abs(p.getX(i))); return w; };
+  const p = skull(0.3).attributes.position, widest = (from: number, to: number) => { let w = 0; for (let i = 0; i < p.count; i++) if (p.getY(i) > from && p.getY(i) < to) w = Math.max(w, Math.abs(p.getX(i))); return w; };
   assert.ok(widest(0, 0.2) > 0.78);
   assert.ok(widest(-0.85, -0.75) < widest(0.75, 0.85) * 0.75, "as wide at the chin as on top of the head");
+});
+
+test("a child's head is nearly a ball", () => {
+  const p = skull(0, 0, HEADS.round).attributes.position; let lo = 9, hi = 0;
+  for (let i = 0; i < p.count; i++) { const d = Math.hypot(p.getX(i), p.getY(i), p.getZ(i)); lo = Math.min(lo, d); hi = Math.max(hi, d); }
+  assert.ok(hi / lo < 1.3, `${hi / lo}`);
 });
 
 test("what is drawn on the face lies on it and looks outwards", () => {

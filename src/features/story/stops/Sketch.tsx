@@ -3,7 +3,7 @@
 import type { ThreeEvent } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import { live, onAct, onRewind, useStage } from "../live";
+import { live, onAct, onRewind, say, useStage } from "../live";
 import { Cat } from "../cat/Cat";
 import { Hero } from "../hero/Hero";
 import { canvasTexture, displayFont, pageFont, paint } from "../materials";
@@ -11,6 +11,8 @@ import { W, H, makePainting } from "./painting";
 
 const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
 const PAINTS = ["#e5383b", "#f9c80e", "#2a9d5c", "#2f7de1", "#8a3fd1", "#ff7a1a"];
+
+const SAYS = ["You said make it pop. It popped. No revisions.", "Modern art. Only two kinds of people get it: the rich and the polite.", "It was finished two splashes ago. Now you know how your feedback feels."];
 
 /** The picture every Indian child draws. First in pencil, then flooded with paint, then yours to ruin. */
 export function Sketch() {
@@ -27,9 +29,10 @@ export function Sketch() {
   const splash = (x: number, y: number, size: number) => {
     page.dab(x, y, size, PAINTS[Math.floor(dab.current.hue) % PAINTS.length]);
   };
-  const thrown = useRef({ at: Infinity, now: 0 });
+  const thrown = useRef({ at: Infinity, now: 0, count: 0 });
   useEffect(() => onAct(1, () => {
     const t = thrown.current;
+    say(1, SAYS[t.count++ % SAYS.length]);
     if (t.at === Infinity) t.at = t.now;
     // Already painted? Then it gets painted on.
     else for (let i = 0; i < 7; i++) { dab.current.hue += 1; splash(W * (0.12 + Math.random() * 0.76), H * (0.12 + Math.random() * 0.76), 60 + Math.random() * 110); }
@@ -69,7 +72,7 @@ export function Sketch() {
         </group>
         <mesh position={[0, 0.2, 0.2]} material={paint("#8a5a2b")} castShadow><boxGeometry args={[11, 0.35, 0.8]} /></mesh>
       </group>
-      <Hero at={[7.9, 0, -2.6]} turn={-0.7} age={0.16} pose="raise" mood="proud" scale={1.4} />
+      <Hero at={[7.9, 0, -2.6]} turn={-0.7} stop={2} pose="raise" mood="proud" scale={1.12} />
 
       {/* paint pots and a fat pencil */}
       {[["#e5383b", -6.6], ["#f9c80e", -5.4], ["#2f7de1", -6.2]].map(([c, x], i) => (

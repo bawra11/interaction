@@ -93,7 +93,7 @@ export function Robots() {
         {([["#ff3b4f", [0, 0, -Math.PI / 2], [1.9, 0, 0]], ["#2f9e44", [Math.PI / 2, 0, 0], [0, 0, 1.9]], ["#2f6bff", [0, 0, 0], [0, 1.9, 0]]] as const).map(([c, turn, at]) => <group key={c} position={[...at]} rotation={[...turn]}><mesh position-y={-0.5}><cylinderGeometry args={[0.06, 0.06, 1.2, 8]} /><meshBasicMaterial color={c} /></mesh><mesh position-y={0.25}><coneGeometry args={[0.17, 0.45, 12]} /><meshBasicMaterial color={c} /></mesh></group>)}
         <mesh position={[-1.02, 0, 0]} rotation-y={-Math.PI / 2}><planeGeometry args={[1.8, 1.5]} /><meshBasicMaterial map={cubeLabel} transparent depthWrite={false} /></mesh>
       </group>
-      <Hero at={[7.4, 0, -3.4]} turn={-0.9} age={0.94} pose="stop" mood="doubt" scale={1.25} />
+      <Hero at={[7.4, 0, -3.4]} turn={-0.9} stop={10} pose="stop" mood="doubt" scale={1.25} />
 
       {/* alphabet blocks, now spelling something */}
       <mesh position={[12.4, 1, -4.6]} castShadow><boxGeometry args={[2, 2, 2]} /><meshStandardMaterial map={letters[0].map} /></mesh>

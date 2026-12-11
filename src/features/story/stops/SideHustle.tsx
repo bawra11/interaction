@@ -103,7 +103,7 @@ export function SideHustle() {
 
       {/* the actual coursework: cement, bricks, a pillar with its bars showing */}
       {[[5.4, 0.35, -3.4, 0.2], [6.9, 0.35, -3.9, -0.1], [6.1, 1, -3.6, 0.1]].map(([x, y, z, r], i) => <mesh key={i} position={[x, y, z]} rotation-y={r} scale={[1, 0.45, 0.68]} material={paint("#c9c2b2")} castShadow><sphereGeometry args={[0.95, 18, 12]} /></mesh>)}
-      <Hero at={[6.1, 1.3, -3.4]} turn={-0.35} age={0.68} pose="doze" mood="sleep" scale={1.2} hat />
+      <Hero at={[6.1, 1.3, -3.4]} turn={-0.35} stop={7} pose="doze" mood="sleep" scale={1.2} hat />
       <group position={[-4.4, 0, -6.4]}>
         <mesh material={paint("#b9bcc4")} position-y={2} castShadow><boxGeometry args={[1.5, 4, 1.5]} /></mesh>
         {[[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]].map(([x, z]) => <mesh key={`${x}${z}`} material={paint("#8c4a2c")} position={[x, 4.6, z]} rotation-z={x * 0.16} castShadow><cylinderGeometry args={[0.07, 0.07, 1.6, 8]} /></mesh>)}

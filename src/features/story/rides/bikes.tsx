@@ -1,7 +1,10 @@
-import { useMemo } from "react";
+import { useMemo, useRef } from "react";
+import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { Hero } from "../hero/Hero";
+import { Hero, type Rig } from "../hero/Hero";
+import { seen } from "../hero/reach";
+import { NOW } from "../hero/wardrobe";
 import { Plate } from "./cars";
 import { AMBER, Ball, Box, CHROME, coat, DARK, Disc, GLASS, GOLD, GREY, Hoop, LAMP, loft, Pipe, Rod, RUBBER, STEEL, TAIL, Wheel } from "./kit";
 
@@ -34,7 +37,14 @@ function Frame({ rim, spokes, thick }: { rim: typeof CHROME; spokes: number; thi
   );
 }
 
-const Rider = ({ x, y, lean = 1 }: { x: number; y: number; lean?: number }) => <group name="rider" position={[x, y, 0]}><Hero at={[0, 0, 0]} turn={Math.PI / 2} age={1} pose="moto" scale={0.66 * lean} /></group>;
+const Rider = ({ seat, scale, rig, pose }: { seat: [number, number]; scale: number; rig: Rig; pose: "moto" | "pedal" }) => <group name="rider" position={[...seat, 0]}><Hero at={[0, 0, 0]} turn={Math.PI / 2} stop={NOW} pose={pose} scale={scale} rig={rig} /></group>;
+
+const TOUR = { seat: [-0.42, 1.1] as [number, number], scale: 0.66 }, HILL = { seat: [-0.48, 1.325] as [number, number], scale: 0.7 };
+const onTour = seen(TOUR.seat, TOUR.scale), onHill = seen(HILL.seat, HILL.scale);
+const TOUR_RIG: Rig = { grip: onTour(0.41, 1.75, 0.6), axle: onTour(0.02, 0.52, 0), tread: 0.34 / TOUR.scale, crank: 0, arm: 1.2, leg: 1.5 };
+/** The middle of the pedals, and how far round they go. */
+const AXLE = [-0.16, 0.5] as const, CRANK = 0.24;
+const HILL_RIG: Rig = { grip: onHill(0.525, 1.74, 0.56), axle: onHill(...AXLE, 0), tread: 0.3 / HILL.scale, crank: CRANK / HILL.scale, arm: 1.25, leg: 1.8 };
 
 /** The big one: a beak, a flat twin with its elbows out, and luggage for a war. */
 export function Tourer({ driver }: { driver?: boolean }) {
@@ -70,7 +80,7 @@ export function Tourer({ driver }: { driver?: boolean }) {
       <Pipe through={[[-0.3, 0.36, 0.14], [-0.5, 0.5, 0.26], [-0.8, 0.62, 0.28]]} r={0.05} m={STEEL} /><Rod a={[-0.62, 0.56, 0.3]} b={[-1.2, 0.78, 0.32]} r={0.11} m={DARK} /><Rod a={[-1.18, 0.772, 0.32]} b={[-1.24, 0.795, 0.32]} r={0.08} m={CHROME} />
       <Box size={[0.36, 0.05, 0.22]} at={[1.1, 1.22, 0]} turn={[0, 0, -0.06]} m={DARK} />
       <Box size={[0.06, 0.08, 0.26]} at={[-1.34, 1.24, 0]} m={TAIL} /><Rod a={[-1.1, 1.2, 0]} b={[-1.42, 0.92, 0]} r={0.03} m={DARK} /><Plate x={-1.44} y={0.96} w={0.36} back />
-      {driver && <Rider x={-0.42} y={1.1} />}
+      {driver && <Rider {...TOUR} rig={TOUR_RIG} pose="moto" />}
     </group>
   );
 }
@@ -86,11 +96,15 @@ const ROTOR = (() => {
 })();
 /** A spring, wound round a line from the bottom up. */
 const COIL = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(Array.from({ length: 73 }, (_, i) => new THREE.Vector3(Math.cos((i / 12) * Math.PI * 2) * 0.07, (i / 72) * 0.26, Math.sin((i / 12) * Math.PI * 2) * 0.07))), 110, 0.016, 6);
-const ROTOR_BLUE = coat("#7d93bd", 0.4), RED = coat("#d7263d", 0.5), GRIP_END = coat("#27408f", 0.5);
+const ROTOR_BLUE = coat("#7d93bd", 0.4), STAND = coat("#f9c80e", 0.5), GRIP_END = coat("#27408f", 0.5);
 
-/** The hill bicycle: white frame, a coil where your dignity goes, tyres like a crocodile's back. Engine not included, engine is you. */
+/** The hill bicycle: red frame, a coil where your dignity goes, tyres like a crocodile's back. Engine not included, engine is you. */
 export function Climber({ driver }: { driver?: boolean }) {
-  const white = useMemo(() => coat("#f3f5f9", 0.35), []);
+  const frame = useMemo(() => coat("#d7263d", 0.35), []);
+  const crank = useRef<THREE.Group>(null), treads = useRef<(THREE.Mesh | null)[]>([]);
+  const rig = useMemo(() => ({ ...HILL_RIG, turning: crank }), []);
+  // However the cranks turn, a pedal stays level.
+  useFrame(() => treads.current.forEach((t) => { if (t) t.rotation.z = -crank.current!.rotation.z; }));
   const saddle = useMemo(() => loft([[-0.72, 0.13, 1.55, 1.63], [-0.56, 0.14, 1.53, 1.6], [-0.36, 0.06, 1.52, 1.585], [-0.18, 0.035, 1.5, 1.56]], 2.4), []);
   return (
     <group scale={1.3}>
@@ -98,25 +112,23 @@ export function Climber({ driver }: { driver?: boolean }) {
       <mesh geometry={ROTOR} material={ROTOR_BLUE} position={[1.12, 0.64, 0.12]} /><mesh geometry={ROTOR} material={ROTOR_BLUE} position={[-1.04, 0.64, 0.12]} /><mesh geometry={ROTOR} material={STEEL} position={[-1.04, 0.64, -0.12]} scale={0.8} />
 
       {/* the frame: two fat tubes and one stub, smoothly, as if it had been poured */}
-      <Rod a={[0.74, 1.24, 0]} b={[0.64, 1.5, 0]} r={0.085} m={white} />
-      <Pipe through={[[0.68, 1.42, 0], [0.4, 1.34, 0], [0.02, 1.16, 0], [-0.26, 1.06, 0], [-0.38, 1.2, 0]]} r={0.07} m={white} />
-      <Pipe through={[[0.72, 1.32, 0], [0.5, 1.12, 0], [0.16, 0.7, 0], [-0.04, 0.5, 0], [-0.2, 0.5, 0]]} r={0.088} m={white} />
-      <Pipe through={[[-0.26, 1.06, 0], [-0.3, 0.86, 0], [-0.24, 0.62, 0], [-0.16, 0.5, 0]]} r={0.06} m={white} />
+      <Rod a={[0.74, 1.24, 0]} b={[0.64, 1.5, 0]} r={0.085} m={frame} />
+      <Pipe through={[[0.68, 1.42, 0], [0.4, 1.34, 0], [0.02, 1.16, 0], [-0.26, 1.06, 0], [-0.38, 1.2, 0]]} r={0.07} m={frame} />
+      <Pipe through={[[0.72, 1.32, 0], [0.5, 1.12, 0], [0.16, 0.7, 0], [-0.04, 0.5, 0], [-0.2, 0.5, 0]]} r={0.088} m={frame} />
+      <Pipe through={[[-0.26, 1.06, 0], [-0.3, 0.86, 0], [-0.24, 0.62, 0], [-0.16, 0.5, 0]]} r={0.06} m={frame} />
       <Rod a={[-0.36, 1.16, 0]} b={[-0.45, 1.54, 0]} r={0.035} m={DARK} /><mesh geometry={saddle} material={RUBBER} />
       <Box size={[0.36, 0.14, 0.012]} r={0} at={[0.3, 0.9, 0.088]} turn={[0, 0, 0.86]} m={DARK} />
       {BOTH.map((s) => (
         <group key={s}>
           {/* swing arm and its link */}
-          <Pipe through={[[-0.22, 0.6, s * 0.07], [-0.5, 0.58, s * 0.13], [-1.04, 0.64, s * 0.16]]} r={0.042} m={white} /><Pipe through={[[-0.16, 1, s * 0.07], [-0.42, 0.98, s * 0.11], [-0.76, 0.8, s * 0.15], [-1.04, 0.64, s * 0.16]]} r={0.038} m={white} />
-          <Rod a={[-0.02, 1.02, s * 0.075]} b={[-0.36, 0.99, s * 0.085]} r={0.05} m={white} /><Disc r={0.05} w={0.04} at={[-0.28, 1, s * 0.12]} m={GREY} /><Disc r={0.055} w={0.05} at={[-0.22, 0.6, s * 0.1]} m={GREY} /><Disc r={0.05} w={0.05} at={[-1.04, 0.64, s * 0.19]} m={DARK} />
+          <Pipe through={[[-0.22, 0.6, s * 0.07], [-0.5, 0.58, s * 0.13], [-1.04, 0.64, s * 0.16]]} r={0.042} m={frame} /><Pipe through={[[-0.16, 1, s * 0.07], [-0.42, 0.98, s * 0.11], [-0.76, 0.8, s * 0.15], [-1.04, 0.64, s * 0.16]]} r={0.038} m={frame} />
+          <Rod a={[-0.02, 1.02, s * 0.075]} b={[-0.36, 0.99, s * 0.085]} r={0.05} m={frame} /><Disc r={0.05} w={0.04} at={[-0.28, 1, s * 0.12]} m={GREY} /><Disc r={0.055} w={0.05} at={[-0.22, 0.6, s * 0.1]} m={GREY} /><Disc r={0.05} w={0.05} at={[-1.04, 0.64, s * 0.19]} m={DARK} />
           {/* fork: thin legs sliding into fat ones */}
           <Rod a={[0.7, 1.46, s * 0.15]} b={[0.9, 1.04, s * 0.15]} r={0.045} m={GREY} /><Rod a={[0.87, 1.12, s * 0.15]} b={[1.12, 0.6, s * 0.15]} r={0.062} m={DARK} /><Rod a={[0.885, 1.1, s * 0.15]} b={[0.865, 1.14, s * 0.15]} r={0.072} m={RUBBER} />
           <Rod a={[1.12, 0.64, s * 0.12]} b={[1.12, 0.64, s * 0.22]} r={0.05} m={DARK} />
           {/* handlebar, brake lever, grip and its blue end */}
           <Pipe through={[[0.62, 1.62, 0], [0.62, 1.63, s * 0.12], [0.58, 1.7, s * 0.3], [0.5, 1.7, s * 0.66]]} r={0.028} m={DARK} /><Rod a={[0.548, 1.7, s * 0.44]} b={[0.5, 1.7, s * 0.68]} r={0.048} m={RUBBER} /><Rod a={[0.502, 1.7, s * 0.67]} b={[0.496, 1.7, s * 0.7]} r={0.05} m={GRIP_END} />
           <Box size={[0.07, 0.06, 0.1]} r={0.02} at={[0.6, 1.69, s * 0.38]} m={DARK} /><Rod a={[0.63, 1.68, s * 0.38]} b={[0.6, 1.64, s * 0.6]} r={0.016} m={STEEL} />
-          {/* crank and pedal */}
-          <Rod a={[-0.16, 0.5, s * 0.15]} b={[-0.16 + s * 0.24, 0.5 - s * 0.03, s * 0.19]} r={0.034} m={DARK} /><Box size={[0.2, 0.05, 0.17]} r={0.015} at={[-0.16 + s * 0.24, 0.5 - s * 0.03, s * 0.3]} m={RUBBER} />
         </group>
       ))}
       <Box size={[0.1, 0.07, 0.4]} r={0.03} at={[0.72, 1.44, 0]} turn={[0, 0, -0.45]} m={DARK} /><Box size={[0.12, 0.08, 0.4]} r={0.03} at={[0.81, 1.22, 0]} turn={[0, 0, -0.45]} m={DARK} /><Pipe through={[[0.92, 1.06, -0.15], [0.98, 1.2, -0.1], [0.98, 1.2, 0.1], [0.92, 1.06, 0.15]]} r={0.045} m={DARK} />
@@ -124,10 +136,16 @@ export function Climber({ driver }: { driver?: boolean }) {
       {/* the shock: half of it black, half of it spring */}
       <Rod a={[-0.04, 1.02, 0]} b={[-0.06, 0.82, 0]} r={0.07} m={DARK} /><Rod a={[-0.06, 0.84, 0]} b={[-0.1, 0.56, 0]} r={0.025} m={CHROME} /><mesh geometry={COIL} material={DARK} position={[-0.1, 0.57, 0]} rotation-z={-0.14} />
       {/* chain, and the gears it gave up on */}
-      <Disc r={0.14} w={0.03} at={[-0.16, 0.5, -0.12]} m={GREY} /><Disc r={0.12} w={0.05} at={[-1.04, 0.64, -0.1]} m={GREY} /><Rod a={[-0.16, 0.64, -0.12]} b={[-1.04, 0.75, -0.1]} r={0.014} m={DARK} /><Rod a={[-0.16, 0.36, -0.12]} b={[-1.04, 0.53, -0.1]} r={0.014} m={DARK} />
-      {driver ? <group name="rider" position={[-0.48, 0.52, 0]}><Hero at={[0, 0, 0]} turn={Math.PI / 2} age={1} pose="pedal" scale={0.7} /></group> : (
+      {/* Ride turns this; the rider's feet follow. It rests with one pedal a little down. */}
+      <group ref={crank} name="crank" position={[...AXLE, 0]} rotation-z={-0.4}>
+        <Disc r={0.14} w={0.03} at={[0, 0, -0.12]} m={GREY} />
+        {[0, 1, 2].map((i) => <Box key={i} size={[0.3, 0.03, 0.035]} r={0} at={[0, 0, -0.12]} turn={[0, 0, (i * Math.PI) / 3]} m={CHROME} />)}
+        {BOTH.map((s, i) => <group key={s}><Rod a={[0, 0, s * 0.15]} b={[s * CRANK, 0, s * 0.19]} r={0.034} m={DARK} /><mesh ref={(m) => { treads.current[i] = m; }} position={[s * CRANK, 0, s * 0.3]} material={RUBBER} castShadow><boxGeometry args={[0.2, 0.05, 0.17]} /></mesh></group>)}
+      </group>
+      <Disc r={0.12} w={0.05} at={[-1.04, 0.64, -0.1]} m={GREY} /><Rod a={[-0.16, 0.64, -0.12]} b={[-1.04, 0.75, -0.1]} r={0.014} m={DARK} /><Rod a={[-0.16, 0.36, -0.12]} b={[-1.04, 0.53, -0.1]} r={0.014} m={DARK} />
+      {driver ? <Rider {...HILL} rig={rig} pose="pedal" /> : (
         // Somebody has to hold it up.
-        <group position={[-1.04, 0, 0]}>{BOTH.map((s) => <group key={s}><Rod a={[-0.46, 0.06, s * 0.17]} b={[0.46, 0.06, s * 0.17]} r={0.05} m={RED} /><Rod a={[-0.46, 0.06, s * 0.17]} b={[0.04, 0.42, s * 0.17]} r={0.05} m={RED} /><Rod a={[0.04, 0.42, s * 0.17]} b={[0.46, 0.06, s * 0.17]} r={0.05} m={RED} /></group>)}{[-0.46, 0.46].map((x) => <Rod key={x} a={[x, 0.06, -0.17]} b={[x, 0.06, 0.17]} r={0.05} m={RED} />)}</group>
+        <group position={[-1.04, 0, 0]}>{BOTH.map((s) => <group key={s}><Rod a={[-0.46, 0.06, s * 0.17]} b={[0.46, 0.06, s * 0.17]} r={0.05} m={STAND} /><Rod a={[-0.46, 0.06, s * 0.17]} b={[0.04, 0.42, s * 0.17]} r={0.05} m={STAND} /><Rod a={[0.04, 0.42, s * 0.17]} b={[0.46, 0.06, s * 0.17]} r={0.05} m={STAND} /></group>)}{[-0.46, 0.46].map((x) => <Rod key={x} a={[x, 0.06, -0.17]} b={[x, 0.06, 0.17]} r={0.05} m={STAND} />)}</group>
       )}
     </group>
   );

@@ -23,9 +23,9 @@ export function plan(from: number): Plan {
   return { from, to, hit: 1.05 + Math.max(0, to - from - 0.2) * 2 };
 }
 
-/** The whole drive: ahead to the hit, a stop while it is in pieces, and on to the next rest. */
-export function smashTrip({ from, to, hit }: Plan, next: number) {
-  const away = glide(to, next), gone = hit + LEAVE, seconds = gone + away.seconds;
+/** The whole drive: ahead to the hit, a stop while it is in pieces, and on to the next rest. `read` is how long the joke needs, from the hit. */
+export function smashTrip({ from, to, hit }: Plan, next: number, read = 0) {
+  const away = glide(to, next, Math.max(0, read - LEAVE)), gone = hit + LEAVE, seconds = gone + away.seconds;
   return {
     seconds,
     at(share: number) {

@@ -70,7 +70,7 @@ export function Floor() {
   return (
     <group>
       <Cat stop={0} at={[-6.15, 6.9, -2.8]} turn={0.4} posto={[-4.6, 0, 2.2]} />
-      <group ref={child} position={[SEAT.x, 0, SEAT.z]} rotation-y={SEAT.turn}><Hero at={[0, 0, 0]} age={0} pose="sit" mood="laugh" scale={1.4} puppet={puppet} holding={MALLET} /></group>
+      <group ref={child} position={[SEAT.x, 0, SEAT.z]} rotation-y={SEAT.turn}><Hero at={[0, 0, 0]} stop={1} pose="sit" mood="laugh" scale={1.4} puppet={puppet} holding={MALLET} /></group>
       {blocks.map((b, i) => <mesh key={i} geometry={blockGeo} material={b.m} position={b.at} rotation-y={b.spin} castShadow receiveShadow />)}
 
       <group ref={top} position={[3.4, 0, -4.2]}>

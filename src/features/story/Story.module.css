@@ -40,7 +40,7 @@
 
 /* The light trails of the night shoot, and the windows of the broken page, fly right behind the words. */
 .panel:nth-of-type(5) .line { text-shadow: 0 0 0.12em #000, 0 0 0.4em #000; }
-.panel:nth-of-type(9) .said { text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 6px #fff, 0 0 10px #fff; }
+.panel:is(:nth-of-type(2), :nth-of-type(9)) .said { text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 6px #fff, 0 0 10px #fff; }
 
 .corner { position: absolute; left: clamp(0.75rem, 2.4vw, 1.75rem); bottom: 1.1rem; display: flex; gap: 0.5rem; pointer-events: auto; }
 .sound { min-height: 2.5rem; padding: 0 0.8rem; border: 0; border-radius: 6px; background: #14151d; color: var(--yellow); font: 700 0.9rem / 2.5rem var(--text); font-variant-numeric: tabular-nums; }

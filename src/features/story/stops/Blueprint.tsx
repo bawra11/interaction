@@ -181,7 +181,7 @@ export function Blueprint() {
       <mesh material={white} position={[2.2, 0.04, 2]}><boxGeometry args={[14, 0.03, 0.06]} /></mesh>
       {Array.from({ length: PANELS + 1 }, (_, i) => -4.8 + i * 2).map((x, i) => <mesh key={x} material={white} position={[x, 0.04, 2]} scale-z={i % PANELS ? 0.5 : 1}><boxGeometry args={[0.06, 0.03, 0.9]} /></mesh>)}
 
-      <Hero at={[9.6, 0, -1.8]} turn={-0.9} age={0.58} pose="hope" mood="laugh" scale={1.25} hat />
+      <Hero at={[9.6, 0, -1.8]} turn={-0.9} stop={6} pose="hope" mood="laugh" scale={1.25} />
 
       {/* a rolled-up drawing */}
       {[0, 1, 2].map((i) => <mesh key={i} material={white} position={[12.3 + (i === 2 ? 0.45 : i * 0.9), i === 2 ? 1.25 : 0.45, -4]} rotation-x={Math.PI / 2}><cylinderGeometry args={[0.45, 0.45, 5, 20]} /></mesh>)}

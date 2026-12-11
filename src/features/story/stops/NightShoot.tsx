@@ -91,7 +91,7 @@ export function NightShoot() {
       <BusLights />
 
       <NightCrew />
-      <Hero at={[6, 0, -4.4]} turn={-0.5} age={0.48} pose="point" scale={1.25} />
+      <Hero at={[6, 0, -4.4]} turn={-0.5} stop={5} pose="point" scale={1.25} />
       <Lamp stop={4} at={[7, 5, 1]} power={60} colour="#8fa8ff" reach={16} />
       <Lamp stop={4} at={[-2, 3, 4]} power={46} colour="#ffb36b" reach={14} />
 
