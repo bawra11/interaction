@@ -1,13 +1,14 @@
 "use client";
 
 import { useFrame, type ThreeEvent } from "@react-three/fiber";
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import * as THREE from "three";
 import { play } from "@/features/sound";
-import { cutSmash, emitAct, live, onRewind, say, smashTime } from "./live";
+import { emitAct, live } from "./live";
 import { RideBody } from "./rides/RideBody";
 import { useGarage } from "./rides/store";
-import { heightAt, HOME, piecesAt } from "./smash";
+import { STOP_COUNT } from "./route";
+import { heightAt, HIT, HOME, piecesAt, smashAt } from "./smash";
 
 /** A piece: where it belongs, where its middle is, where it lands, and which way up. */
 type Part = { object: THREE.Object3D; at: THREE.Vector3; turn: THREE.Quaternion; middle: THREE.Vector3; lands: THREE.Vector3; flat: THREE.Quaternion };
@@ -40,13 +41,13 @@ function drop(object: THREE.Object3D, i: number): Part {
   };
 }
 
-/** Whatever you are driving. Click it at the first stop and it comes apart. */
+/** Whatever you are driving. At the first stop it comes apart. */
 export function Ride() {
   const { driving } = useGarage();
   const root = useRef<THREE.Group>(null!);
   const body = useRef<THREE.Group>(null!);
   const parts = useRef<Part[]>([]);
-  const smash = useRef(-1);
+  const smash = useRef(-9);
   const rolled = useRef({ x: 0, z: 0, angle: 0 });
 
   // Every ride comes apart at the same joints: whatever it is made of, one piece each.
@@ -56,8 +57,6 @@ export function Ride() {
     body.current.updateWorldMatrix(true, true);
     parts.current = pieces.map(drop);
   }, [driving]);
-
-  useEffect(() => onRewind(0, cutSmash), []);
 
   useFrame(() => {
     const { pose } = live;
@@ -73,9 +72,9 @@ export function Ride() {
     r.x = root.current.position.x;
     r.z = root.current.position.z;
 
-    const t = smashTime(), since = t === null || !live.smash ? -1 : t - live.smash.hit, apart = piecesAt(since), up = apart * (1 - apart);
-    if (smash.current < 0 && since >= 0) { play("crash"); say(0, live.smash!.says); }
-    if (smash.current < HOME && since >= HOME) play("ding");
+    const t = smashAt(live.progress * STOP_COUNT), since = t === null ? -9 : t - HIT, apart = piecesAt(since), up = apart * (1 - apart);
+    if (smash.current > -9 && smash.current < 0 && since >= 0) play("crash");
+    if (smash.current >= 0 && smash.current < HOME && since >= HOME) play("ding");
     smash.current = since;
     body.current.scale.y = heightAt(since);
     parts.current.forEach(({ object, at, turn, middle, lands, flat }, i) => {
@@ -89,8 +88,10 @@ export function Ride() {
 
   const click = (e: ThreeEvent<MouseEvent>) => { if (live.pose.stop === 0) { e.stopPropagation(); emitAct(0); } };
   return (
-    <group ref={root}>
-      <group ref={body} onClick={click}><RideBody key={driving} name={driving} driver /></group>
+    <group ref={root} onClick={click}>
+      {/* A bicycle is mostly gaps: this is what a finger can hit. */}
+      <mesh visible={false} position-y={1.5}><boxGeometry args={[4, 3, 1.8]} /></mesh>
+      <group ref={body}><RideBody key={driving} name={driving} driver /></group>
     </group>
   );
 }

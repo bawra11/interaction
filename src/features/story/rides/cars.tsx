@@ -40,7 +40,7 @@ export function Roadster({ driver }: { driver?: boolean }) {
         </group>
       ))}
       <Box size={[0.3, 0.2, 1.4]} r={0.08} at={[0.22, 0.98, 0]} m={DARK} />
-      <Hoop r={0.17} tube={0.03} at={[0, 1.12, -0.37]} turn={[0, Math.PI / 2 - 0.2, 0]} m={DARK} />
+      <Hoop r={0.17} tube={0.03} at={[0, 1.12, 0.37]} turn={[0, Math.PI / 2 - 0.2, 0]} m={DARK} />
       <Box size={[0.03, 0.52, 1.42]} r={0.01} at={[0.2, 1.24, 0]} turn={[0, 0, 0.75]} m={GLASS} />
       <Pipe through={[[0.42, 0.96, 0.8], [0.14, 1.3, 0.72], [0.02, 1.44, 0.5], [0.02, 1.45, -0.5], [0.14, 1.3, -0.72], [0.42, 0.96, -0.8]]} r={0.035} m={DARK} />
       {BOTH.map((s) => <group key={s} position={[0.16, 1.06, s * 0.98]}><Ball r={0.12} squash={[0.7, 0.65, 1]} m={paint} /><Rod a={[0, -0.04, 0]} b={[0.06, -0.1, -s * 0.14]} r={0.025} m={DARK} /></group>)}
@@ -72,7 +72,7 @@ export function Roadster({ driver }: { driver?: boolean }) {
       <Plate x={2.24} y={0.41} w={0.5} /><Plate x={-2.23} y={0.7} w={0.5} back />
 
       {BOTH.flatMap((s) => [1.45, -1.45].map((x) => <Wheel key={`${x}${s}`} x={x} z={s * 0.95} r={0.46} w={0.3} spokes={5} thick={0.15} />))}
-      {driver && <group position={[-0.72, 0.48, -0.37]}><Hero at={[0, 0, 0]} turn={Math.PI / 2} stop={NOW} pose="drive" scale={0.72} /></group>}
+      {driver && <group position={[-0.72, 0.48, 0.37]}><Hero at={[0, 0, 0]} turn={Math.PI / 2} stop={NOW} pose="drive" scale={0.72} /></group>}
     </>
   );
 }

@@ -60,7 +60,7 @@ export function Sketch() {
 
   return (
     <group>
-      <Cat stop={1} at={[-4.1, 0, 3.6]} turn={0.2} posto={[-2.9, 0, 3.9]} />
+      <Cat stop={1} at={[-3.3, 0, 2.9]} turn={0.2} posto={[-2.1, 0, 3.3]} />
       <group position={[1.4, 0, -5.4]} rotation-y={-0.16} scale={0.86}>
         <group position-y={4.5} rotation-x={-0.1}>
           <mesh onPointerMove={move} onPointerDown={move}>
@@ -75,13 +75,13 @@ export function Sketch() {
       <Hero at={[7.9, 0, -2.6]} turn={-0.7} stop={2} pose="raise" mood="proud" scale={1.12} />
 
       {/* paint pots and a fat pencil */}
-      {[["#e5383b", -6.6], ["#f9c80e", -5.4], ["#2f7de1", -6.2]].map(([c, x], i) => (
+      {[["#e5383b", -8.2], ["#f9c80e", -7], ["#2f7de1", -7.8]].map(([c, x], i) => (
         <group key={i} position={[x as number, 0, 2.2 + i * 0.9]}>
           <mesh position-y={0.4} material={paint("#ffffff")} castShadow><cylinderGeometry args={[0.46, 0.4, 0.8, 20]} /></mesh>
           <mesh position-y={0.79} material={paint(c as string)}><cylinderGeometry args={[0.4, 0.4, 0.06, 20]} /></mesh>
         </group>
       ))}
-      <group position={[5.2, 0.26, 3.6]} rotation={[0, 0.35, Math.PI / 2]}>
+      <group position={[1.8, 0.26, 2.9]} rotation={[0, 0.35, Math.PI / 2]}>
         <mesh material={paint("#f2a71b")} castShadow><cylinderGeometry args={[0.26, 0.26, 4.4, 6]} /></mesh>
         <mesh material={paint("#eac9a0")} position-y={2.55} castShadow><coneGeometry args={[0.26, 0.7, 6]} /></mesh>
         <mesh material={paint("#34343f")} position-y={2.82}><coneGeometry args={[0.09, 0.24, 6]} /></mesh>

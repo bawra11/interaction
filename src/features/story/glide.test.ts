@@ -1,6 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { along, FADE, glide, pageAt, reading, trickTime } from "./glide.ts";
+import { along, chain, EXTRA, FADE, glide, pageAt } from "./glide.ts";
+import { LAP } from "./lap.ts";
+import { poseAt, STOP_COUNT } from "./route.ts";
+import { FROM, LASTS, TO } from "./smash.ts";
 
 const samples = (from: number, to: number) => {
   const g = glide(from, to), n = Math.round(g.seconds * 60);
@@ -36,66 +39,68 @@ test("the corner, where the bus turns and the world changes, takes about a secon
 });
 
 test("a whole stop takes 3 to 5 seconds", () => {
-  for (let s = 0; s < 10; s++) { const { seconds } = glide(s + 0.5, s + 1.6); assert.ok(seconds > 3 && seconds < (s === 8 ? 10 : s === 7 ? 6 : 5), `${seconds}`); }
+  for (let s = 0; s < 10; s++) { const { seconds } = glide(s + 0.5, s + 1.6); assert.ok(seconds > 3 && seconds < (s === 0 ? 6 : 5), `${seconds}`); }
 });
 
 test("nowhere to go takes no time", () => { assert.ok(glide(2, 2).seconds < 0.01); assert.equal(glide(2, 2).at(1), 2); });
 
-test("a joke stays long enough to read, but not all day", () => {
-  assert.equal(reading(""), 0);
-  assert.ok(reading("Saved. Frame it. Credit me.") > 1500);
-  assert.ok(reading("x".repeat(70)) > 5000);
-  assert.ok(reading("x".repeat(500)) <= 8000);
+const LOOP = LAP / 19;
+/** The trip a button starts, 60 times a second. */
+const pressed = (from: number, to: number, at = from) => {
+  const g = glide(from, to, { at, long: LOOP }), n = Math.round(g.seconds * 60);
+  return Array.from({ length: n + 1 }, (_, i) => ({ at: g.at(i / n), lap: g.lap(i / n) }));
+};
+/** How fast the ride really goes, in metres a second. */
+const speeds = (trip: { at: number; lap: number }[]) => trip.slice(1).map((b, i) => {
+  const a = trip[i], p = poseAt(a.at / STOP_COUNT), q = poseAt(b.at / STOP_COUNT);
+  return (Math.hypot(q.x - p.x, q.z - p.z) + ((b.lap || (a.lap > 0.5 ? 1 : 0)) - a.lap) * LAP) * 60;
 });
 
-test("a button that does a trick first: the bus is already moving, and never stands still again", () => {
-  for (const [a, b] of [[0.45, 1.39], [3.68, 4.55], [9.5, 10.75]]) {
-    const g = glide(a, b, 1.8), n = Math.round(g.seconds * 60), at = Array.from({ length: n + 1 }, (_, i) => g.at(i / n));
-    const v = at.slice(1).map((x, i) => (x - at[i]) * 60);
-    assert.ok(v[14] > 0.04, `a quarter of a second in it does ${v[14]}`);
-    for (let i = 15; i < n - 60; i++) assert.ok(v[i] > 0.04, `frame ${i} does ${v[i]}`);
-    const trick = at[Math.round(1.8 * 60)] - a;
-    assert.ok(trick > 0.1 && trick < 0.25, `rolls ${trick} of a stop during the trick`);
-    assert.ok(v[108 + 40] > 0.2, `two thirds of a second later it does ${v[148]}`);
-    assert.equal(at.at(-1), b);
-    const fastest = Math.max(...v); for (let i = 1; i < v.length; i++) assert.ok(Math.abs(v[i] - v[i - 1]) < fastest * 0.06, `jumps at ${i}`);
+test("a button takes the long way round: one whole loop, and time to read on the way", () => {
+  for (const [a, b] of [[1.39, 2.5], [3.68, 4.55], [6.55, 7.5], [9.5, 10.75]]) {
+    const trip = pressed(a, b), stop = Math.floor(a);
+    assert.ok(Math.max(...trip.map((t) => t.lap)) > 0.97);
+    assert.equal(trip.at(-1)!.at, b); assert.equal(trip.at(-1)!.lap, 0);
+    const read = trip.filter((t) => t.at < stop + FADE).length / 60;
+    assert.ok(read > 4 && read < 7, `${read} seconds to read`);
   }
 });
 
-test("with no trick it pulls away briskly", () => {
-  const g = glide(7.5, 8.35), n = Math.round(g.seconds * 60);
-  assert.ok((g.at(30 / n) - g.at(29 / n)) * 60 > 0.2);
-});
-
-test("the slow roll lasts as long as the trick and the joke need, but never past the words fading", () => {
-  assert.equal(trickTime(1.5, "", 0.4), 1.5);
-  assert.ok(trickTime(1, "x".repeat(60), 0.4) > 4.5);
-  assert.ok(trickTime(1, "x".repeat(60), 0.68) > 4.5);
-  assert.equal(trickTime(2, "", 0.9), 0);
-});
-
-test("however long the joke, the words are still there when it has been read", () => {
-  for (const local of [0.39, 0.5, 0.55, 0.68, 0.79]) for (const read of [2, 4, 6, 8]) {
-    const g = glide(3 + local, 4.55, read), still = g.at(read / g.seconds);
-    assert.ok(still < 3 + FADE + 1e-6, `gone at ${still}`);
-    assert.ok(still > 3 + local + 0.01, "stands still");
+test("and never dawdles: from the first half second to the next stop it keeps up a proper speed, without a jerk", () => {
+  for (const [a, b] of [[1.39, 2.5], [3.68, 4.55], [5.42, 6.55], [9.5, 10.75]]) {
+    const v = speeds(pressed(a, b));
+    for (let i = 36; i < v.length - 70; i++) assert.ok(v[i] > 2.5, `${v[i].toFixed(1)} at frame ${i} of ${v.length}`);
+    for (let i = 1; i < v.length; i++) assert.ok(Math.abs(v[i] - v[i - 1]) < 1.3, `jerks at ${i}: ${v[i - 1]} to ${v[i]}`);
   }
+});
+
+test("the first stop: the smash takes as long as it should, then the loop", () => {
+  const trip = pressed(0.45, 1.39, TO), inside = trip.filter((t) => t.at > FROM && t.at < TO).length / 60;
+  assert.ok(Math.abs(inside - LASTS) < 0.5, `${inside} seconds`);
+  assert.ok(Math.max(...trip.map((t) => t.lap)) > 0.97);
+});
+
+test("one trip after another", () => {
+  const c = chain(glide(8.7, 8.2), glide(8.2, 9.5, { at: 8.6, long: LOOP }));
+  assert.ok(Math.abs(c.at(0) - 8.7) < 1e-6 && Math.abs(c.at(1) - 9.5) < 1e-6);
+  let low = 9, last = 8.7, lap = 0; for (let i = 0; i <= 600; i++) { const a = c.at(i / 600); assert.ok(Math.abs(a - last) < 0.05); last = a; low = Math.min(low, a); lap = Math.max(lap, c.lap(i / 600)); }
+  assert.ok(Math.abs(low - 8.2) < 0.01 && lap > 0.95);
 });
 
 test("the bus sets off with the first dot of scrolling, not a whole screen later", () => {
   assert.equal(along(-0.99, 0.99, 0.45), 0);
   assert.ok(along(-0.9, 0.99, 0.45) > 0.02);
   assert.equal(along(0.45, 0.99, 0.45), 0.45);
-  assert.equal(along(3.2, 0.99, 0.45), 3.2);
+  assert.ok(Math.abs(along(3.2 + EXTRA, 0.99, 0.45) - 3.2) < 1e-9);
   assert.equal(along(-2, 0.99, 0.45), 0);
 });
 
-test("the page keeps up with the bus: one is the other, read backwards", () => {
-  for (const at of [-0.99, -0.5, 0, 0.45, 2.2]) assert.ok(Math.abs(pageAt(along(at, 0.99, 0.45), 0.99, 0.45) - at) < 1e-9);
+test("the smash has a screen of page to itself", () => {
+  const page = (at: number) => pageAt(at, 0.99, 0.45);
+  assert.ok(page(TO) - page(FROM) > 0.85 && page(TO) - page(FROM) < 1.2);
+  for (let i = 0; i < 400; i++) assert.ok(along((i + 1) / 100, 0.99, 0.45) >= along(i / 100, 0.99, 0.45));
 });
 
-test("the page breaking takes long enough to read what it says about it", () => {
-  const g = glide(8.35, 9.5), n = Math.round(g.seconds * 60); let seen = 0;
-  for (let i = 0; i <= n; i++) { const at = g.at(i / n); if (at > 8.5 && at < 8 + FADE) seen += 1 / 60; }
-  assert.ok(seen > 3.5, `${seen} seconds`);
+test("the page keeps up with the bus: one is the other, read backwards", () => {
+  for (const at of [-0.99, -0.5, 0, 0.45, 0.7, 1.2, 2.2]) assert.ok(Math.abs(pageAt(along(at, 0.99, 0.45), 0.99, 0.45) - at) < 1e-9);
 });

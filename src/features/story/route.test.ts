@@ -29,26 +29,35 @@ test("corners are round: it goes from along one street to along the next", () =>
   }
 });
 
-test("it only leaves the road to go through the loading page", () => {
+/** Every place at the stop with the loading page, as seen from the page. */
+const past = (ram: number) => Array.from({ length: 701 }, (_, i) => { const local = 0.15 + i / 1000, p = poseAt((CRASH_STOP + local) / STOP_COUNT, ram), leg = legAt(CRASH_STOP); return { local, x: p.x - leg.x - STAGE, z: p.z - leg.z, heading: p.heading }; });
+
+test("it only leaves the road to go round the loading page", () => {
   for (const { stop, local, x, z } of samples) {
-    if (local < 0.15 || local > 0.85) continue;
+    if (local < 0.15 || local > 0.85 || stop === CRASH_STOP) continue;
     const leg = legAt(stop), off = Math.abs(-Math.sin(leg.heading) * (x - leg.x) - Math.cos(leg.heading) * (z - leg.z));
-    if (stop === CRASH_STOP) continue;
     assert.ok(off < 0.01, `off the road at stop ${stop + 1}, ${local}`);
   }
 });
 
-test("the page breaks exactly when the nose of the bus reaches it, and the bus is slow when it does", () => {
-  // How far in front of the page the nearest corner of the nose is.
-  const gap = (local: number) => {
-    const p = poseAt((CRASH_STOP + local) / STOP_COUNT), leg = legAt(CRASH_STOP), c = Math.cos(p.heading), s = Math.sin(p.heading);
-    return Math.min(...[-0.8, 0.8].map((w) => Math.sin(PAGE.turn) * (p.x + c * 2.3 - s * w - leg.x - STAGE - PAGE.x) + Math.cos(PAGE.turn) * (p.z - s * 2.3 - c * w - leg.z - PAGE.z)));
-  };
-  assert.ok(Math.abs(gap(CRASH)) < 0.06, `${gap(CRASH).toFixed(2)} away: ${[0.36, 0.38, 0.4, 0.42, 0.44, 0.46].map((l) => gap(l).toFixed(2))}`);
-  for (let l = 0.1; l < CRASH - 0.02; l += 0.01) assert.ok(gap(l) > 0.05, `through the page before it breaks, at ${l}`);
-  assert.ok(poseAt((CRASH_STOP + CRASH) / STOP_COUNT).heading > 0.55, "it turns to face the page");
-  const speed = (stop: number, local: number) => { const a = poseAt((stop + local) / STOP_COUNT), b = poseAt((stop + local + 0.01) / STOP_COUNT); return Math.hypot(b.x - a.x, b.z - a.z); };
-  assert.ok(speed(CRASH_STOP, CRASH) < speed(7, 0.98) * 0.6);
+test("scrolling goes round the end of the page without touching it, and back to the road", () => {
+  const way = past(0);
+  for (const { x, z, heading } of way) for (const [ahead, side] of [[2, 0.9], [2, -0.9], [-2, 0.9], [-2, -0.9], [0, -0.9]]) {
+    const px = x + Math.cos(heading) * ahead + Math.sin(heading) * side, pz = z - Math.sin(heading) * ahead + Math.cos(heading) * side;
+    const c = Math.cos(PAGE.turn), s = Math.sin(PAGE.turn), along = (px - PAGE.x) * c - (pz - PAGE.z) * s, off = (px - PAGE.x) * s + (pz - PAGE.z) * c;
+    assert.ok(Math.abs(off) > 0.1 || along < -PAGE.wide / 2 - 0.1, `clips it at ${x.toFixed(1)}: ${off.toFixed(2)} off, ${along.toFixed(2)} along`);
+  }
+  assert.ok(Math.abs(way.at(-1)!.z) < 0.2);
+});
+
+test("the button goes straight through it, the page breaks exactly when the nose arrives, and both ways end in the same place", () => {
+  const way = past(1);
+  for (const { z, heading } of way) assert.ok(Math.abs(z) < 1e-9 && Math.abs(heading) < 1e-9);
+  const at = way.find((p) => p.local >= CRASH)!;
+  const crosses = PAGE.x + (PAGE.z * Math.cos(PAGE.turn)) / Math.sin(PAGE.turn);
+  assert.ok(Math.abs(at.x + 2 - crosses) < 0.25, `nose ${at.x + 2}, page ${crosses}`);
+  const a = past(0).at(-1)!, b = way.at(-1)!;
+  assert.ok(Math.hypot(a.x - b.x, a.z - b.z) < 0.2);
 });
 
 test("it visits 11 stops in order", () => {

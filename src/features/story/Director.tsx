@@ -4,21 +4,34 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { useRef } from "react";
 import * as THREE from "three";
 import { remix } from "@/features/remix";
-import { live, rewindIfNeeded, smashTime } from "./live";
+import { live, rewindIfNeeded } from "./live";
 import { LOOKS, NUMBER_KEYS } from "./looks";
-import { aimAt, poseAt, STOP_COUNT } from "./route";
-import { holdAt } from "./smash";
+import { CRASH_STOP, RUN_UP } from "./crash";
+import { lapped } from "./lap";
+import { aimAt, poseAt, STOP_COUNT, type Pose } from "./route";
+import { FROM, held, holdAt } from "./smash";
 
 const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
 const smooth = (t: number) => t * t * (3 - 2 * t);
 const spot = new THREE.Vector3();
+/** Lean a little to one side of each stop, then to the other side of the next. */
+const lean = (at: number) => Math.PI / 4 + Math.sin(at * Math.PI) * 0.3;
+/** How far on each stop's loop goes before it turns off, so that it goes round what stands there and stays in the picture. */
+const ON = [4, 4, 5, 2.5, 3.2, 3, 4, 1.5, 4, 3];
+
+/** Straight at the loading page, once the button has been pressed and there is room for a run at it. Round it otherwise. */
+function aimAtPage({ stop, local }: Pose, dt: number) {
+  if (stop !== CRASH_STOP) { live.charge = live.ramming = false; live.ram = 0; return; }
+  if (live.charge && local < RUN_UP + 0.03) { live.charge = false; live.ramming = true; }
+  else if (live.driven === null && local < 0.12) live.ramming = false;
+  live.ram = clamp01(live.ram + (live.ramming ? dt : -dt) * 2.5);
+}
 const paperA = new THREE.Color(), inkA = new THREE.Color();
 
 /** Moves the camera, blends the looks and keeps `live` up to date. */
 export function Director() {
   const { camera, scene, size, viewport, setDpr } = useThree();
   const aim = useRef(new THREE.Vector3());
-  const held = useRef<{ x: number; y: number; z: number; azimuth: number; distance: number } | null>(null);
   const pace = useRef({ frames: 0, seconds: 0 });
 
   useFrame((_, dt) => {
@@ -33,7 +46,14 @@ export function Director() {
     }
     if (live.driven !== null) live.progress = Math.min(1, live.driven);
     else live.progress += (live.target - live.progress) * (1 - Math.exp(-Math.min(dt, 0.1) * 9));
-    const pose = (live.pose = poseAt(live.progress));
+    // A loop that was cut short finishes by itself, the shorter way.
+    if (live.driven === null && live.lap) {
+      live.lap += Math.sign(live.lap - 0.35) * dt * 0.9;
+      if (live.lap <= 0 || live.lap >= 1) live.lap = 0;
+    }
+    const at = live.progress * STOP_COUNT, pose = poseAt(held(at) / STOP_COUNT, live.ram);
+    live.pose = live.lap ? lapped(pose, live.lap, ON[pose.stop]) : pose;
+    aimAtPage(pose, dt);
     rewindIfNeeded();
     const { stop, local } = pose;
 
@@ -49,17 +69,16 @@ export function Director() {
     const portrait = size.width < 800;
     const look = aimAt(live.progress, portrait ? 1.5 : 0);
     aim.current.set(look.x, look.y, look.z);
-    // Lean a little to one side of each stop, then to the other side of the next.
-    let azimuth = Math.PI / 4 + Math.sin(live.progress * STOP_COUNT * Math.PI) * 0.3;
-    let distance = live.look.dist * (portrait ? 1.7 : 1);
-    // While the bus is smashed, the camera goes wherever the bus goes: same distance, same side.
-    const smash = live.smash, t0 = smashTime(), hold = smash && t0 !== null ? holdAt(t0, smash.hit) : 0;
-    if (!hold) held.current = null;
-    else {
-      const h = (held.current ??= { x: aim.current.x - pose.x, y: aim.current.y, z: aim.current.z - pose.z, azimuth, distance });
-      aim.current.lerp(spot.set(pose.x + h.x, h.y, pose.z + h.z), hold);
-      azimuth += (h.azimuth - azimuth) * hold;
-      distance += (h.distance - distance) * hold;
+    let azimuth = lean(at);
+    const distance = live.look.dist * (portrait ? 1.7 : 1);
+    // A phone is too narrow for the whole loop, so there the camera looks after the ride.
+    if (portrait) { aim.current.x += (live.pose.x - pose.x) * 0.5; aim.current.z += (live.pose.z - pose.z) * 0.5; }
+    // While the ride is smashed, the camera goes wherever the ride goes: same distance, same side.
+    const hold = holdAt(at);
+    if (hold) {
+      const view = aimAt(FROM / STOP_COUNT, portrait ? 1.5 : 0), from = poseAt(FROM / STOP_COUNT);
+      aim.current.lerp(spot.set(view.x + pose.x - from.x, view.y, view.z + pose.z - from.z), hold);
+      azimuth += (lean(FROM) - azimuth) * hold;
     }
     cam.position.set(
       aim.current.x + Math.cos(azimuth) * distance,

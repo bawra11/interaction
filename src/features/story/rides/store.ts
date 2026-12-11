@@ -1,10 +1,10 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import type { RideName } from "./garage";
+import { START, type RideName } from "./garage";
 
 /** What the visitor drives, and which place of the turntable they are looking at. Gone when they leave, like everything else. */
-let state: { driving: RideName; place: number } = { driving: "bus", place: 0 };
+let state: { driving: RideName; place: number } = { driving: START, place: 0 };
 const first = state;
 const listeners = new Set<() => void>();
 

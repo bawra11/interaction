@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { onTable, turnTo } from "./garage.ts";
+import { onTable, RIDES, START, turnTo } from "./garage.ts";
 
 test("four rides always wait on the turntable, and never the one you are driving", () => {
   for (const now of ["bus", "roadster", "tourer", "boxy", "climber"] as const) {
@@ -21,4 +21,10 @@ test("the turntable takes the short way round and ends on the ride you picked", 
     assert.ok(Math.abs(to - from) <= 2);
     assert.equal(((to % 4) + 4) % 4, pick);
   }
+});
+
+test("the story starts on the bicycle, and it is the only ride without a headlight", () => {
+  assert.equal(START, "climber");
+  assert.deepEqual(onTable(START), ["roadster", "tourer", "boxy", "bus"]);
+  for (const [name, r] of Object.entries(RIDES)) assert.equal(r.lamps.length > 0, name !== "climber");
 });

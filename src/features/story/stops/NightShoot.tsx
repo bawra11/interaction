@@ -10,7 +10,7 @@ import { live, onRewind, useStage } from "../live";
 import { canvasTexture, paint } from "../materials";
 import { RIDES } from "../rides/garage";
 import { useGarage } from "../rides/store";
-import { legAt } from "../route";
+import { legAt, STAGE } from "../route";
 import { NightCrew } from "./NightCrew";
 
 const W = 1600, H = 900;
@@ -76,7 +76,7 @@ export function NightShoot() {
 
   return (
     <group>
-      <Cat stop={4} at={[5.4, 0, 2.5]} turn={0.2} />
+      <Cat stop={4} at={[4.3, 0, 3]} turn={0.2} />
       {bokeh.map((b, i) => <sprite key={i} position={b.at} scale={b.size} material={b.m} />)}
       <group ref={streaks}>
         {trails.map((t, i) => <mesh key={i} geometry={t.geo}><meshBasicMaterial color={t.colour} toneMapped={false} /></mesh>)}
@@ -93,7 +93,7 @@ export function NightShoot() {
       <NightCrew />
       <Hero at={[6, 0, -4.4]} turn={-0.5} stop={5} pose="point" scale={1.25} />
       <Lamp stop={4} at={[7, 5, 1]} power={60} colour="#8fa8ff" reach={16} />
-      <Lamp stop={4} at={[-2, 3, 4]} power={46} colour="#ffb36b" reach={14} />
+      <Lamp stop={4} at={[-2, 4.5, 8.5]} power={110} colour="#ffb36b" reach={14} />
 
       {/* a studio flash */}
       <group position={[12.6, 0, 3]}>
@@ -104,21 +104,27 @@ export function NightShoot() {
   );
 }
 
-/** Two soft beams that ride along with the bus. */
+/** The headlights of whatever you drive, if it has any. A bicycle has you. */
 function BusLights() {
   const ref = useRef<THREE.Group>(null!);
   const beam = useMemo(() => new THREE.MeshBasicMaterial({ color: "#ffe7b0", map: canvasTexture(8, 128, (c) => { const g = c.createLinearGradient(0, 0, 0, 128); g.addColorStop(0, "#777"); g.addColorStop(0.9, "#000"); c.fillStyle = g; c.fillRect(0, 0, 8, 128); }), transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }), []);
   const pool = useMemo(() => canvasTexture(128, 128, (c) => { const g = c.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, "#fff"); g.addColorStop(1, "#000"); c.fillStyle = g; c.fillRect(0, 0, 128, 128); }), []);
   const flare = useMemo(() => new THREE.SpriteMaterial({ color: "#6f9dff", map: canvasTexture(256, 16, (c) => { const g = c.createRadialGradient(128, 8, 0, 128, 8, 128); g.addColorStop(0, "#fff"); g.addColorStop(0.25, "#777"); g.addColorStop(1, "#000"); c.fillStyle = g; c.scale(1, 1); c.fillRect(0, 5, 256, 6); }), transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false }), []);
   const { nose, lampY, lamps } = RIDES[useGarage().driving];
-  useStage(4, () => { ref.current.position.x = live.pose.x - (legX() + 10); });
+  const glow = useMemo(() => new THREE.SpriteMaterial({ color: "#ffd98a", map: pool, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }), [pool]);
+  useStage(4, (_, __, t) => {
+    const { x, z, heading } = live.pose, leg = legAt(4);
+    ref.current.position.set(x - leg.x - STAGE, 0, z - leg.z);
+    ref.current.rotation.y = heading;
+    glow.opacity = 0.85 + Math.sin(t * 5) * 0.1;
+  });
   return (
     <group ref={ref}>
       {lamps.map((z) => <mesh key={z} material={beam} position={[nose + 2.2, lampY - 0.04, z]} rotation-z={Math.PI / 2}><coneGeometry args={[0.95, 4.6, 24, 1, true]} /></mesh>)}
       {/* anamorphic glass smears every lamp sideways */}
       {lamps.map((z) => <sprite key={z} material={flare} position={[nose + 0.1, lampY, z]} scale={[6, 0.34, 1]} />)}
-      <mesh position={[4.8, 0.03, 0]} rotation-x={-Math.PI / 2} scale={[1.7, 1, 1]}><circleGeometry args={[2.1, 32]} /><meshBasicMaterial map={pool} color="#ffdf9a" transparent opacity={0.5} blending={THREE.AdditiveBlending} depthWrite={false} /></mesh>
+      {lamps.map((z) => <sprite key={z} material={glow} position={[nose + 0.12, lampY, z]} scale={2} />)}
+      {lamps.length > 0 && <mesh position={[4.8, 0.03, 0]} rotation-x={-Math.PI / 2} scale={[1.7, 1, 1]}><circleGeometry args={[2.1, 32]} /><meshBasicMaterial map={pool} color="#ffdf9a" transparent opacity={0.5} blending={THREE.AdditiveBlending} depthWrite={false} /></mesh>}
     </group>
   );
 }
-const legX = () => legAt(4).x;

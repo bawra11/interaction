@@ -14,6 +14,24 @@ const taper = (w: number, from = 0.15) => (t: number) => w * Math.min(1, (from +
 const SIDES = [1, -1] as const;
 const EYE = { x: 0.34, y: -0.07 }, BROW = { x: 0.35, y: 0.25 };
 
+/** A star painted round the left eye, following the face. */
+function star(head: Head) {
+  const ROUND = 100, OUT = 5, at: number[] = [], faces: number[] = [];
+  for (let i = 0; i <= ROUND; i++) {
+    const a = (i / ROUND) * Math.PI * 2, point = Math.abs((((i / ROUND) * 5 + 0.25) % 1) - 0.5) * 2, far = 0.26 + 0.2 * point ** 1.4;
+    for (let k = 0; k <= OUT; k++) {
+      const r = 0.185 + ((far - 0.185) * k) / OUT, x = EYE.x + Math.sin(a) * r, y = EYE.y + Math.cos(a) * r;
+      at.push(x, y, surface(x, y, head) + 0.014);
+      if (i && k) { const n = i * (OUT + 1) + k; faces.push(n - OUT - 2, n, n - 1, n - OUT - 2, n - OUT - 1, n); }
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(at, 3));
+  g.setIndex(faces);
+  g.computeVertexNormals();
+  return g;
+}
+
 /** Every shape on the face, drawn once. Those with a side are drawn for the right and mirrored. */
 const make = (head: Head) => {
   const strip = (path: [number, number][], width: (t: number) => number, lift?: number, puff?: number) => ribbon(path, width, lift, puff, head);
@@ -33,6 +51,12 @@ const make = (head: Head) => {
   tuft: strip([[0, -0.7], [0, -0.78], [0, -0.86], [0, -0.94], [0, -1]], (t) => 0.075 + 0.17 * t ** 1.8, 0.015, 0.03),
   lipTop: strip([[-0.25, -0.56], [-0.11, -0.525], [0, -0.532], [0.11, -0.525], [0.25, -0.56]], taper(0.036), 0.014, 0.03),
   lipLow: strip([[-0.21, -0.58], [-0.1, -0.618], [0, -0.628], [0.1, -0.618], [0.21, -0.58]], taper(0.048), 0.012, 0.035),
+  // kohl along the lower lid, the flick at the end of it, and a night without sleep
+  kohl: strip([[0.15, -0.12], [0.23, -0.205], [0.34, -0.235], [0.46, -0.2], [0.55, -0.09]], taper(0.021), 0.062),
+  wing: strip([[0.5, -0.07], [0.58, -0.02], [0.66, 0.05]], (t) => 0.034 * (1 - t), 0.05),
+  bag: strip([[0.19, -0.27], [0.27, -0.325], [0.36, -0.335], [0.47, -0.28]], taper(0.034), 0.014, 0.012),
+  bindi: strip([[0, 0.29], [0, 0.23]], taper(0.034, 0.5), 0.014, 0.01),
+  star: star(head),
   line: strip([[-0.24, -0.568], [0, -0.57], [0.24, -0.568]], taper(0.013), 0.048),
   smirkLine: strip([[-0.23, -0.575], [0, -0.58], [0.16, -0.56], [0.3, -0.5]], taper(0.015), 0.048),
   grinLips: strip([[-0.33, -0.48], [-0.2, -0.565], [0, -0.605], [0.2, -0.565], [0.33, -0.48]], taper(0.12, 0.1), 0.012, 0.02),
@@ -55,7 +79,9 @@ export function Face({ hero, look, r, mood, hat, skin, hair, laughing }: { hero:
   const shut = useRef<(THREE.Mesh | null)[]>([]), smiles = useRef<(THREE.Mesh | null)[]>([]), rest = useRef<THREE.Group>(null!), grin = useRef<THREE.Group>(null!), smirk = useRef<THREE.Mesh>(null!), line = useRef<THREE.Mesh>(null!);
   const now = useRef({ x: 0, y: 0, up: 0, tilt: 0 });
   const face = useMemo(() => new THREE.MeshStandardMaterial({ color: hero.skin, roughness: 0.6, vertexColors: true }), [hero.skin]);
-  const lips = useMemo(() => new THREE.MeshStandardMaterial({ color: new THREE.Color(hero.skin).multiply(new THREE.Color("#dfb3a6")), roughness: 0.45 }), [hero.skin]);
+  const lips = useMemo(() => new THREE.MeshStandardMaterial({ color: look.lips ?? new THREE.Color(hero.skin).multiply(new THREE.Color("#dfb3a6")), roughness: look.lips ? 0.25 : 0.45 }), [hero.skin, look.lips]);
+  const earTone = useMemo(() => new THREE.MeshStandardMaterial({ color: new THREE.Color(hero.skin).multiply(new THREE.Color("#dfb3a6")), roughness: 0.45 }), [hero.skin]), bags = useMemo(() => new THREE.MeshStandardMaterial({ color: new THREE.Color(hero.skin).multiply(new THREE.Color("#8f6f86")), roughness: 0.7 }), [hero.skin]);
+  const kohl = look.eyes === "kajal" || look.eyes === "winged";
   const zMap = useMemo(() => canvasTexture(64, 64, (c) => { c.fillStyle = "#3f7be0"; c.font = `58px ${displayFont()}`; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("Z", 32, 35); }), []);
 
   useFrame(({ clock }, dt) => {
@@ -82,7 +108,7 @@ export function Face({ hero, look, r, mood, hat, skin, hair, laughing }: { hero:
         <group key={s}>
           <group position={[s * (head.x - 0.05), -0.2, -0.02]} rotation={[0, s * 0.5, -s * 0.12]}>
             <mesh material={skin} scale={[0.1, 0.24, 0.17]}><sphereGeometry args={[1, 16, 14]} /></mesh>
-            <mesh material={lips} position={[s * 0.035, 0.01, 0.06]} scale={[0.06, 0.14, 0.1]}><sphereGeometry args={[1, 12, 10]} /></mesh>
+            <mesh material={earTone} position={[s * 0.035, 0.01, 0.06]} scale={[0.06, 0.14, 0.1]}><sphereGeometry args={[1, 12, 10]} /></mesh>
           </group>
           {/* the eye and everything that moves with it */}
           <group ref={(e) => { eyes.current[i] = e; }}>
@@ -96,7 +122,11 @@ export function Face({ hero, look, r, mood, hat, skin, hair, laughing }: { hero:
               <mesh ref={(e) => { lids.current[i] = e; }} material={skin} scale={[0.2, 0.185, 0.122]}><sphereGeometry args={[1, 24, 12, 0, Math.PI * 2, 0, Math.PI * 0.36]} /></mesh>
             </group>
             <mesh geometry={g.lid} material={ink} scale-x={s} />
+            {kohl && <mesh geometry={g.kohl} material={ink} scale-x={s} />}
           </group>
+          {look.eyes === "winged" && <mesh geometry={g.wing} material={ink} scale-x={s} />}
+          {look.tired && <mesh geometry={g.bag} material={bags} scale-x={s} />}
+          {look.ears && <Earring kind={look.ears} at={[s * (head.x + 0.02), -0.42, 0.04]} />}
           <mesh ref={(e) => { shut.current[i] = e; }} geometry={g.shut} scale-x={s} material={ink} />
           <mesh ref={(e) => { smiles.current[i] = e; }} geometry={g.smile} scale-x={s} material={ink} />
           {hero.hair !== "none" && <group scale-x={s}><mesh ref={(e) => { brows.current[i] = e; }} position={[BROW.x, BROW.y, surface(BROW.x, BROW.y, head)]} geometry={g.brow} material={hair} /></group>}
@@ -113,6 +143,9 @@ export function Face({ hero, look, r, mood, hat, skin, hair, laughing }: { hero:
         <mesh ref={line} geometry={g.line} material={MOUTH} /><mesh ref={smirk} geometry={g.smirkLine} material={MOUTH} />
       </group>
       <group ref={grin}><mesh geometry={g.grinLips} material={lips} /><mesh geometry={g.grinDark} material={MOUTH} /><mesh geometry={g.teeth} material={TEETH} /></group>
+      {look.eyes === "star" && <mesh geometry={g.star} material={PAINTED} />}
+      {look.bindi && <mesh geometry={g.bindi} material={BINDI} />}
+      {look.nosePin && <mesh material={GOLD} position={[0.15, -0.28, 0.93]}><sphereGeometry args={[0.032, 12, 10]} /></mesh>}
       {look.face === "goatee" && (
         <>
           <mesh geometry={g.tuft} material={hair} />
@@ -135,6 +168,23 @@ export function Face({ hero, look, r, mood, hat, skin, hair, laughing }: { hero:
           <mesh material={paint("#e0ae00")} position-y={0.5} scale={[0.16, 0.8, 1]}><sphereGeometry args={[1, 16, 12, 0, Math.PI * 2, 0, Math.PI / 2]} /></mesh>
         </>
       )}
+    </group>
+  );
+}
+
+const GOLD = new THREE.MeshStandardMaterial({ color: "#e2b040", roughness: 0.25, metalness: 0.35 }), BINDI = paint("#c1121f", 0.6);
+const PAINTED = new THREE.MeshStandardMaterial({ color: "#ff3d86", roughness: 0.6, side: THREE.DoubleSide });
+
+/** Hangs from the lobe. A jhumka is a small bell. */
+function Earring({ kind, at }: { kind: NonNullable<Look["ears"]>; at: [number, number, number] }) {
+  if (kind === "studs") return <mesh material={GOLD} position={at}><sphereGeometry args={[0.055, 14, 12]} /></mesh>;
+  if (kind === "hoops") return <mesh material={GOLD} position={[at[0], at[1] - 0.19, at[2]]} rotation-y={0.35} castShadow><torusGeometry args={[0.19, 0.026, 10, 36]} /></mesh>;
+  return (
+    <group position={at}>
+      <mesh material={GOLD}><sphereGeometry args={[0.06, 14, 12]} /></mesh>
+      <mesh material={GOLD} position-y={-0.22} castShadow><sphereGeometry args={[0.13, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2]} /></mesh>
+      <mesh material={GOLD} position-y={-0.1}><cylinderGeometry args={[0.02, 0.03, 0.12, 8]} /></mesh>
+      {[0, 1, 2, 3, 4, 5, 6].map((i) => <mesh key={i} material={GOLD} position={[Math.cos(i * 0.9) * 0.115, -0.25, Math.sin(i * 0.9) * 0.115]}><sphereGeometry args={[0.03, 8, 8]} /></mesh>)}
     </group>
   );
 }

@@ -2,7 +2,9 @@
 
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { HEADS } from "./shape";
+import { paint } from "../materials";
+import { Bow } from "./Body";
+import { HEADS, skull } from "./shape";
 import type { Hairdo } from "./wardrobe";
 
 /** All hair is combed for this head, and stretched to fit any other. */
@@ -84,17 +86,128 @@ const straight = () => {
   return out;
 };
 
+/** Shaved on one side, and everything there is swept over to the other. */
+const swept = () => {
+  const out: THREE.Matrix4[] = [];
+  for (const { i, n } of dotted(240, -0.2)) {
+    if (n.z > 0.05 && n.y < 0.7) continue; // the face
+    if (n.x < -0.42 || (n.x < 0.3 && n.y < 0.3) || (n.y < 0.16 && n.z > -0.3)) continue; // the shaved side, the back, the ear
+    const low = n.x > 0.6 && n.y < 0.5, flow = low ? new THREE.Vector3(0.15, -1, 0.1) : new THREE.Vector3(1, -0.1, n.z > 0 ? 0.3 : -0.2);
+    out.push(lump(onHead(n, 0.12 + Math.max(0, n.y) * 0.08), flow.addScaledVector(n, -flow.dot(n)).normalize().addScaledVector(n, 0.12), 0.26 + (i % 3) * 0.02, 0.11, 0.65));
+  }
+  // The front falls across the forehead, further and further down.
+  for (let row = 0; row < 3; row++) for (let i = 0; i < 14; i++) {
+    const x = -0.42 + i * 0.085, y = 0.78 + row * 0.12 - Math.max(0, x) ** 2 * 0.75;
+    out.push(lump(new THREE.Vector3(x, y, 0.7 - row * 0.13 - x * x * 0.55), new THREE.Vector3(1, 0.2 - Math.max(0, x) * 1.3, 0.1), 0.24, 0.11, 0.8));
+  }
+  return out;
+};
+
+/** A plait: lumps that cross over, thinner and thinner, coming forward over the shoulder. */
+const plait = () => Array.from({ length: 9 }, (_, i) => {
+  const t = i / 8;
+  return lump(new THREE.Vector3(0.74 + Math.sin(t * 2.2) * 0.18 + (i % 2 ? 0.03 : -0.03), -0.22 - t * 1.5, -0.2 + t * 0.62), new THREE.Vector3(i % 2 ? 0.6 : -0.6, -1, 0.2), 0.16, 0.16 - t * 0.055, 0.95);
+});
+
+/** Hair cut straight across the forehead. */
+const fringe = () => Array.from({ length: 15 }, (_, i) => {
+  const x = -0.63 + i * 0.09;
+  return lump(new THREE.Vector3(x, 0.55 - x * x * 0.1, 0.78 - x * x * 0.72), new THREE.Vector3(x * 0.15, -1, 0.1), 0.23, 0.085, 0.7);
+});
+
+/** The edge of a pudding basin, all the way round. */
+const basin = () => Array.from({ length: 44 }, (_, i) => {
+  const a = (i / 44) * Math.PI * 2, x = Math.sin(a), z = Math.cos(a), low = 0.44 - Math.max(0, -z) * 0.3 - Math.abs(x) * 0.1;
+  return lump(new THREE.Vector3(x * 0.88, low, z * 0.92), new THREE.Vector3(x * 0.1, -1, z * 0.1), 0.2 + (i % 3) * 0.015, 0.1, 0.85);
+});
+
 const bake = (list: THREE.Matrix4[], fine: boolean) => mergeGeometries(list.map((m) => new THREE.SphereGeometry(1, fine ? 12 : 9, fine ? 9 : 7).applyMatrix4(m)))!;
-const COMBS = { curly, underHat, baby, afro, straight };
+const COMBS = { curly, underHat, baby, afro, straight, swept, plait, fringe, basin };
 const combed: Partial<Record<keyof typeof COMBS, THREE.BufferGeometry>> = {};
 const comb = (name: keyof typeof COMBS) => (combed[name] ??= bake(COMBS[name](), name !== "afro"));
 
 const Cap = ({ material, big }: { material: THREE.Material; big: number }) => <mesh material={material} rotation-x={-0.36} scale={[HEAD.x * big, HEAD.y * (big - 0.02), HEAD.z * (big + 0.02)]} castShadow><sphereGeometry args={[1, 32, 18, 0, Math.PI * 2, 0, Math.PI * 0.45]} /></mesh>;
 const Sideburns = ({ material }: { material: THREE.Material }) => SIDES.map((s) => <mesh key={s} material={material} position={[s * 0.755, 0.1, 0.15]} rotation-z={s * 0.02} scale={[0.05, 0.3, 0.1]}><sphereGeometry args={[1, 10, 8]} /></mesh>);
 
+/** Hair combed close, as a skin over the skull that sinks into it at the hairline. `line` is how high that is. */
+function close(line: (x: number, z: number) => number, thick: (x: number, y: number, z: number) => number) {
+  const g = skull(0).deleteAttribute("color"), p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const [x, y, z] = [p.getX(i), p.getY(i), p.getZ(i)], t = Math.min(1, Math.max(0, (y - line(x, z) + 0.1) / 0.2)), k = 0.92 + (thick(x, y, z) - 0.92) * t * t * (3 - 2 * t);
+    p.setXYZ(i, x * k, y * k, z * k);
+  }
+  g.computeVertexNormals();
+  return g;
+}
+const SHELLS = {
+  /** From a parting in the middle: high on the forehead, over the top of the ears, down to the neck. */
+  flat: () => close((x, z) => (z > 0 ? 0.62 - x * x * 0.75 : 0.62 - x * x * 0.75 + z * 1.5), (x, _, z) => 1.11 - 0.07 * Math.exp(-((x / 0.045) ** 2)) * (z > -0.3 ? 1 : 0)),
+  /** A pudding basin, and whoever was holding the scissors. */
+  bowl: () => close((_, z) => (z > 0 ? 0.36 : 0.36 + z * 0.45), (_, y) => 1.2 - Math.max(0, y - 0.4) * 0.09),
+  /** Nothing on the right, or at the back. */
+  top: () => close((x, z) => 0.55 - x * 0.35 + Math.max(0, -z) * 0.15, () => 1.1),
+};
+const shells: Partial<Record<keyof typeof SHELLS, THREE.BufferGeometry>> = {};
+const Shell = ({ kind, material }: { kind: keyof typeof SHELLS; material: THREE.Material }) => <mesh geometry={(shells[kind] ??= SHELLS[kind]())} material={material} castShadow />;
+/** A lump of hair on its own: where, and how big. */
+const Lump = ({ material, at, size, lean = 0 }: { material: THREE.Material; at: [number, number, number]; size: [number, number, number]; lean?: number }) => <mesh material={material} position={at} rotation-z={lean} scale={size} castShadow><sphereGeometry args={[1, 22, 16]} /></mesh>;
+const RIBBON = "#e0284f";
+const Band = ({ at, r, turn = [Math.PI / 2, 0, 0] }: { at: [number, number, number]; r: number; turn?: [number, number, number] }) => <mesh material={paint(RIBBON)} position={at} rotation={turn}><torusGeometry args={[r, 0.05, 8, 20]} /></mesh>;
+const Plaits = ({ material }: { material: THREE.Material }) => SIDES.map((s) => (
+  <group key={s} scale-x={s}>
+    <mesh geometry={comb("plait")} material={material} castShadow />
+    <Band at={[0.89, -1.66, 0.38]} r={0.08} /><Bow at={[0.9, -1.64, 0.48]} size={1.2} material={paint(RIBBON)} />
+    <Lump material={material} at={[0.9, -1.84, 0.42]} size={[0.1, 0.15, 0.1]} />
+  </group>
+));
+
+/** Every other way to wear it. */
+function Style({ style, material: m }: { style: Hairdo; material: THREE.Material }) {
+  if (style === "fountain") return (
+    <>
+      <mesh geometry={comb("baby")} material={m} />
+      <Band at={[0, 1.1, 0.02]} r={0.1} />
+      {[0, 1, 2, 3, 4, 5, 6].map((i) => { const a = i * 0.9, out = i ? 0.2 : 0; return <Lump key={i} material={m} at={[Math.cos(a) * out, i ? 1.28 : 1.34, Math.sin(a) * out]} size={[0.075, 0.2, 0.075]} lean={-Math.cos(a) * out * 3.4} />; })}
+    </>
+  );
+  if (style === "pigtails") return (
+    <>
+      <Shell kind="flat" material={m} /><mesh geometry={comb("fringe")} material={m} />
+      {SIDES.map((s) => (
+        <group key={s} scale-x={s}>
+          <Bow at={[0.95, 0.46, 0.05]} size={1.7} material={paint(RIBBON)} />
+          <Lump material={m} at={[1.12, 0.3, -0.06]} size={[0.24, 0.24, 0.24]} /><Lump material={m} at={[1.26, 0.02, -0.04]} size={[0.22, 0.3, 0.22]} lean={0.25} /><Lump material={m} at={[1.31, -0.28, 0]} size={[0.13, 0.22, 0.13]} />
+        </group>
+      ))}
+    </>
+  );
+  if (style === "plaits") return <><Shell kind="flat" material={m} /><Plaits material={m} /></>;
+  if (style === "ponytail") return (
+    <>
+      <Shell kind="flat" material={m} /><Band at={[0.2, 1.06, -0.42]} r={0.17} turn={[1.1, 0.3, 0]} />
+      <Lump material={m} at={[0.34, 1.2, -0.56]} size={[0.28, 0.27, 0.28]} /><Lump material={m} at={[0.8, 0.96, -0.66]} size={[0.36, 0.27, 0.25]} lean={-0.7} /><Lump material={m} at={[1.08, 0.46, -0.66]} size={[0.24, 0.46, 0.23]} lean={0.12} /><Lump material={m} at={[1.08, 0, -0.6]} size={[0.13, 0.36, 0.14]} lean={-0.1} />
+    </>
+  );
+  if (style === "bob") return (
+    <>
+      <Shell kind="flat" material={m} /><mesh geometry={comb("fringe")} material={m} castShadow />
+      <Lump material={m} at={[0, -0.12, -0.36]} size={[0.92, 0.74, 0.58]} />
+      {SIDES.map((s) => <Lump key={s} material={m} at={[s * 0.82, -0.12, 0.04]} size={[0.2, 0.66, 0.4]} lean={s * 0.06} />)}
+    </>
+  );
+  if (style === "buns") return <><Shell kind="flat" material={m} />{SIDES.map((s) => <group key={s} scale-x={s}><Lump material={m} at={[0.62, 1.1, -0.1]} size={[0.34, 0.34, 0.34]} /><Band at={[0.5, 0.92, -0.08]} r={0.22} turn={[Math.PI / 2 + 0.1, 0.6, 0]} /></group>)}</>;
+  if (style === "bowl") return (
+    <>
+      <Shell kind="bowl" material={m} /><mesh geometry={comb("basin")} material={m} castShadow />
+      <Lump material={m} at={[0, 0.1, -0.42]} size={[0.8, 0.5, 0.5]} />
+    </>
+  );
+  return <><Shell kind="top" material={m} /><mesh geometry={comb("swept")} material={m} castShadow /></>;
+}
+
 export function Hair({ style, material, hat }: { style: Hairdo; material: THREE.Material; hat?: boolean }) {
   if (style === "none" || style === "shaved") return null;
-  if (hat) return <mesh geometry={comb("underHat")} material={material} castShadow />;
+  if (hat) return <><mesh geometry={comb("underHat")} material={material} castShadow />{style === "plaits" && <Plaits material={material} />}{style === "bun" && <Lump material={material} at={[0.5, -0.5, -0.7]} size={[0.34, 0.34, 0.34]} />}</>;
   if (style === "baby") return <mesh geometry={comb("baby")} material={material} />;
   if (style === "afro") return (
     <>
@@ -105,9 +218,10 @@ export function Hair({ style, material, hat }: { style: Hairdo; material: THREE.
   );
   if (style === "curly") return <><Cap material={material} big={1.15} /><mesh geometry={comb("curly")} material={material} castShadow /><Sideburns material={material} /></>;
   if (style === "straight") return <><Cap material={material} big={1.14} /><mesh geometry={comb("straight")} material={material} castShadow /><Sideburns material={material} /></>;
+  if (style !== "bun" && style !== "long" && style !== "short") return <Style style={style} material={material} />;
   return (
     <>
-      <mesh material={material} rotation-x={-0.42} scale={[HEAD.x * 1.14, HEAD.y * 1.1, HEAD.z * 1.14]} castShadow><sphereGeometry args={[1, 32, 16, 0, Math.PI * 2, 0, Math.PI * 0.46]} /></mesh>
+      <Shell kind="flat" material={material} />
       {style === "bun" && <mesh material={material} position={[0, 1.2, -0.3]} castShadow><sphereGeometry args={[0.38, 20, 16]} /></mesh>}
       {style === "long" && (
         <>

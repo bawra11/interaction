@@ -6,10 +6,10 @@ import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { Cat } from "../cat/Cat";
 import { Hero, type Puppet } from "../hero/Hero";
-import { live, smashTime, useStage } from "../live";
+import { live, useStage } from "../live";
 import { canvasTexture, paint, pageFont } from "../materials";
 import { poseAt, STAGE, STOP_COUNT } from "../route";
-import { childAt } from "../smash";
+import { childAt, held, smashAt, TO } from "../smash";
 
 const letter = (text: string, back: string, front: string) =>
   canvasTexture(256, 256, (c) => {
@@ -35,12 +35,12 @@ const MALLET = (
     </group>
   </>
 );
-const SEAT = { x: 0.9, z: -4.1, turn: 0.5 }, AT_BUS = -3;
+const SEAT = { x: 0.9, z: -4.1, turn: 0.5 }, AT_RIDE = { x: poseAt(held(TO) / STOP_COUNT).x - STAGE + 0.2, z: -3 };
 
 /** A child's floor: the first letter of Bengali, Hindi and English, a lattu, a ball, a kite and crayons. */
 export function Floor() {
   const top = useRef<THREE.Group>(null!);
-  const child = useRef<THREE.Group>(null!), puppet = useRef<Puppet>(childAt(0, 1));
+  const child = useRef<THREE.Group>(null!), puppet = useRef<Puppet>(childAt(0));
   const blockGeo = useMemo(() => new RoundedBoxGeometry(2.3, 2.3, 2.3, 2, 0.1), []);
   const blocks = useMemo(() => [
     { m: new THREE.MeshStandardMaterial({ map: letter("অ", "#f9c80e", "#d7263d") }), at: [-6.2, 1.15, -2.8] as const, spin: 0.3 },
@@ -59,11 +59,9 @@ export function Floor() {
   });
 
   useStage(0, () => {
-    const t = smashTime(), { smash } = live, now = t !== null && smash ? childAt(t, smash.hit) : childAt(0, 1);
+    const now = childAt(smashAt(live.progress * STOP_COUNT) ?? 0);
     puppet.current = now;
-    // Wherever the bus is going to be, that is where the trouble is.
-    const there = smash ? Math.min(3, poseAt(smash.to / STOP_COUNT).x - STAGE + 0.2) : SEAT.x;
-    child.current.position.set(SEAT.x + (there - SEAT.x) * now.near, 0, SEAT.z + (AT_BUS - SEAT.z) * now.near);
+    child.current.position.set(SEAT.x + (AT_RIDE.x - SEAT.x) * now.near, 0, SEAT.z + (AT_RIDE.z - SEAT.z) * now.near);
     child.current.rotation.y = SEAT.turn * (1 - now.near);
   });
 

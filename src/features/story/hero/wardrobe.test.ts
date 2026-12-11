@@ -1,9 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { DEFAULTS } from "../../remix/tokens.ts";
+import { DEFAULTS, GENDERS, HAIRS, PRESETS, type Hero } from "../../remix/tokens.ts";
 import { dress, NOW } from "./wardrobe.ts";
 
-const hero = DEFAULTS.hero, at = (stop: number) => dress(stop, hero);
+const hero = DEFAULTS.hero, stops = Array.from({ length: NOW }, (_, i) => i + 1);
+/** Somebody who has just picked this, and perhaps changed a thing or two. */
+const as = (gender: Hero["gender"], stop: number, changed: Partial<Hero> = {}) => dress(stop, { ...hero, gender, ...PRESETS[gender], ...changed }, PRESETS[gender]);
+const at = (stop: number) => as("he", stop);
 
 test("who baWra is at every stop", () => {
   assert.deepEqual([at(1).face, at(1).head, at(1).hair], ["none", "round", "baby"]);
@@ -20,9 +23,38 @@ test("who baWra is at every stop", () => {
   assert.equal(NOW, 11);
 });
 
-test("what the visitor picks beats what baWra was wearing", () => {
-  for (let stop = 1; stop <= 11; stop++) {
-    const look = dress(stop, { ...hero, hair: "long", beard: false });
-    assert.deepEqual([look.hair, look.face, look.stubble], ["long", "none", 0]);
+test("everybody gets eleven looks of their own, growing up at the same speed", () => {
+  for (const gender of ["she", "they"] as const) {
+    assert.ok(new Set(stops.map((n) => JSON.stringify({ ...as(gender, n), age: 0 }))).size >= 9, "the same look again and again");
+    for (const n of stops) {
+      const look = as(gender, n), his = at(n);
+      assert.deepEqual([look.age, look.head, look.size], [his.age, his.head, his.size]);
+      assert.deepEqual([look.face, look.stubble], ["none", 0]);
+      assert.notDeepEqual(look, his);
+    }
+  }
+  for (const n of stops) assert.notDeepEqual(as("she", n), as("they", n));
+});
+
+test("the same story for everybody: shaved at 4, wild at 5 and 6, tired at 7, dressed up at 8, on holiday at 11", () => {
+  for (const gender of ["she", "they"] as const) {
+    const look = (n: number) => as(gender, n);
+    assert.equal(look(1).hair === "fountain" || look(1).hair === "baby", true);
+    assert.equal(look(4).hair, "shaved"); assert.ok(look(4).eyes && look(4).ears);
+    assert.deepEqual([look(5).hair, look(6).hair], ["afro", "afro"]);
+    assert.ok(look(7).tired);
+    assert.equal(look(8).wears, "formal");
+    assert.equal(look(9).hair, PRESETS[gender].hair);
+    assert.equal(look(11).wears, "holiday");
+    assert.deepEqual({ ...look(11), wears: 0, age: 0 }, { ...look(10), wears: 0, age: 0 });
+  }
+});
+
+test("what the visitor picks beats what was worn", () => {
+  for (const gender of GENDERS) for (const n of stops) {
+    for (const hair of HAIRS) if (hair !== PRESETS[gender].hair) assert.equal(as(gender, n, { hair }).hair, hair);
+    const other = as(gender, n, { beard: !PRESETS[gender].beard });
+    if (gender === "he") assert.deepEqual([other.face, other.stubble], ["none", 0]);
+    else assert.deepEqual([other.face, other.stubble], [at(n).face, at(n).stubble]);
   }
 });

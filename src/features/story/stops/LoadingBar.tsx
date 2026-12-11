@@ -6,16 +6,16 @@ import { Cat } from "../cat/Cat";
 import { Hero } from "../hero/Hero";
 import { play } from "@/features/sound";
 import { CRASH, CRASH_STOP, fall, PAGE } from "../crash";
-import { onAct, onRewind, say, useStage } from "../live";
+import { live, onAct, say, useStage } from "../live";
 import { boardTexture, displayFont, pageFont, paint } from "../materials";
 
-const CW = 1000, CH = 560, COLS = 9, ROWS = 5, WIDE = 11, TALL = 6.2;
+const CW = 1000, CH = 560, COLS = 9, ROWS = 5, WIDE = PAGE.wide, TALL = 6.2;
 const AFTER = ["Fixed. I believe the term is a hard refresh.", "It's already broken. Leave it. It's legacy now."];
 
-/** A page that takes ten seconds to load, until something red takes it personally. */
+/** A page that takes ten seconds to load. Scrolling goes round it, like everybody does; the button goes through it. */
 export function LoadingBar() {
   const pieces = useRef<THREE.Group>(null!);
-  const state = useRef({ seconds: 0, drawn: "", byHand: false, smashed: false });
+  const state = useRef({ seconds: 0, drawn: "", smashed: false });
 
   const page = useMemo(() => {
     const el = document.createElement("canvas");
@@ -38,11 +38,10 @@ export function LoadingBar() {
   const bits = useMemo(() => Array.from({ length: COLS * ROWS }, (_, i) => {
     const home = new THREE.Vector3(-WIDE / 2 + (WIDE / COLS) * ((i % COLS) + 0.5), 0.5 + (TALL / ROWS) * (Math.floor(i / COLS) + 0.5), 0);
     const x = home.x, y = home.y - 1.4, far = Math.hypot(x, y) + 0.6;
-    return { home, push: new THREE.Vector3((x / far) * 7 + Math.sin(i * 3.1) * 1.5, 4 + (y / far) * 5 + (i % 3), -3 - 9 / far + Math.cos(i * 1.7) * 2.5), spin: new THREE.Vector3(Math.sin(i * 5) * 6, Math.cos(i * 4) * 6, Math.sin(i * 2) * 5) };
+    return { home, push: new THREE.Vector3((x / far) * 7 + Math.sin(i * 3.1) * 1.5, 4 + (y / far) * 5 + (i % 3), 3 + 9 / far + Math.cos(i * 1.7) * 2.5), spin: new THREE.Vector3(Math.sin(i * 5) * 6, Math.cos(i * 4) * 6, Math.sin(i * 2) * 5) };
   }), []);
 
-  useEffect(() => onAct(CRASH_STOP, () => { const s = state.current; s.byHand = true; if (s.smashed) say(CRASH_STOP, AFTER[1]); }), []);
-  useEffect(() => onRewind(CRASH_STOP, () => { state.current = { seconds: 0, drawn: "", byHand: false, smashed: false }; }), []);
+  useEffect(() => onAct(CRASH_STOP, () => { live.charge = true; say(CRASH_STOP, AFTER[Number(state.current.smashed)]); }), []);
 
   const drawPage = (seconds: number) => {
     const { c } = page, part = Math.min(0.97, seconds / 10.4);
@@ -60,10 +59,11 @@ export function LoadingBar() {
   };
 
   useStage(CRASH_STOP, (local, dt, time) => {
-    const s = state.current, after = Math.max(0, local - CRASH) * 6;
-    if (after > 0 && !s.smashed) { s.smashed = true; play("crash"); say(CRASH_STOP, s.byHand ? AFTER[0] : "Nobody waits ten seconds. I only made it visible."); }
+    const s = state.current, after = live.ramming ? Math.max(0, local - CRASH) * 6 : 0;
+    if (after > 0 && !s.smashed) { s.smashed = true; play("crash"); }
     if (after === 0) {
-      if (s.smashed) { s.smashed = s.byHand = false; say(CRASH_STOP, ""); }
+      if (s.smashed) s.seconds = 0;
+      s.smashed = false;
       s.seconds += dt;
       const key = s.seconds.toFixed(1);
       if (key !== s.drawn) { s.drawn = key; drawPage(s.seconds); }
@@ -78,7 +78,7 @@ export function LoadingBar() {
 
   return (
     <group>
-      <Cat stop={8} at={[3.5, 4, -5.9]} turn={-0.2} />
+      <Cat stop={8} at={[4.8, 0, -2]} turn={0.2} />
       <group position={[PAGE.x, 0, PAGE.z]} rotation-y={PAGE.turn}>
         <group ref={pieces}>{page.geos.map((g, i) => <mesh key={i} geometry={g} material={page.material} position={bits[i].home} castShadow />)}</group>
         <group position={[0, 0, -2.6]}>
@@ -87,7 +87,7 @@ export function LoadingBar() {
         </group>
       </group>
 
-      <Hero at={[-1.3, 0, -6]} turn={0.1} stop={9} pose="shrug" mood="roll" scale={1.25} />
+      <Hero at={[-4.8, 0, -5]} turn={0.6} stop={9} pose="shrug" mood="roll" scale={1.25} />
     </group>
   );
 }

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Word } from "@/features/remix";
 import { resetStory } from "./live";
+import { START } from "./rides/garage";
 import { setGarage } from "./rides/store";
 import { stopRolling } from "./roll";
 
@@ -21,7 +22,7 @@ export function StoryLink() {
   const rewatch = (e: React.MouseEvent) => {
     e.preventDefault();
     stopRolling();
-    setGarage({ driving: "bus", place: 0 });
+    setGarage({ driving: START, place: 0 });
     resetStory();
     history.replaceState(null, "", location.pathname); // or a reload would jump back down to the toys
     scrollTo({ top: 0, behavior: "instant" });

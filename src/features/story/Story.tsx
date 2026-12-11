@@ -9,13 +9,14 @@ import { play, SoundButton } from "@/features/sound";
 import { STOPS } from "./copy";
 import { Finder } from "./Finder";
 import { emitAct, findCat, hasFound, live, onAct, onSay, say } from "./live";
-import { CRASH, CRASH_STOP } from "./crash";
-import { reading, trickTime } from "./glide";
+import { CRASH_STOP, RUN_UP } from "./crash";
+import { chain, EXTRA, glide } from "./glide";
+import { LAP } from "./lap";
 import { onTable, RIDES } from "./rides/garage";
 import { garage, setGarage, useGarage } from "./rides/store";
 import { FIRST_REST, follow, measure, roll, stopRolling } from "./roll";
-import { LEAVE, plan, smashTrip } from "./smash";
-import { STOP_COUNT } from "./route";
+import { LEG, STOP_COUNT } from "./route";
+import { TO } from "./smash";
 import { Stills } from "./Stills";
 import css from "./Story.module.css";
 
@@ -23,9 +24,10 @@ const World = dynamic(() => import("./World"), { ssr: false });
 const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
 const ACT_SOUNDS = ["pop", "pop", "bell", "shutter", "shutter", "pop", "ding", "ding", "pop", "pop", "ding"] as const;
 
-/** Where in each stop the story rests when it drives itself, and how many seconds each button's trick needs the stage for. */
-const REST = [FIRST_REST, 0.39, 0.5, 0.68, 0.55, 0.42, 0.55, 0.5, 0.35, 0.5, 0.75];
-const TRICK = [0, 1.6, 1.1, 1, 1.2, 1.7, 1.2, 1.6, 0, 2];
+/** Where in each stop the story rests when it drives itself. */
+const REST = [FIRST_REST, 0.39, 0.5, 0.68, 0.55, 0.42, 0.55, 0.5, 0.34, 0.5, 0.75];
+/** Where the loop begins once the ride is through the loading page. */
+const AFTER_PAGE = CRASH_STOP + 0.72;
 /** What is said over the wreck. */
 const WRECKS = ["It worked before. It works after. What happened in between is called research.", "Broken in half a second, fixed in two. Your last agency needed a Gantt chart.", "No screws left over this time. I honestly don't know why either."];
 const REBUILDS = 3;
@@ -51,7 +53,6 @@ class Safe extends Component<{ onBreak: () => void; children: React.ReactNode },
 export function Story() {
   const root = useRef<HTMLElement>(null);
   const road = useRef<HTMLDivElement>(null);
-  const told = useRef<Record<number, string>>({});
   const handing = useRef(false), wrecks = useRef(0);
   const [mode, setMode] = useState<"deciding" | "3d" | "still">("deciding");
   const [awake, setAwake] = useState(true);
@@ -59,7 +60,6 @@ export function Story() {
   const broken = useRef({ times: 0, last: 0 });
 
   useEffect(() => setMode(canDo3D() ? "3d" : "still"), []);
-  useEffect(() => onSay((stop, text) => { told.current[stop] = text; }), []);
 
   // Scroll position is the whole timeline. (A layout effect: it stops in the same breath as the page goes.)
   useLayoutEffect(() => {
@@ -99,25 +99,23 @@ export function Story() {
     setTimeout(() => (document.hidden ? addEventListener("visibilitychange", again, { once: true }) : again()), 400);
   }, []);
 
-  const driveTo = (stop: number, wait = 0, trick = 0, from?: number) => roll(road.current!, STOP_COUNT, stop + REST[stop], wait, trick, from);
+  const driveTo = (stop: number, from?: number) => roll(road.current!, STOP_COUNT, stop + REST[stop], from);
   const act = (i: number) => {
     play(ACT_SOUNDS[i]);
     emitAct(i);
-    if (i === SMASH) return; // smash() hears about it, and so it does if somebody taps the bus instead
+    if (i === SMASH) return; // heard below
     if (i === LAST) return takeItOut();
     if (i === CARD) return handOver();
     next(i);
   };
-  useEffect(() => onAct(SMASH, () => {
-    const now = performance.now(), busy = live.smash && now < live.smash.began + (live.smash.hit + LEAVE) * 1000;
-    if (!busy) live.smash = { ...plan(live.pose.local), began: now, says: WRECKS[wrecks.current++ % WRECKS.length] };
-    const { began, says, ...smash } = live.smash!;
-    follow(road.current!, STOP_COUNT, () => smashTrip(smash, SMASH + 1 + REST[SMASH + 1], reading(says) / 1000), 0, began);
-  }), []);
+  // Or somebody taps the ride itself.
+  useEffect(() => onAct(SMASH, () => { say(SMASH, WRECKS[wrecks.current++ % WRECKS.length]); next(SMASH); }), []);
+  /** On to the next stop, the long way round, so that what was just said can be read. */
   const next = (i: number) => {
-    // The bus rolls on slowly while the trick plays and the joke lands. Going through the page is part of the drive, so that goes straight away.
-    const ram = i === CRASH_STOP && live.pose.local < CRASH;
-    driveTo(i + 1, 0, ram ? 0 : trickTime(TRICK[i], told.current[i] ?? "", live.pose.local));
+    const from = measure(road.current!, STOP_COUNT).at, to = i + 1 + REST[i + 1];
+    const tour = (set: number, loop: number) => glide(set, to, { at: Math.max(set, loop), long: LAP / LEG, done: live.lap });
+    const late = i === CRASH_STOP && !live.ramming && live.pose.local > RUN_UP;
+    follow(road.current!, STOP_COUNT, late ? chain(glide(from, i + RUN_UP), tour(i + RUN_UP, AFTER_PAGE)) : tour(from, i === SMASH ? TO : i === CRASH_STOP ? AFTER_PAGE : from));
   };
   /** The business card. The bus waits until the save window is closed, then drives on, unless the visitor already has. */
   const handOver = async () => {
@@ -140,7 +138,7 @@ export function Story() {
       scrollTo({ top: scrollY + road.current!.getBoundingClientRect().top, behavior: "instant" });
       live.progress = live.target = 0;
       delete page.leaving;
-      driveTo(0, 0, 0, 0);
+      driveTo(0, 0);
     }, 500);
   };
   const start = () => {
@@ -159,7 +157,7 @@ export function Story() {
       )}
       <Opening start={start} />
 
-      <div ref={road} className={mode === "still" ? undefined : css.road} style={mode === "still" ? undefined : { height: `${STOP_COUNT * 110}svh` }}>
+      <div ref={road} className={mode === "still" ? undefined : css.road} style={mode === "still" ? undefined : { height: `${(STOP_COUNT + EXTRA) * 110}svh` }}>
         {mode === "still" ? <Stills /> : (
           <div className={css.window}>
             <Finder />
@@ -234,7 +232,7 @@ function Opening({ start }: { start: () => void }) {
       onPointerCancel={() => { drag.current = null; live.pull = 0; }}
     >
       <h1 className={css.title}><Word k="opening.title">Some assembly required.</Word></h1>
-      <p className={`hand ${css.intro}`}><Word k="opening.intro">{"I'm {name}. I build websites and apps. I'd call them excellent, but I'm biased, so I hired a toy bus."}</Word></p>
+      <p className={`hand ${css.intro}`}><Word k="opening.intro">{"I'm {name}. I build websites and apps. I'd call them excellent, but I'm biased, so I got a bicycle to vouch for me."}</Word></p>
       <button className="ticket" data-tone="red" onClick={() => spring(1, 320, (t) => t * (2 - t), go)}><Word k="opening.pull">Hold me back. It has been tried.</Word></button>
     </section>
   );

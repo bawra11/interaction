@@ -2,6 +2,7 @@ import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { useRemix } from "@/features/remix";
 import { Hero, type Rig } from "../hero/Hero";
 import { seen } from "../hero/reach";
 import { NOW } from "../hero/wardrobe";
@@ -100,7 +101,7 @@ const ROTOR_BLUE = coat("#7d93bd", 0.4), STAND = coat("#f9c80e", 0.5), GRIP_END 
 
 /** The hill bicycle: red frame, a coil where your dignity goes, tyres like a crocodile's back. Engine not included, engine is you. */
 export function Climber({ driver }: { driver?: boolean }) {
-  const frame = useMemo(() => coat("#d7263d", 0.35), []);
+  const { bus } = useRemix(), frame = useMemo(() => coat(bus.body, 0.35), [bus.body]);
   const crank = useRef<THREE.Group>(null), treads = useRef<(THREE.Mesh | null)[]>([]);
   const rig = useMemo(() => ({ ...HILL_RIG, turning: crank }), []);
   // However the cranks turn, a pedal stays level.

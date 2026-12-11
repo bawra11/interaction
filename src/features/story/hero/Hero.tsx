@@ -3,7 +3,7 @@
 import { useFrame, type ThreeEvent } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import { useRemix } from "@/features/remix";
+import { PRESETS, useRemix } from "@/features/remix";
 import { Arm, Leg, outfit, Trunk } from "./Body";
 import { Face } from "./Face";
 import type { Grip } from "./Hand";
@@ -72,7 +72,7 @@ export function Hero({ at, turn = 0, stop, pose = "stand", mood = "cool", scale 
     trim: new THREE.MeshStandardMaterial({ color: hero.shirt, roughness: 0.8, side: THREE.DoubleSide }),
   }), [hero.skin, hero.hairColour, hero.shirt]);
   useEffect(() => () => { m.cloth.map!.dispose(); Object.values(m).forEach((x) => x.dispose()); }, [m]);
-  const look = dress(stop, hero), { age } = look, o = useMemo(() => outfit(look.wears, m), [look.wears, m]);
+  const look = dress(stop, hero, PRESETS[hero.gender]), { age } = look, o = useMemo(() => outfit(look.wears, m), [look.wears, m]);
   // A toddler is mostly head. Legs and body do the growing.
   const leg = rig?.leg ?? 0.5 + 0.75 * age, body = 0.75 + 0.4 * age, r = (0.72 - 0.08 * age) * look.size, reach = rig?.arm ?? 0.62 + 0.32 * age;
   const hipY = rig || (p.legs && p.legs > 1) ? 0.24 : leg + 0.14;
@@ -126,7 +126,7 @@ export function Hero({ at, turn = 0, stop, pose = "stand", mood = "cool", scale 
         </group>
       ))}
       <group ref={torso} position-y={hipY} rotation-x={p.lean ?? 0}><group position-y={-hipY}>
-        <Trunk wears={look.wears} o={o} m={m} hipY={hipY} shoulderY={shoulderY} />
+        <Trunk wears={look.wears} neck={look.neck} o={o} m={m} hipY={hipY} shoulderY={shoulderY} />
 
         <group ref={armR} position={[-0.36, shoulderY - 0.1, 0]} scale-x={-1}><Arm {...arm} elbow={elbowR} wrist={p.armR?.[3]} grip={p.gripR ?? "easy"} /></group>
         <group ref={armL} position={[0.36, shoulderY - 0.1, 0]} rotation={[-lFwd, 0, lOut]}><Arm {...arm} elbow={elbowL} bend={lBend} wrist={lWrist} splay={lSplay} grip={p.gripL ?? "easy"} /></group>

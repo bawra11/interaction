@@ -1,4 +1,4 @@
-/** Everything you can drive through the story. The bus is the one you start in. */
+/** Everything you can drive through the story. */
 export const RIDES = {
   bus: { name: "Old bus", say: "The bus. Paid for, reliable, no app. Practically extinct.", nose: 2.3, lampY: 1.02, lamps: [0.68, -0.68] },
   roadster: { name: "Roadster", say: "Two seats, no roof, 22 websites. It's not a crisis if you can invoice for it.", nose: 2.2, lampY: 0.66, lamps: [0.62, -0.62] },
@@ -7,6 +7,8 @@ export const RIDES = {
   climber: { name: "Hill bicycle", say: "No engine, no doors, no roof. The suspension alone is 4 websites.", nose: 1.9, lampY: 1.64, lamps: [] },
 } as const;
 export type RideName = keyof typeof RIDES;
+/** What the story starts on. */
+export const START: RideName = "climber";
 
 const PLACES = ["roadster", "tourer", "boxy", "climber"] as const;
 

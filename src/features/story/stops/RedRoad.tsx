@@ -5,9 +5,12 @@ import * as THREE from "three";
 import { Cat } from "../cat/Cat";
 import { Hero, type Rig } from "../hero/Hero";
 import { pedal, seen } from "../hero/reach";
+import { play } from "@/features/sound";
 import { onAct, say, useStage } from "../live";
 import { canvasTexture, displayFont, pageFont, paint } from "../materials";
 
+/** Where along the stop the bell rings by itself. */
+const RINGS = 0.42;
 const BELLS = ["Tring. A notification, from before they were a business model.", "Tring tring. Nobody moved. My first lesson in marketing.", "The bell works. The brakes are on the roadmap."];
 
 function poster(back: string, front: string, word: string, draw: (c: CanvasRenderingContext2D) => void) {
@@ -85,7 +88,7 @@ function Bicycle({ bell }: { bell: React.RefObject<THREE.Group> }) {
 export function RedRoad() {
   const bell = useRef<THREE.Group>(null!);
   const ring = useRef<THREE.Mesh>(null!);
-  const rung = useRef({ at: -9, now: 0, count: 0 });
+  const rung = useRef({ at: -9, now: 0, count: 0, local: 1 });
 
   const posters = useMemo(() => [
     poster("#f9c80e", "#1b1430", "VROOM", (c) => { path(c, "M18 232q10-30 60-34 34-40 92-38 48 2 70 36 40 4 46 36l-4 14H22z"); c.save(); c.fillStyle = "#f9c80e"; path(c, "M100 196q24-24 64-24l4 24z M178 172q28 2 42 24h-38z"); c.restore(); wheel(c, 80, 246, 22); wheel(c, 226, 246, 22); }),
@@ -102,9 +105,11 @@ export function RedRoad() {
   }, []);
 
   useEffect(() => onAct(2, () => { const r = rung.current; r.at = r.now; say(2, BELLS[r.count++ % BELLS.length]); }), []);
-  useStage(2, (_, __, t) => {
+  useStage(2, (local, _, t) => {
     const r = rung.current;
     r.now = t;
+    if (r.local < RINGS && local >= RINGS) { r.at = t; play("bell"); } // just passing is enough
+    r.local = local;
     const since = t - r.at;
     bell.current.rotation.z = since < 1.2 ? Math.sin(since * 60) * 0.5 * (1.2 - since) : 0;
     ring.current.visible = since < 0.9;

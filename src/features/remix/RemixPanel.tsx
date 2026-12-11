@@ -7,7 +7,7 @@ import { COLOURS, GENDERS, HAIRS, isChanged, PRESETS, SCENE_COLOURS, type Colour
 import { originals } from "./Word";
 import css from "./RemixPanel.module.css";
 
-const TABS = ["Words", "Colours", "Hero", "Bus"] as const;
+const TABS = ["Words", "Colours", "Hero", "Ride"] as const;
 const COLOUR_NAMES: Record<ColourName, string> = { paper: "Paper", rule: "Lines", margin: "Margin", ink: "Ink", red: "Red", yellow: "Yellow" };
 
 /** A drawer of controls that let a visitor turn the site into their own, for this session. */
@@ -104,12 +104,12 @@ export function RemixPanel() {
               </div>
             )}
 
-            {tab === "Bus" && (
+            {tab === "Ride" && (
               <>
-                <label className={css.text}>Route number<input value={r.bus.number} maxLength={4} onChange={(e) => set({ bus: { ...r.bus, number: e.target.value || " " } })} onFocus={(e) => e.target.select()} /></label>
+                <label className={css.text}>Bus number<input value={r.bus.number} maxLength={4} onChange={(e) => set({ bus: { ...r.bus, number: e.target.value || " " } })} onFocus={(e) => e.target.select()} /></label>
                 <div className={css.swatches}>
                   <Swatch label="Paint" value={r.bus.body} onChange={(body) => set({ bus: { ...r.bus, body } })} />
-                  <Swatch label="Stripe" value={r.bus.stripe} onChange={(stripe) => set({ bus: { ...r.bus, stripe } })} />
+                  <Swatch label="Bus stripe" value={r.bus.stripe} onChange={(stripe) => set({ bus: { ...r.bus, stripe } })} />
                 </div>
               </>
             )}

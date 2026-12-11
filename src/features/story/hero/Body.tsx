@@ -12,13 +12,14 @@ type Outfit = { top: THREE.Material; edge: THREE.Material; legs: THREE.Material;
 /** What each way of dressing is made of. */
 export function outfit(wears: Look["wears"], m: Mats): Outfit {
   const navy = paint("#2b3350");
+  if (wears === "frock") return { top: m.trim, edge: paint("#fff4dc"), legs: m.skin, sleeve: "none", shoe: "canvas" };
   if (wears === "vest") return { top: m.trim, edge: paint("#fff4dc"), legs: navy, shorts: true, sleeve: "none", shoe: "canvas" };
   if (wears === "formal") return { top: FORMAL.shirt(), edge: FORMAL.shirt(), legs: FORMAL.trousers(), sleeve: "full", shoe: "leather" };
   if (wears === "holiday") return { top: holiday().mountains, edge: paint("#12355b"), legs: holiday().beach, shorts: true, sleeve: "short", shoe: "slipper" };
   return { top: m.cloth, edge: m.trim, legs: navy, sleeve: "wide", shoe: "canvas" };
 }
 
-export function Trunk({ wears, o, m, hipY, shoulderY }: { wears: Look["wears"]; o: Outfit; m: Mats; hipY: number; shoulderY: number }) {
+export function Trunk({ wears, neck: tied, o, m, hipY, shoulderY }: { wears: Look["wears"]; neck?: Look["neck"]; o: Outfit; m: Mats; hipY: number; shoulderY: number }) {
   const body = shoulderY - hipY - 0.06, neck = <mesh material={m.skin} position-y={shoulderY + 0.1}><cylinderGeometry args={[0.17, 0.19, 0.3, 18]} /></mesh>;
   const shoulders = <mesh material={wears === "holiday" ? o.edge : o.top} position-y={shoulderY - 0.02} scale-y={0.55} castShadow><sphereGeometry args={[0.31, 22, 12]} /></mesh>;
   if (wears === "kurta") return (
@@ -43,18 +44,29 @@ export function Trunk({ wears, o, m, hipY, shoulderY }: { wears: Look["wears"]; 
           <mesh material={paint("#15151a", 0.4)} position-y={hipY + 0.08}><cylinderGeometry args={[0.375, 0.385, 0.1, 26]} /></mesh>
           <mesh material={paint("#d8b45a", 0.3)} position={[0, hipY + 0.08, 0.38]}><boxGeometry args={[0.13, 0.1, 0.03]} /></mesh>
           {[-1, 1].map((s) => <mesh key={s} material={o.top} position={[s * 0.12, shoulderY + 0.12, 0.17]} rotation={[-0.45, s * 0.5, s * 0.5]}><boxGeometry args={[0.2, 0.13, 0.03]} /></mesh>)}
+          {tied === "bow" ? <Bow at={[0, shoulderY + 0.06, 0.32]} size={1.15} material={FORMAL.tie()} /> : <>
           <mesh material={FORMAL.tie()} position={[0, shoulderY + 0.06, 0.27]} rotation={[-0.3, 0, Math.PI]}><cylinderGeometry args={[0.05, 0.085, 0.13, 4]} /></mesh>
           <mesh material={FORMAL.tie()} position={[0, (shoulderY + hipY) / 2 + 0.06, 0.355]} rotation={[-0.05, Math.PI / 4, 0, "YXZ"]} scale={[1, 1, 1]}><cylinderGeometry args={[0.05, 0.12, long * 0.74, 4]} /></mesh>
+          </>}
         </>
       ) : (
         <>
           <mesh material={o.edge} position-y={hem} rotation-x={Math.PI / 2}><torusGeometry args={[wide, 0.022, 6, 30]} /></mesh>
+          {wears === "frock" && <mesh material={o.top} position-y={hem - 0.02} castShadow><cylinderGeometry args={[wide, 0.66, 0.34, 30, 1, true]} /></mesh>}
           <mesh material={o.edge} position={[0, shoulderY + (loose ? 0.1 : 0.06), 0.02]} rotation-x={Math.PI / 2 + 0.2}><torusGeometry args={[loose ? 0.2 : 0.235, 0.03, 8, 24]} /></mesh>
         </>
       )}
     </>
   );
 }
+
+/** A ribbon, tied. */
+export const Bow = ({ at, size = 1, material }: { at: [number, number, number]; size?: number; material: THREE.Material }) => (
+  <group position={at} scale={size}>
+    {[-1, 1].map((s) => <mesh key={s} material={material} position-x={s * 0.1} rotation-z={s * Math.PI / 2} scale-z={0.5} castShadow><coneGeometry args={[0.11, 0.19, 14]} /></mesh>)}
+    <mesh material={material}><sphereGeometry args={[0.055, 12, 10]} /></mesh>
+  </group>
+);
 
 export function Leg({ long, o, skin, knee, foot }: { long: number; o: Outfit; skin: THREE.Material; knee: (g: THREE.Group | null) => void; foot: (g: THREE.Group | null) => void }) {
   const half = long / 2, bare = !!o.shorts;

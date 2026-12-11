@@ -88,7 +88,7 @@ export function SideHustle() {
 
   return (
     <group>
-      <Cat stop={6} at={[-2.8, 0, 2.9]} turn={0.4} />
+      <Cat stop={6} at={[-1.2, 0, 2.9]} turn={0.4} />
       <group position={[0.9, 0, -5]} rotation-y={0.22}>
         <group position-y={4.6} rotation-x={-0.08} onClick={(e) => { e.stopPropagation(); if (live.pose.stop === 6) { extra.current += 1; pop(); say(6, THANKS[(extra.current - 1) % THANKS.length].replace("{n}", (GOAL + extra.current).toLocaleString("en-IN"))); } }}>
           <mesh geometry={frame} material={paint("#16205c", 0.4)} castShadow />
