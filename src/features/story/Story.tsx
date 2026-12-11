@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import { Component, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { saveCard } from "@/features/card";
-import { isEditing, RIDE_NAMES, Word } from "@/features/remix";
+import { isEditing, RIDE_NAMES, Word, type RideName } from "@/features/remix";
 import { play, SoundButton } from "@/features/sound";
 import { STOPS } from "./copy";
 import { Finder } from "./Finder";
@@ -73,7 +73,7 @@ export function Story() {
       live.target = clamp01(measure(road.current!, STOP_COUNT).at / STOP_COUNT);
       const { stop, local } = live.pose;
       panels.forEach((panel, i) => {
-        const show = i === stop ? clamp01((local - (i ? 0.05 : -0.1)) / 0.1) * (i === LAST ? 1 : 1 - clamp01((local - 0.8) / 0.08)) : 0;
+        const show = i === stop ? clamp01((local - (i ? 0.1 : -0.1)) / 0.1) * (i === LAST ? 1 : 1 - clamp01((local - 0.8) / 0.08)) : 0;
         panel.style.opacity = String(box.top > innerHeight * 0.5 ? 0 : show);
         panel.style.visibility = show > 0.02 ? "visible" : "hidden";
       });
@@ -136,7 +136,7 @@ export function Story() {
     page.leaving = "";
     setTimeout(() => {
       driveOff();
-      look({ place: 0, seated: false });
+      look({ place: 0, picked: false });
       scrollTo({ top: scrollY + road.current!.getBoundingClientRect().top, behavior: "instant" });
       live.progress = live.target = 0;
       delete page.leaving;
@@ -207,11 +207,12 @@ function Said({ stop }: { stop: number }) {
 
 /** Pick what the turntable shows. */
 function Rides() {
-  const { four, place, seated } = useGarage();
+  const { driving, four, place, picked } = useGarage();
+  const pick = (name: RideName, next: { place: number; picked: boolean }) => { touched(LAST); look(next); say(LAST, RIDES[name].say); play("ding"); };
   return (
     <div className={css.rides} role="group" aria-label="Pick a ride">
-      {four.map((name, i) => (
-        <button key={name} aria-pressed={seated && i === place} onClick={() => { touched(LAST); look({ place: i, seated: true }); say(LAST, RIDES[name].say); play("ding"); }}><Word k={`ride.${name}`}>{RIDE_NAMES[name]}</Word></button>
+      {[driving, ...four].map((name, i) => (
+        <button key={i} aria-pressed={i ? picked && i === place + 1 : !picked} onClick={() => pick(name, i ? { place: i - 1, picked: true } : { place, picked: false })}><Word k={`ride.${name}`}>{RIDE_NAMES[name]}</Word></button>
       ))}
     </div>
   );
@@ -243,7 +244,7 @@ function Opening({ start }: { start: () => void }) {
       onPointerCancel={() => { drag.current = null; live.pull = 0; }}
     >
       <h1 className={css.title}><Word k="opening.title">Some assembly required.</Word></h1>
-      <p className={`hand ${css.intro}`}><Word k="opening.intro">{"I'm {name}. I build websites and apps. I'd call them excellent, but I'm biased, so I got a bicycle to vouch for me."}</Word></p>
+      <p className={`hand ${css.intro}`}><Word k="opening.intro">{"I'm {name}. I build websites and apps. I'd call them excellent, but I'm biased."}</Word></p>
       <button className="ticket" data-tone="red" onClick={() => spring(1, 320, (t) => t * (2 - t), go)}><Word k="opening.pull">Hold me back. It has been tried.</Word></button>
     </section>
   );

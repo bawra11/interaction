@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { apertureAt, blurAt, EXPOSURE, focalAt, focusAt, frameAt, FRAMES, LONG, locked, openFor, shutterAt, WIDE, zoomAt } from "./lens.ts";
+import { angleAt, apertureAt, blurAt, EXPOSURE, focalAt, focusAt, frameAt, FRAMES, LONG, locked, openFor, shutterAt, WIDE, zoomAt } from "./lens.ts";
 
 test("the zoom runs from wide to thirty times that, and the lens gets darker", () => {
   assert.equal(focalAt(0), WIDE); assert.equal(focalAt(1), LONG); assert.equal(LONG / WIDE, 30);
@@ -15,4 +15,9 @@ test("it zooms, hunts, then locks before the story rests there", () => {
 });
 test("the shutter is open for exactly thirty seconds", () => {
   assert.equal(openFor(0), 0); assert.equal(openFor(0.9), EXPOSURE); assert.equal(frameAt(0.9), FRAMES); assert.equal(FRAMES / 24, 11);
+});
+
+test("the lens is like everybody else's where two scenes meet, so nothing jumps", () => {
+  assert.equal(angleAt(0), 30); assert.equal(angleAt(0.9), 30); assert.ok(angleAt(0.6) < 25);
+  for (let i = 1; i <= 900; i++) assert.ok(Math.abs(angleAt(i / 1000) - angleAt((i - 1) / 1000)) < 0.15);
 });

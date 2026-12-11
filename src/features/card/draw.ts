@@ -57,9 +57,8 @@ export async function drawCard(me: Me, world?: HTMLCanvasElement | null): Promis
   for (let y = 30; y < H; y += 60) { c.beginPath(); c.arc(left, y, 15, 0, Math.PI * 2); c.fill(); }
   const middle = left + STUB / 2 + 8;
   c.textAlign = "center";
-  write("ADMIT ONE CLIENT", middle, 220, `58px ${display}`, INK, STUB - 110);
+  write("Devils in Details", middle, 220, `58px ${display}`, INK, STUB - 110);
   const { data, size } = encode(vcard(me), { border: 2, ecc: "M" }), dot = Math.floor(480 / size), box = dot * size, x0 = middle - box / 2, y0 = 330;
-  c.fillStyle = "#ffffff"; c.fillRect(x0, y0, box, box);
   c.fillStyle = "#000000";
   data.forEach((row, j) => row.forEach((on, i) => { if (on) c.fillRect(x0 + i * dot, y0 + j * dot, dot, dot); }));
   write("Scan to save my number.", middle, y0 + box + 120, `58px ${hand}`, INK, STUB - 90);

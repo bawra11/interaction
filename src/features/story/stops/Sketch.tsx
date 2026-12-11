@@ -8,7 +8,7 @@ import { Editable } from "../edit/Editable";
 import { live, onAct, onRewind, say, useStage } from "../live";
 import { Cat } from "../cat/Cat";
 import { Hero } from "../hero/Hero";
-import { canvasTexture, displayFont, pageFont, paint } from "../materials";
+import { canvasTexture, displayFont, paint } from "../materials";
 import { W, H, makePainting } from "./painting";
 
 const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
@@ -19,12 +19,7 @@ const SAYS = ["You said make it pop. It popped. No revisions.", "Modern art. Onl
 /** The picture every Indian child draws. First in pencil, then flooded with paint, then yours to ruin. */
 export function Sketch() {
   const drawing = useRemix((r) => r.drawing), page = useMemo(() => makePainting(drawing), [drawing]);
-  // Software is only paper that argues back.
-  const layers = useMemo(() => canvasTexture(384, 500, (c) => {
-    c.fillStyle = "#ffffff"; c.fillRect(0, 0, 384, 500); c.fillStyle = "#16205c"; c.fillRect(0, 0, 384, 70);
-    c.font = `700 38px ${pageFont()}`; c.textBaseline = "middle"; c.fillStyle = "#ffffff"; c.fillText("Photoshop: Layers", 20, 37);
-    ["sun", "sun copy", "sun copy FINAL", "hut_v11", "DO NOT TOUCH"].forEach((name, i) => { const y = 112 + i * 82; c.fillStyle = i === 2 ? "#ffe58a" : "#eef1f8"; c.fillRect(12, y - 34, 360, 70); c.fillStyle = ["#f9c80e", "#f9c80e", "#ff7a1a", "#d7263d", "#2a9d5c"][i]; c.fillRect(24, y - 24, 50, 50); c.fillStyle = "#16205c"; c.fillText(name, 90, y + 3, 270); });
-  }), []);
+  const school = useMemo(() => { const t = new THREE.TextureLoader().load("/story/school.png"); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }, []);
   const spines = useMemo(() => ["PHOTOSHOP", "ILLUSTRATOR", "AFTER EFFECTS", "ENGG DRAWINGS"].map((words, i) => canvasTexture(640, 90, (c) => { c.fillStyle = i === 3 ? "#16205c" : "#ffffff"; c.font = `62px ${displayFont()}`; c.textAlign = "center"; c.fillText(words, 320, 68, 600); })), []);
   const dab = useRef({ hue: 0, x: -1, y: -1 });
 
@@ -48,8 +43,8 @@ export function Sketch() {
     // Pencil, then paint thrown at it, then the colours flood out from where it landed. The button does it without waiting for the scroll.
     const wash = Math.max(clamp01((local - 0.48) / 0.2), clamp01((since - 0.7) / 1.5));
     const splash = Math.max(clamp01((local - 0.42) / 0.09), clamp01(since / 0.8));
-    page.show(clamp01((local - 0.1) / 0.26), splash, wash);
-    if (local < 0.97) live.fx.fill = 0.06 + 0.5 * splash ** 0.6 + 0.6 * wash ** 1.4;
+    page.show(clamp01((local - 0.2) / 0.2), splash, wash);
+    live.fx.fill = 0.06 + 0.5 * splash ** 0.6 + 0.6 * wash ** 1.4;
   });
 
   const move = (e: ThreeEvent<PointerEvent>) => {
@@ -92,7 +87,12 @@ export function Sketch() {
         <mesh material={paint("#e86a78")} position-y={-2.35}><cylinderGeometry args={[0.26, 0.26, 0.4, 12]} /></mesh>
       </group>
 
-      <mesh position={[11.6, 5, -5.2]} rotation={[0, -0.3, 0.05]} castShadow><planeGeometry args={[3, 3.9]} /><meshBasicMaterial map={layers} toneMapped={false} side={THREE.DoubleSide} /></mesh>
+      {/* the board outside my school */}
+      <group position={[13.3, 0, -5.2]} rotation-y={-0.3}>
+        <mesh position-y={5.9}><planeGeometry args={[5.55, 1.61]} /><meshBasicMaterial map={school} toneMapped={false} /></mesh>
+        <mesh position={[0, 5.9, -0.1]} material={paint("#b98a55")} castShadow><boxGeometry args={[5.8, 1.85, 0.14]} /></mesh>
+        {[-2.2, 2.2].map((x) => <mesh key={x} position={[x, 3.4, -0.3]} material={paint("#8a5a2b")} castShadow><boxGeometry args={[0.26, 6.8, 0.26]} /></mesh>)}
+      </group>
 
       {/* a stack of sketchbooks */}
       {["#16205c", "#d7263d", "#2a9d5c", "#f9c80e"].map((c, i) => <mesh key={c} position={[12.3, 0.4 + i * 0.8, -2.4]} rotation-y={i * 0.12 - 0.2} material={paint(c)} castShadow><boxGeometry args={[1.8, 0.76, 4.6]} /><mesh position-x={-0.91} rotation-y={-Math.PI / 2}><planeGeometry args={[4.4, 0.62]} /><meshBasicMaterial map={spines[i]} transparent depthWrite={false} /></mesh></mesh>)}

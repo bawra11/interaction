@@ -6,6 +6,8 @@ const smooth = (t: number) => t * t * (3 - 2 * t);
 export const WIDE = 27, LONG = 810;
 /** How far zoomed in, 0 to 1: in, then most of the way out again. */
 export const zoomAt = (local: number) => smooth(clamp01((local - 0.26) / 0.22)) * (1 - 0.75 * smooth(clamp01((local - 0.74) / 0.14)));
+/** The angle the world is seen at: as anywhere else on the way in and on the way out. */
+export const angleAt = (local: number) => 30 + (3 - 9 * zoomAt(local)) * smooth(clamp01(local / 0.2)) * (1 - smooth(clamp01((local - 0.76) / 0.14)));
 export const focalAt = (zoom: number) => Math.round(WIDE * (LONG / WIDE) ** zoom);
 /** A small camera's lens lets in less light the longer it gets. */
 export const apertureAt = (zoom: number) => Math.round((2.8 + 2.8 * zoom) * 10) / 10;

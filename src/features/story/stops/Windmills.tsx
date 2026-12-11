@@ -72,7 +72,8 @@ export function Windmills() {
 
   useStage(7, (local, dt, t) => {
     // Past the farm, what light there was is gone: some more, to ride by.
-    if (live.stretch && local < 0.9) { const by = Math.min(1, live.stretch * 3); live.fx.sun = 0.7 + 1.1 * by; live.fx.sky = 0.5 + 0.5 * by; }
+    const by = Math.min(1, live.stretch * 3, Math.max(0, (0.9 - local) / 0.15));
+    if (by) { live.fx.sun = 0.7 + 1.1 * by; live.fx.sky = 0.5 + 0.5 * by; }
     const bad = sick(), { shown } = game.current;
     for (let i = 0; i < COUNT; i++) {
       const [x, y, z] = spot(i), ill = i === bad;

@@ -4,16 +4,18 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { useRef } from "react";
 import * as THREE from "three";
 import { LEVEL, remix } from "@/features/remix";
+import { chase } from "./chase";
 import { live, rewindIfNeeded } from "./live";
 import { LOOKS, NUMBER_KEYS } from "./looks";
 import { CRASH_STOP, RUN_UP } from "./crash";
+import { upAt } from "./popup";
 import { aimAt, legAt, poseAt, STOP_COUNT, type Pose } from "./route";
 import { FROM, held, holdAt } from "./smash";
 import { leadAt } from "./stretch";
 
 const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
 const smooth = (t: number) => t * t * (3 - 2 * t);
-const spot = new THREE.Vector3();
+const spot = new THREE.Vector3(), leadTo = new THREE.Vector2();
 /** Lean a little to one side of each stop, then to the other side of the next. */
 const lean = (at: number) => Math.PI / 4 + Math.sin(at * Math.PI) * 0.3;
 /** Scrolling back, in parts of the whole story: more than a dot or two. */
@@ -33,7 +35,7 @@ export function Director() {
   const { camera, scene, size, viewport, setDpr } = useThree();
   const aim = useRef(new THREE.Vector3());
   const view = useRef({ ...LEVEL });
-  const pace = useRef({ frames: 0, seconds: 0 }), back = useRef(false);
+  const pace = useRef({ frames: 0, seconds: 0 }), back = useRef(false), speed = useRef(0), last = useRef({ stop: 0, lead: new THREE.Vector2() }), slip = useRef(new THREE.Vector2());
 
   useFrame((_, dt) => {
     const cam = camera as THREE.PerspectiveCamera;
@@ -45,8 +47,8 @@ export function Director() {
       if (p.seconds > 60 / 40 && viewport.dpr > 0.8) setDpr(Math.max(0.75, viewport.dpr * 0.8));
       p.frames = 0; p.seconds = 0;
     }
-    if (live.driven !== null) live.progress = Math.min(1, live.driven);
-    else live.progress += (live.target - live.progress) * (1 - Math.exp(-Math.min(dt, 0.1) * 9));
+    if (live.driven !== null) { live.progress = Math.min(1, live.driven); speed.current = 0; }
+    else { const now = chase({ at: live.progress, speed: speed.current }, live.target, Math.min(dt, 0.1)); live.progress = now.at; speed.current = now.speed; }
     // Extra road that was cut short is ridden to its end, or back to its beginning.
     const way = live.target - live.progress;
     if (live.driven !== null || Math.abs(way) > BACK) back.current = live.driven === null && way < 0;
@@ -60,8 +62,14 @@ export function Director() {
     const { stop, local } = pose;
 
     const a = LOOKS[stop], b = LOOKS[Math.min(stop + 1, LOOKS.length - 1)];
-    const t = smooth(clamp01((local - 0.9) / 0.1));
+    const t = smooth(clamp01((local - 0.88) / 0.12)), up = upAt(stop, local);
+    // Left behind on a longer street, a scene folds away before it slides under the words.
+    live.up = up * (1 - smooth(clamp01((live.gone - 9) / 7)));
     for (const k of NUMBER_KEYS) live.look[k] = live.fx[k] ?? a[k] + (b[k] - a[k]) * t;
+    // What is drawn on the floor runs along the street, so no turning on it.
+    live.look.ruled = a.ruled * clamp01(up); live.look.grid = a.grid * clamp01(up);
+    // And flat colours flash when they change, so they wait too.
+    live.look.poster = a.poster; live.look.print = a.print * clamp01(up);
     const { scenes, views } = remix();
     live.paper.set(scenes[stop] ?? a.paper).lerp(paperA.set(scenes[stop + 1] ?? b.paper), t);
     live.fx = {}; // stops refill this every frame they are on stage
@@ -75,7 +83,11 @@ export function Director() {
     const far = live.look.dist * (portrait ? 1.7 : 1);
     // On the extra road the ride gets ahead, and the camera comes after it.
     const lead = live.road ? leadAt(live.stretch, Math.min(portrait ? 2 : 8, live.road * 0.22), live.road) : 0, { heading } = legAt(stop);
-    aim.current.x -= Math.cos(heading) * lead; aim.current.z += Math.sin(heading) * lead;
+    // Somebody who scrolls off half way along it goes on to the next street: what the camera has left to catch up on there goes gently.
+    if (stop !== last.current.stop) slip.current.add(last.current.lead).addScaledVector(leadTo.set(-Math.cos(heading), Math.sin(heading)), -lead);
+    last.current.stop = stop; last.current.lead.set(-Math.cos(heading), Math.sin(heading)).multiplyScalar(lead);
+    slip.current.multiplyScalar(Math.exp(-Math.min(dt, 0.1) * 5));
+    aim.current.x += last.current.lead.x + slip.current.x; aim.current.z += last.current.lead.y + slip.current.y;
     // While the ride is smashed, the camera goes wherever the ride goes: same distance, same side.
     const hold = holdAt(at);
     if (hold) {

@@ -10,12 +10,12 @@ export const RUN_UP = 0.24;
 
 const part = (n: number, from: number, to: number) => Math.min(1, Math.max(0, (n - from) / (to - from)));
 
-const REACH = 2.9, HALF = 5;
+const REACH = 2.9, HALF = 5.6;
 /** Off the road to the right, round the end of the page and back: how far out to the left the ride is, and how far turned that way. */
 export function swerve(x: number) {
-  const a = (x / HALF) * Math.PI;
-  if (Math.abs(a) >= Math.PI) return { out: 0, turned: 0 };
-  return { out: (-REACH / 2) * (1 + Math.cos(a)), turned: Math.atan((REACH / 2) * Math.sin(a) * (Math.PI / HALF)) };
+  const a = (x / HALF) * (Math.PI / 2), c = Math.cos(a);
+  if (Math.abs(x) >= HALF) return { out: 0, turned: 0 };
+  return { out: -REACH * c ** 3, turned: Math.atan(REACH * 3 * c ** 2 * Math.sin(a) * (Math.PI / 2 / HALF)) };
 }
 
 type Spot = { x: number; y: number; z: number };

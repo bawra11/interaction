@@ -12,7 +12,7 @@ const backHere = async () => {
 
 /** Offers the visitor the business card. Ends when the save window is closed: true if they kept the card. */
 export async function saveCard(world?: HTMLCanvasElement | null): Promise<boolean> {
-  const me = { first: "Abhijit", last: "Ghosh", nickname: "baWra11", phone: `+91${phone()}`, email: email(), web: "https://www.instagram.com/bawra11/" };
+  const me = { first: "Abhijit", last: "Ghosh", nickname: "baWra11", phone: `+91${phone()}`, email: email(), web: "https://bawra11.github.io" };
   const card = await drawCard(me, world);
   const blob = await new Promise<Blob>((yes, no) => card.toBlob((b) => (b ? yes(b) : no(new Error("no picture"))), "image/png"));
 

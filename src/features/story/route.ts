@@ -10,9 +10,22 @@ export const LEG = 19;
 /** Where along a street the stop's scene stands. */
 export const STAGE = 10;
 
-/** How wide the corners are. A stop runs from half way round one corner to half way round the next. */
-const TURN = 3;
-const STRAIGHT = LEG - 2 * TURN, HALF = (TURN * Math.PI) / 4;
+/** How long half a corner is. A stop runs from half way round one corner to half way round the next. */
+const HALF = 3;
+/** Half a corner, in steps: the steering wheel goes over gently and comes back gently. How far on, how far to the side and how far turned. */
+const BEND = [{ on: 0, side: 0, turned: 0 }], STEPS = 200;
+const steer = (a: number) => { const t = a / (2 * HALF); return (Math.PI / 2) * t * t * (3 - 2 * t); };
+for (let i = 0; i < STEPS; i++) {
+  const step = HALF / STEPS, turned = steer((i + 0.5) * step), { on, side } = BEND[i];
+  BEND.push({ on: on + Math.cos(turned) * step, side: side + Math.sin(turned) * step, turned: steer((i + 1) * step) });
+}
+function bend(a: number) {
+  const n = Math.min(1, a / HALF) * STEPS, i = Math.min(STEPS - 1, Math.floor(n)), p = BEND[i], q = BEND[i + 1], t = n - i;
+  return { on: p.on + (q.on - p.on) * t, side: p.side + (q.side - p.side) * t, turned: steer(Math.min(a, HALF)) };
+}
+/** How far before the crossing the road begins to bend. */
+const TURN = BEND[STEPS].on + BEND[STEPS].side;
+const STRAIGHT = LEG - 2 * TURN;
 /** How long the road through one stop really is. */
 export const STREET = STRAIGHT + 2 * HALF;
 /** How much slower the bus goes past a stop than between stops: 0 is steady, 1 stands still. */
@@ -43,14 +56,15 @@ export function poseAt(progress: number, ram = 0): Pose {
   const gone = STREET * dawdle(local, BUS_EASE) - HALF, left = stop % 2 ? 1 : -1;
   let u = TURN + gone, v = 0, turned = 0;
   if (gone < 0 && stop > 0) {
-    const a = -gone / TURN;
-    u = TURN - TURN * Math.sin(a); v = left * TURN * (1 - Math.cos(a)); turned = -left * a;
+    const b = bend(-gone);
+    u = TURN - b.on; v = left * b.side; turned = -left * b.turned;
   } else if (gone > STRAIGHT && stop < STOP_COUNT - 1) {
-    const a = (gone - STRAIGHT) / TURN;
-    u = LEG - TURN + TURN * Math.sin(a); v = -left * TURN * (1 - Math.cos(a)); turned = -left * a;
-  } else if (stop === CRASH_STOP && ram < 1) {
-    const { out, turned: t } = swerve(u - STAGE);
-    v = out * (1 - ram); turned = t * (1 - ram);
+    const b = bend(gone - STRAIGHT);
+    u = LEG - TURN + b.on; v = -left * b.side; turned = -left * b.turned;
+  }
+  if (stop === CRASH_STOP && ram < 1) {
+    const { out, turned: t } = swerve(TURN + gone - STAGE);
+    u -= Math.sin(turned) * out * (1 - ram); v += Math.cos(turned) * out * (1 - ram); turned += t * (1 - ram);
   }
 
   const { x, z, heading } = legAt(stop), c = Math.cos(heading), s = Math.sin(heading);

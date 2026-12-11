@@ -7,6 +7,7 @@ import { Cat } from "../cat/Cat";
 import { Hero } from "../hero/Hero";
 import { onAct, onRewind, say, useStage } from "../live";
 import { boardTexture, canvasTexture, displayFont, paint } from "../materials";
+import { Flat } from "./Flat";
 
 const ORDERS = [
   ["You: make coffee.", "Robot: step 1 of 40: what is coffee?"],
@@ -84,8 +85,8 @@ export function Robots() {
         ))}
       </group>
 
-      <mesh rotation-x={-Math.PI / 2} position={[0, 0.01, -0.6]} receiveShadow><circleGeometry args={[8.2, 64]} /><meshStandardMaterial color="#f9c80e" roughness={1} /></mesh>
-      <mesh rotation-x={-Math.PI / 2} position={[0, 0.02, -0.6]}><ringGeometry args={[7.3, 7.7, 64]} /><meshBasicMaterial color="#ffffff" /></mesh>
+      <Flat stop={9} position={[0, 0.01, -0.6]} receiveShadow><circleGeometry args={[8.2, 64]} /><meshStandardMaterial color="#f9c80e" roughness={1} /></Flat>
+      <Flat stop={9} position={[0, 0.02, -0.6]}><ringGeometry args={[7.3, 7.7, 64]} /><meshBasicMaterial color="#ffffff" /></Flat>
       {/* Blender's first cube. Everybody deletes it. Not here. */}
       <group position={[2, 1.3, -9.4]} rotation-y={0.55}>
         <mesh material={paint("#a9adb8")} castShadow><boxGeometry args={[2, 2, 2]} /></mesh>

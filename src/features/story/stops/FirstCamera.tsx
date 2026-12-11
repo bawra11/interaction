@@ -5,18 +5,20 @@ import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { Cat } from "../cat/Cat";
 import { Hero } from "../hero/Hero";
-import { blurAt, focusAt, zoomAt } from "../lens";
+import { angleAt, blurAt, focusAt } from "../lens";
 import { live, onAct, say, useStage } from "../live";
 import { canvasTexture, displayFont, pageFont, paint } from "../materials";
 import { useRemix, DEFAULTS } from "@/features/remix";
 import { Editable } from "../edit/Editable";
 import { CAMERA_BODIES, CAT_SEATS } from "./cameras";
+import { Flat } from "./Flat";
+import { LightPainting } from "./LightPainting";
 
 type V = [number, number, number];
 const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
 const smooth = (t: number) => t * t * (3 - 2 * t);
 const spot = new THREE.Vector3();
-const SNAPS = ["Technically perfect. That's the criticism.", "Lovely composition. Your thumb is a natural.", "We can fix it in post. It's where we put everything we should have discussed."];
+const SNAPS = ["Technically perfect. That's the criticism.", "Lovely composition. Your index is natural.", "We can fix it in post. It's where we put everything we should have discussed."];
 
 /** An old Kolkata house front: louvred shutters, a balcony, and a hundred years of rain. */
 function facade(seed: number, w: number, h: number) {
@@ -64,7 +66,7 @@ export function FirstCamera() {
     spot.applyMatrix4(camera.projectionMatrix);
     live.face.x = (spot.x + 1) / 2; live.face.y = (1 - spot.y) / 2;
     if (local > 0.9) return;
-    live.fx.fov = 33 - 9 * zoomAt(local);
+    live.fx.fov = angleAt(local);
     // Hunt with everything soft, then pull focus on to the person and leave the street behind.
     live.fx.focus = 6 + (away - 7.6) * focusAt(local);
     live.fx.blur = (13 - 6 * focusAt(local)) * blurAt(local) * (1 - smooth(clamp01((local - 0.78) / 0.1))) * (1 - smooth(clamp01(live.stretch / 0.12))) * live.dpr;
@@ -74,10 +76,11 @@ export function FirstCamera() {
   const body = paint("#26262a", 0.45);
   return (
     <group>
+      <LightPainting stop={3} at={[0.6, 4.6, 3]} turn={-0.485} />
       <Cat stop={3} at={[1.5, 5.5, -6.2]} turn={-0.3} posto={CAT_SEATS[kind.model]} />
       {houses.map((h) => <mesh key={h.x} material={h.m} position={[h.x, h.h / 2, -9.6]} receiveShadow><boxGeometry args={[h.w, h.h, 3]} /></mesh>)}
       {wires.map((g, i) => <mesh key={i} geometry={g} material={body} />)}
-      {[-1.1, 1.1].map((z) => <mesh key={z} rotation-x={-Math.PI / 2} position={[0, 0.02, z * 0.8]}><planeGeometry args={[34, 0.12]} /><meshBasicMaterial color="#5b5b5b" /></mesh>)}
+      {[-1.1, 1.1].map((z) => <Flat key={z} stop={3} position={[0, 0.02, z * 0.8]}><planeGeometry args={[34, 0.12]} /><meshBasicMaterial color="#5b5b5b" /></Flat>)}
 
       <group ref={model} position={[1.2, 3.4, -6]} rotation={[0.06, -0.28, 0]}><Editable spot="camera" dot={[1.6, 3.1, 1]}><Body flash={flash} colour={kind.colour} /></Editable></group>
 

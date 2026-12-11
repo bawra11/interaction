@@ -25,9 +25,3 @@ export const RIDES: Record<RideName, RideFacts> = {
   ambulance: { say: "For websites built by somebody's cousin. Siren extra. 10 websites.", nose: 2.3, lampY: 1.02, lamps: [0.68, -0.68] },
   icecream: { say: "Plays one tune for ever, like your morning standup. 3 websites, sprinkles extra.", nose: 2.3, lampY: 0.95, lamps: [0.62, -0.62] },
 };
-
-/** Quarter turns of the table that bring a place to the front, going the short way round. */
-export function turnTo(from: number, place: number) {
-  const apart = (((place - from) % 4) + 4) % 4;
-  return from + (apart > 2 ? apart - 4 : apart);
-}

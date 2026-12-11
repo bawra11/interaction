@@ -31,8 +31,9 @@ float luma(vec3 c){ return dot(c, vec3(.2126,.7152,.0722)); }
 
 float outline(vec2 uv, float px){
   vec2 x = vec2(px/uRes.x, 0.), y = vec2(0., px/uRes.y);
-  float c = dist(uv);
-  float bend = abs(dist(uv-x)+dist(uv+x)-2.*c) + abs(dist(uv-y)+dist(uv+y)-2.*c);
+  float c = dist(uv), n = 1./c;
+  // One over the distance: on anything flat, such as the floor, that has no bend at all.
+  float bend = (abs(1./dist(uv-x)+1./dist(uv+x)-2.*n) + abs(1./dist(uv-y)+1./dist(uv+y)-2.*n))*c*c;
   float shape = smoothstep(.10, .34, bend) * (1.-smoothstep(45., 65., c));
   vec3 gx = scene(uv+x)-scene(uv-x), gy = scene(uv+y)-scene(uv-y);
   return max(shape, smoothstep(.16, .42, length(gx)+length(gy))*.75);
@@ -64,8 +65,9 @@ void main(){
   float red = smoothstep(.06,.22, col.r - max(col.g, col.b));
   vec3 hue = col - l, mine = uKeep - luma(uKeep);
   if (length(mine) > .02) red = max(red, smoothstep(.93,.98, dot(normalize(hue + 1e-5), normalize(mine))) * smoothstep(.015,.06, length(hue)));
+  red = max(red, smoothstep(1.1, 1.6, max(col.r, max(col.g, col.b)))); // and what is painted with light
   col = mix(vec3(l), col, mix(u_sat, 1., red*u_keepRed));
-  if (u_poster > .5) { vec3 g = pow(max(col,0.), vec3(.4545)); g = floor(g*u_poster+.5)/u_poster; col = pow(g, vec3(2.2)); }
+  if (u_print > .01) { vec3 g = pow(max(col,0.), vec3(.4545)); g = floor(g*u_poster+.5)/u_poster; col = mix(col, pow(g, vec3(2.2)), u_print); }
   col = mix(col, film(col*.82), u_tone);
 
   float tooth = fbm(px/2.3);
@@ -78,7 +80,7 @@ void main(){
     vec2 c = (vUv-vec2(.6,.5))*vec2(uRes.x/uRes.y,1.);
     float front = u_fill*1.75 - length(c)*.75 - fbm(px/120.)*.55;
     float m = smoothstep(0., .2, front);
-    vec3 rim = col*.72;
+    vec3 rim = col*mix(1., .72, min(1., distance(col, uPaper)*4.)); // the wet edge of the paint shows on things, not on bare paper
     col = mix(uPaper, mix(rim, col, smoothstep(.12,.34,front)), m);
   }
   if (u_streak > .01) {
@@ -93,7 +95,8 @@ void main(){
     col = mix(col, mix(uPaper, uInk, 1.), e*u_edge*(1.-u_blue));
     if (u_blue > .01) {
       vec3 bp = mix(uPaper, vec3(1.), clamp(l-luma(uPaper), 0., 1.)*.22);
-      bp = mix(bp, vec3(1.), e*.92);
+      // Anything this bright is printed as it is, with no outlines: 3 is the paper, 6 is white.
+      bp = mix(mix(bp, vec3(1.), e*.92), mix(uPaper, vec3(1.), clamp((l-3.)/3., 0., 1.)), smoothstep(2.4, 2.8, l));
       col = mix(col, bp, u_blue);
     }
   }

@@ -11,6 +11,7 @@ import { pedal, seen } from "../hero/reach";
 import { play } from "@/features/sound";
 import { onAct, say, useStage } from "../live";
 import { canvasTexture, displayFont, pageFont, paint } from "../materials";
+import { Flat } from "./Flat";
 import { LASTS, RINGS as WAVES, ringAt } from "./wave";
 
 /** Where along the stop the bell rings by itself. */
@@ -139,9 +140,9 @@ export function RedRoad() {
     <group>
       <Cat stop={2} at={[-4.4, 5, -6.2]} turn={0.5} />
       {/* paddy fields, far side, and the worn strip of the road */}
-      <mesh rotation-x={-Math.PI / 2} position={[-1, 0.01, -15.5]}><planeGeometry args={[60, 12]} /><meshBasicMaterial color="#6f9a35" /></mesh>
-      {[-19, -16, -13].map((z) => <mesh key={z} rotation-x={-Math.PI / 2} position={[-1, 0.02, z]}><planeGeometry args={[60, 0.5]} /><meshBasicMaterial color="#8fb84a" /></mesh>)}
-      <mesh rotation-x={-Math.PI / 2} position={[0, 0.01, 0]}><planeGeometry args={[26, 4.6]} /><meshBasicMaterial color="#d8693c" /></mesh>
+      <Flat stop={2} position={[-1, 0.01, -15.5]}><planeGeometry args={[60, 12]} /><meshBasicMaterial color="#6f9a35" /></Flat>
+      {[-19, -16, -13].map((z) => <Flat key={z} stop={2} position={[-1, 0.02, z]}><planeGeometry args={[60, 0.5]} /><meshBasicMaterial color="#8fb84a" /></Flat>)}
+      <Flat stop={2} position={[0, 0.01, 0]}><planeGeometry args={[26, 4.6]} /><meshBasicMaterial color="#d8693c" /></Flat>
       <Palm at={[-8.4, 0, -8]} h={7.2} tilt={0.06} /><Palm at={[8.6, 0, -9.4]} h={8.4} tilt={-0.05} /><Palm at={[11.2, 0, -7]} h={6} tilt={-0.14} />
 
       <group position={[-1.6, 0, -6.2]}>

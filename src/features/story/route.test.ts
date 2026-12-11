@@ -22,6 +22,16 @@ test("it drives nose first, always forwards, and never spins on the spot", () =>
   }
 });
 
+test("the steering wheel turns, it never snaps", () => {
+  const road = Array.from({ length: 22001 }, (_, i) => poseAt(i / 22000));
+  let last = 0;
+  for (let i = 1; i < road.length; i++) {
+    const a = road[i - 1], b = road[i], bend = (b.heading - a.heading) / Math.hypot(b.x - a.x, b.z - a.z);
+    assert.ok(Math.abs(bend - last) < 0.06, `from ${last.toFixed(2)} to ${bend.toFixed(2)} at stop ${b.stop + 1}, ${b.local.toFixed(2)}`);
+    last = bend;
+  }
+});
+
 test("corners are round: it goes from along one street to along the next", () => {
   for (let stop = 0; stop < STOP_COUNT - 1; stop++) {
     assert.ok(Math.abs(poseAt((stop + 0.1) / STOP_COUNT).heading - legAt(stop).heading) < 0.35);

@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { openFor } from "../lens";
-import { onAct, useStage } from "../live";
+import { Lamp } from "../Lamps";
+import { live, onAct, useStage } from "../live";
 import { canvasTexture, displayFont, pageFont } from "../materials";
 import { Ball, Box, Disc, Pipe, Rod } from "../rides/kit";
 
@@ -62,9 +63,14 @@ function CineCamera() {
   );
 }
 
+/** Where the lamp stands: up ahead, so that it shines in the face of whoever rides in. And where that face is. */
+const STAND = [5.4, 0, 1.6] as const, HEAD = 3.6, FACE = 2.5;
+const face = new THREE.Vector3(), lamp = new THREE.Vector3();
+
 /** Everything a night shoot needs, carried by one person: rig, rail, lamp, slate, chair and a laptop doing the rest. */
 export function NightCrew() {
   const carriage = useRef<THREE.Group>(null!), stick = useRef<THREE.Group>(null!);
+  const head = useRef<THREE.Group>(null!), beam = useRef<THREE.Group>(null!), key = useRef<THREE.Group>(null!);
   const clap = useRef({ at: -9, now: 0 });
   const slate = useMemo(() => screen(512, 400, (c) => {
     c.fillStyle = "#20243a"; c.fillRect(0, 0, 512, 400);
@@ -91,6 +97,12 @@ export function NightCrew() {
     c.now = t;
     // The rail moves the camera a little between exposures: that is what makes it a time-lapse and not a slide show.
     carriage.current.position.x = -1.1 + (openFor(local) / 30) * 2.2;
+    // The lamp follows the rider's face, and the light lands on it.
+    face.set(live.pose.x, FACE, live.pose.z);
+    head.current.lookAt(face);
+    const far = head.current.getWorldPosition(lamp).distanceTo(face);
+    beam.current.scale.set(far + 0.6, far * 0.15, far * 0.15);
+    key.current.position.copy(head.current.parent!.parent!.worldToLocal(face.lerp(lamp, Math.min(0.5, 2 / far))));
     const since = t - c.at;
     stick.current.rotation.z = since < 0.5 ? 0.45 * Math.min(1, Math.abs(since - 0.12) * 6) : 0.45;
   });
@@ -110,14 +122,17 @@ export function NightCrew() {
       </group>
 
       {/* a warm lamp with barn doors, and the air it catches */}
-      <group position={[-3.4, 0, -5.4]}>
-        <Rod a={[0, 0, 0]} b={[0, 4.4, 0]} r={0.06} m={METAL} />{[0.5, 2.6, 4.7].map((a) => <Rod key={a} a={[0, 0.9, 0]} b={[Math.cos(a) * 0.9, 0, Math.sin(a) * 0.9]} r={0.05} m={METAL} />)}
-        <group position-y={4.6} rotation={[0, -0.62, -0.42]}>
-          <Disc r={0.5} w={0.85} facing="x" m={LIGHTER} /><Disc r={0.46} w={0.04} facing="x" at={[0.44, 0, 0]} m={bright("#fff0c8")} />
-          {[0, 1, 2, 3].map((i) => <group key={i} rotation-x={(i * Math.PI) / 2}><Box size={[0.55, 0.03, 0.85]} r={0.01} at={[0.66, 0.62, 0]} turn={[0, 0, 0.5]} m={KIT} /></group>)}
-          <mesh material={haze} position={[4, 0, 0]} rotation-z={Math.PI / 2}><coneGeometry args={[2.6, 7.4, 28, 1, true]} /></mesh>
+      <group position={STAND}>
+        <Rod a={[0, 0, 0]} b={[0, HEAD - 0.2, 0]} r={0.06} m={METAL} />{[0.5, 2.6, 4.7].map((a) => <Rod key={a} a={[0, 0.9, 0]} b={[Math.cos(a) * 0.9, 0, Math.sin(a) * 0.9]} r={0.05} m={METAL} />)}
+        <group ref={head} position-y={HEAD}>
+          <group rotation-y={-Math.PI / 2}>
+            <Disc r={0.5} w={0.85} facing="x" m={LIGHTER} /><Disc r={0.46} w={0.04} facing="x" at={[0.44, 0, 0]} m={bright("#fff0c8")} />
+            {[0, 1, 2, 3].map((i) => <group key={i} rotation-x={(i * Math.PI) / 2}><Box size={[0.55, 0.03, 0.85]} r={0.01} at={[0.66, 0.62, 0]} turn={[0, 0, 0.5]} m={KIT} /></group>)}
+            <group ref={beam}><mesh material={haze} position-x={0.5} rotation-z={Math.PI / 2}><coneGeometry args={[1, 1, 28, 1, true]} /></mesh></group>
+          </group>
         </group>
       </group>
+      <group ref={key}><Lamp stop={4} at={[0, 0, 0]} power={11} colour="#ffe6c4" reach={5} /></group>
 
       <group position={[0.6, 0, 3.5]} rotation={[-0.16, 0.3, 0]}>
         <mesh material={slate} position-y={0.78}><boxGeometry args={[1.9, 1.48, 0.08]} /></mesh>

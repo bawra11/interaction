@@ -25,6 +25,8 @@ export const live = {
   stretch: 0,
   road: 0,
   gone: 0,
+  /** How far this stop's scene is up, 0 to 1 and a little bounce. */
+  up: 1,
   /** The loading page: whether the button wants to go through it, whether the ride is doing so, and how straight it is aimed, 0 to 1. */
   charge: false,
   ramming: false,
