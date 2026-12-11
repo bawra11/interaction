@@ -136,7 +136,7 @@ export function Story() {
     page.leaving = "";
     setTimeout(() => {
       driveOff();
-      look({ place: 0, seated: false });
+      look({ place: 0, picked: false });
       scrollTo({ top: scrollY + road.current!.getBoundingClientRect().top, behavior: "instant" });
       live.progress = live.target = 0;
       delete page.leaving;
@@ -207,11 +207,11 @@ function Said({ stop }: { stop: number }) {
 
 /** Pick what the turntable shows. */
 function Rides() {
-  const { four, place, seated } = useGarage();
+  const { four, place, picked } = useGarage();
   return (
     <div className={css.rides} role="group" aria-label="Pick a ride">
       {four.map((name, i) => (
-        <button key={name} aria-pressed={seated && i === place} onClick={() => { touched(LAST); look({ place: i, seated: true }); say(LAST, RIDES[name].say); play("ding"); }}><Word k={`ride.${name}`}>{RIDE_NAMES[name]}</Word></button>
+        <button key={name} aria-pressed={picked && i === place} onClick={() => { touched(LAST); look({ place: i, picked: true }); say(LAST, RIDES[name].say); play("ding"); }}><Word k={`ride.${name}`}>{RIDE_NAMES[name]}</Word></button>
       ))}
     </div>
   );
