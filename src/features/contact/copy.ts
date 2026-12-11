@@ -11,3 +11,11 @@ export const SERVICES = [
 const flip = (s: string) => [...s].reverse().join("");
 export const email = () => flip("moc.liamg@11arwab");
 export const phone = () => flip("6605862098");
+export const mailto = () => `mailto:${email()}`;
+export const tel = () => `tel:+91${phone()}`;
+
+export const STALK = [
+  { name: "Instagram", url: "https://www.instagram.com/bawra11/" },
+  { name: "LinkedIn", url: "https://www.linkedin.com/in/bawra11/" },
+  { name: "Facebook", url: "https://www.facebook.com/bawra11" },
+];

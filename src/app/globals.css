@@ -10,9 +10,9 @@
   --night: #0c1030;
   --line: 2rem;
   --display: var(--font-display), "Arial Black", sans-serif;
-  --headline: "Samarkan", var(--display);
-  --creative: "Please Show Me Love", var(--font-hand), var(--font-text), cursive;
-  --hand: "Lights Out", var(--font-hand), var(--font-text), cursive;
+  --headline: "cust01", var(--display);
+  --creative: "cust03", var(--font-hand), var(--font-text), cursive;
+  --hand: "cust02", var(--font-hand), var(--font-text), cursive;
   --text: var(--font-text), "Noto Sans Bengali", system-ui, sans-serif;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
