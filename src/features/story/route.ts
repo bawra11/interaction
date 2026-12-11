@@ -13,13 +13,18 @@ export const STAGE = 10;
 /** How wide the corners are. A stop runs from half way round one corner to half way round the next. */
 const TURN = 3;
 const STRAIGHT = LEG - 2 * TURN, HALF = (TURN * Math.PI) / 4;
+/** How long the road through one stop really is. */
+export const STREET = STRAIGHT + 2 * HALF;
 /** How much slower the bus goes past a stop than between stops: 0 is steady, 1 stands still. */
-const BUS_EASE = 0.5, CRASH_EASE = 0.5;
+const BUS_EASE = 0.5;
 const VIEW_EASE = 0.3;
 
 const clamp = (n: number, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, n));
 /** 0 to 1, slowest in the middle, with no sudden changes of speed. */
 const dawdle = (t: number, ease: number) => t + (ease * Math.sin(2 * Math.PI * t)) / (2 * Math.PI);
+
+/** How fast the ride goes at a place on the road, next to its average. */
+export const dawdling = (at: number) => 1 + BUS_EASE * Math.cos(2 * Math.PI * at);
 
 /** Corner where a street begins, and the way it points. Heading 0 faces +x; a quarter turn left faces -z. */
 export function legAt(stop: number) {
@@ -28,13 +33,14 @@ export function legAt(stop: number) {
 
 export type Pose = { x: number; z: number; heading: number; stop: number; local: number };
 
-export function poseAt(progress: number): Pose {
+/** `ram` is 0 to go round the loading page and 1 to go straight through it. */
+export function poseAt(progress: number, ram = 0): Pose {
   const along = clamp(progress) * STOP_COUNT;
   const stop = Math.min(STOP_COUNT - 1, Math.floor(along + 1e-9));
   const local = clamp(along - stop);
 
   // How far up the street (u), how far to the left of it (v), and how far turned to the left.
-  const gone = (STRAIGHT + 2 * HALF) * dawdle(local, stop === CRASH_STOP ? CRASH_EASE : BUS_EASE) - HALF, left = stop % 2 ? 1 : -1;
+  const gone = STREET * dawdle(local, BUS_EASE) - HALF, left = stop % 2 ? 1 : -1;
   let u = TURN + gone, v = 0, turned = 0;
   if (gone < 0 && stop > 0) {
     const a = -gone / TURN;
@@ -42,7 +48,10 @@ export function poseAt(progress: number): Pose {
   } else if (gone > STRAIGHT && stop < STOP_COUNT - 1) {
     const a = (gone - STRAIGHT) / TURN;
     u = LEG - TURN + TURN * Math.sin(a); v = -left * TURN * (1 - Math.cos(a)); turned = -left * a;
-  } else if (stop === CRASH_STOP) ({ out: v, turned } = swerve(u - STAGE));
+  } else if (stop === CRASH_STOP && ram < 1) {
+    const { out, turned: t } = swerve(u - STAGE);
+    v = out * (1 - ram); turned = t * (1 - ram);
+  }
 
   const { x, z, heading } = legAt(stop), c = Math.cos(heading), s = Math.sin(heading);
   return { x: x + c * u - s * v, z: z - s * u - c * v, heading: heading + turned, stop, local };

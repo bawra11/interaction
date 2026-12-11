@@ -1,10 +1,10 @@
-export const PITCH = "Contact me first. I'll share my bullshit opinion, then charge you for it.";
+export const PITCH = "Contact me first. Before the invoice it's a bullshit opinion. After, it's consulting.";
 
 export const SERVICES = [
-  { name: "Websites", line: "So people stop thinking your Facebook page is a website." },
-  { name: "Apps", line: "One codebase, every phone. Yes, even the overpriced ones." },
-  { name: "Maintenance", line: "I fix what the cheap guy built." },
-  { name: "Product counselling", line: "You pay me. I say no. You thank me next year." },
+  { name: "Websites", line: "A place on the internet that nobody else can redesign on a Tuesday." },
+  { name: "Apps", line: "Android and iPhone from one codebase. You only have to hear my opinions once." },
+  { name: "Maintenance", line: "For when the lowest quote turns out to have been a deposit." },
+  { name: "Product counselling", line: "I talk you out of features. It saves more than I cost, which annoys us both." },
 ];
 
 // Written backwards so address-collecting bots don't find them in the page.

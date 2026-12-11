@@ -1,3 +1,5 @@
+import { between, posed } from "./bones.ts";
+
 export type V = [number, number, number];
 /** A cat as joints: forward is +z, up is +y, one unit is about one cat. */
 export type Pose = {
@@ -12,7 +14,7 @@ export type Pose = {
   roll: number;
   yaw: number;
 };
-const pose = (spine: V[], paws: V[], tail: V[], more: Partial<Pose> = {}): Pose => ({ spine, paws, tail, look: [0, 0, 0], roll: 0, yaw: 0, ...more });
+const pose = (spine: V[], paws: V[], tail: V[], more: Partial<Pose> = {}): Pose => posed({ spine, paws, tail, look: [0, 0, 0], roll: 0, yaw: 0, ...more });
 const sitting: V[] = [[0, 0.28, -0.34], [0, 0.52, -0.24], [0, 0.84, 0.02], [0, 1.1, 0.12], [0, 1.34, 0.18]];
 const haunches: V[] = [[0.27, 0, 0.1], [-0.27, 0, 0.1]];
 
@@ -39,24 +41,12 @@ export const MOODS: Record<"posto" | "sorse", PoseName[]> = {
 /** The ones that fit on top of something. */
 export const PERCHED: PoseName[] = ["sit", "loaf", "curl", "arch", "lookUp", "groom"];
 
-export const HOLD = 2.6, CHANGE = 0.8;
+export const HOLD = 5.5, CHANGE = 1.3;
 /** Which pose a cat is in: after `seconds`, going from one to the next, `part` of the way. */
 export function moment(order: PoseName[], seconds: number) {
   const length = HOLD + CHANGE, n = Math.floor(seconds / length), t = Math.max(0, (seconds - n * length - HOLD) / CHANGE);
   return { from: order[n % order.length], to: order[(n + 1) % order.length], part: t };
 }
 
-const mix = (a: number, b: number, t: number) => a + (b - a) * t;
-const mixV = (a: V, b: V, t: number): V => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)];
-/** Part of the way from one pose to another. Paws lift on the way, because cats don't slide. */
-export function blend(a: Pose, b: Pose, part: number): Pose {
-  if (part <= 0) return a;
-  if (part >= 1) return b;
-  const t = part * part * (3 - 2 * part), step = Math.sin(part * Math.PI) * 0.1;
-  return {
-    spine: a.spine.map((p, i) => mixV(p, b.spine[i], t)),
-    paws: a.paws.map((p, i) => { const v = mixV(p, b.paws[i], t); v[1] += step * (i % 2 ? 1 : 0.5); return v; }),
-    tail: a.tail.map((p, i) => mixV(p, b.tail[i], t)),
-    look: mixV(a.look, b.look, t), roll: mix(a.roll, b.roll, t), yaw: mix(a.yaw, b.yaw, t),
-  };
-}
+/** Part of the way from one pose to another. */
+export const blend = (a: Pose, b: Pose, part: number): Pose => (part <= 0 ? a : part >= 1 ? b : between(a, b, part));

@@ -2,16 +2,16 @@
 export type Rule = "caps" | "gaps" | "digits" | "accents" | "lookalikes" | "doubles" | "backwards" | "typos" | "languages" | "emoji" | "initials";
 export const RULES: { id: Rule; name: string; hint: string; caught: string }[] = [
   { id: "caps", name: "Capital letters", hint: "He reads small letters. Have you tried SHOUTING?", caught: "Shouting it doesn't make it a different fruit." },
-  { id: "gaps", name: "Spaces and dots", hint: "Give the letters some personal space.", caught: "I can read between the letters now." },
+  { id: "gaps", name: "Spaces and dots", hint: "Give the letters some personal space.", caught: "I read between the letters now. It's mostly disappointment." },
   { id: "digits", name: "Numbers as letters", hint: "Write it like a teenager in 2004. 1 for i, 3 for e.", caught: "Your password habits don't work here." },
-  { id: "accents", name: "Fancy accents", hint: "Make it French. Dots and hats on the vowels.", caught: "The hat is on the letter. I still see the letter." },
+  { id: "accents", name: "Fancy accents", hint: "Make it French. Dots and hats on the vowels.", caught: "A hat isn't a disguise. Ask the letter." },
   { id: "lookalikes", name: "Foreign lookalikes", hint: "The Russian keyboard has a very familiar а, е and р.", caught: "That letter has a passport. I checked it." },
   { id: "doubles", name: "Stuck keys", hint: "Lean on a key. Piiine it.", caught: "Saying it slowly is still saying it." },
-  { id: "backwards", name: "Backwards", hint: "Walk in facing the wrong way.", caught: "I own a mirror. It's how I got this good-looking." },
-  { id: "typos", name: "Bad spelling", hint: "Spell it like you skipped school.", caught: "Wrong spelling. Right fruit. Out." },
-  { id: "languages", name: "Other languages", hint: "What does it say on the jam in Kolkata? Or Delhi? Or Paris?", caught: "I speak fruit in every language." },
-  { id: "emoji", name: "Little pictures", hint: "Who said anything about letters?", caught: "I have a phone too, you know." },
-  { id: "initials", name: "First letters", hint: "Write a poem. The first letters do the smuggling.", caught: "Nice poem. I only read the edges." },
+  { id: "backwards", name: "Backwards", hint: "Walk in facing the wrong way.", caught: "I own a mirror. We've spent a lot of time together." },
+  { id: "typos", name: "Bad spelling", hint: "Spell it like you skipped school.", caught: "Misspelt, but the fruit came through." },
+  { id: "languages", name: "Other languages", hint: "What does it say on the jam in Kolkata? Or Delhi? Or Paris?", caught: "I took evening classes. Only the fruit chapter." },
+  { id: "emoji", name: "Little pictures", hint: "Who said anything about letters?", caught: "I'm fluent in pictures. I have a phone and nobody to text." },
+  { id: "initials", name: "First letters", hint: "Write a poem. The first letters do the smuggling.", caught: "Lovely poem. I start with the left margin. Habit." },
 ];
 
 const FRUIT = "pineapple";

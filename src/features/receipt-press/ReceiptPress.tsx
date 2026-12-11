@@ -138,7 +138,7 @@ export function ReceiptPress() {
           <details className={css.real} open={real} onToggle={(e) => setReal(e.currentTarget.open)}>
             <summary><Word k="rp.real">Got a real thermal printer? Test it.</Word></summary>
             {where === "iphone"
-              ? <p><Word k="rp.apple">Apple wants 99 dollars a year before I can give you a free toy. So no. Borrow a friend's Android.</Word></p>
+              ? <p><Word k="rp.apple">Apple charges me 99 dollars a year to give you something free. I admire it, but no. Borrow an Android.</Word></p>
               : <>
                   <p><Word k="rp.why">Browsers aren't allowed to talk to one. My Android app is. Same Wi-Fi, one tap.</Word></p>
                   <a className="ticket" data-tone="ink" href={APK} download><Word k="rp.apk">Download the Android app</Word></a>
@@ -183,7 +183,7 @@ function Pad({ strokes, onChange }: { strokes: number[][]; onChange: (s: number[
         onPointerMove={(e) => { if (drawing.current) onChange([...strokes.slice(0, -1), [...strokes[strokes.length - 1], ...at(e)]]); }}
         onPointerUp={() => { drawing.current = false; }} onPointerCancel={() => { drawing.current = false; }}
       />
-      <button className={css.add} disabled={!strokes.length} onClick={() => onChange([])}><Word k="rp.clear">Wipe it. It was awful.</Word></button>
+      <button className={css.add} disabled={!strokes.length} onClick={() => onChange([])}><Word k="rp.clear">Wipe it. The gallery declined.</Word></button>
     </>
   );
 }

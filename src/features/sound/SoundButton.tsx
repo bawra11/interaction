@@ -1,13 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useSyncExternalStore } from "react";
 import { Word } from "@/features/remix";
-import { isOn, play, setOn } from "./sound";
+import { isOn, play, setOn, subscribe } from "./sound";
 
 export function SoundButton({ className }: { className?: string }) {
-  const [on, set] = useState(isOn);
+  const on = useSyncExternalStore(subscribe, isOn, () => false);
   return (
-    <button className={className} aria-pressed={on} onClick={() => { setOn(!on); set(!on); play("ding"); }}>
+    <button data-live className={className} aria-pressed={on} onClick={() => { setOn(!on); play("ding"); }}>
       {on ? <Word k="sound.on">Sound: on</Word> : <Word k="sound.off">Sound: off</Word>}
     </button>
   );

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Word } from "@/features/remix";
+import { isEditing, lettered, Word } from "@/features/remix";
 import { DEMOS, ToyBox } from "@/features/shelf";
 import { CopyLink } from "@/features/site";
 import { play } from "@/features/sound";
@@ -14,7 +14,7 @@ const COLOURS = [["paper", "Background"], ["ink", "Words"], ["logoColour", "Logo
 const within = (key: "split" | "logo", n: number) => Math.min(LIMITS[key][1], Math.max(LIMITS[key][0], Math.round(n)));
 /** How wide the page being ruined thinks it is. */
 const WIDTH = 1080;
-const picking = () => "rewriting" in document.documentElement.dataset;
+const picking = isEditing;
 
 export function RuinMyDesign() {
   const [mess, setMess] = useState<Mess>(GOOD);
@@ -108,10 +108,10 @@ export function RuinMyDesign() {
           ref={page} className={css.page}
           style={{ width: WIDTH, "--zoom": view.zoom, "--paper": mess.paper, "--toy-paper": mess.paper, "--ink": mess.ink, "--ink-soft": mess.ink, "--red": mess.logoColour, "--toy-radius": `${mess.round}px`, "--toy-text": mess.text, "--gap": `${mess.gap}px`, "--columns": mess.columns, "--logo": mess.logo, gridTemplateColumns: `${mess.split}% 1.25rem minmax(0, 1fr)` } as React.CSSProperties}
         >
-          <p className={css.logo}>baWra11</p>
+          <p className={css.logo} style={{ "--loud": mess.ink } as React.CSSProperties}>{lettered("baWra11")}</p>
           <div className={css.side}>
             <h2><Word k="play.title">My toys. Wash your hands first.</Word></h2>
-            <p><Word k="play.intro">I built these ideas for real businesses, then rebuilt them from scratch so you could break them for free.</Word></p>
+            <p><Word k="play.intro">Businesses paid for these ideas. I rebuilt them all from scratch, so you can break them without signing anything.</Word></p>
           </div>
           <div
             className={css.split} role="separator" tabIndex={0} aria-label="Divider" aria-orientation="vertical" aria-valuenow={mess.split} aria-valuemin={LIMITS.split[0]} aria-valuemax={LIMITS.split[1]}

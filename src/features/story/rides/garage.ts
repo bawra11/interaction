@@ -1,17 +1,30 @@
-/** Everything you can drive through the story. The bus is the one you start in. */
-export const RIDES = {
-  bus: { name: "Old bus", say: "The bus. Slow, loyal, already paid for.", nose: 2.3, lampY: 1.02, lamps: [0.68, -0.68] },
-  roadster: { name: "Roadster", say: "Two seats and no roof. That's about 22 websites.", nose: 2.2, lampY: 0.66, lamps: [0.62, -0.62] },
-  tourer: { name: "Big tourer", say: "Goes anywhere on earth. Mostly to coffee shops. 18 websites.", nose: 1.72, lampY: 1.62, lamps: [0] },
-  boxy: { name: "Little 4x4", say: "A shoebox with ambition. 9 websites.", nose: 1.98, lampY: 1.02, lamps: [0.56, -0.56] },
-  climber: { name: "Hill bike", say: "Likes bad roads. Must be why it likes your website. 4 websites.", nose: 1.52, lampY: 1.64, lamps: [0] },
-} as const;
-export type RideName = keyof typeof RIDES;
+import type { RideName } from "@/features/remix";
 
-const PLACES = ["roadster", "tourer", "boxy", "climber"] as const;
-
-/** The four rides on the turntable. The one you are driving is out, so the bus has its place. */
-export const onTable = (driving: RideName): RideName[] => PLACES.map((r) => (r === driving ? "bus" : r));
+/** What a ride says for itself, and where its headlights are: how far ahead, how high, and how far to the side. */
+type RideFacts = { say: string; nose: number; lampY: number; lamps: readonly number[] };
+/** Everything you can drive through the story. */
+export const RIDES: Record<RideName, RideFacts> = {
+  bus: { say: "The bus. Paid for, reliable, no app. Practically extinct.", nose: 2.3, lampY: 1.02, lamps: [0.68, -0.68] },
+  roadster: { say: "Two seats, no roof, 22 websites. It's not a crisis if you can invoice for it.", nose: 2.2, lampY: 0.66, lamps: [0.62, -0.62] },
+  tourer: { say: "Built to cross the Himalayas. Will mostly cross the road, for coffee. 18 websites.", nose: 1.72, lampY: 1.62, lamps: [0] },
+  boxy: { say: "The aerodynamics of a cupboard and the confidence of a bank. 9 websites.", nose: 1.98, lampY: 1.02, lamps: [0.56, -0.56] },
+  climber: { say: "No engine, no doors, no roof. The suspension alone is 4 websites.", nose: 1.9, lampY: 1.64, lamps: [] },
+  auto: { say: "Three wheels, one meter, zero use of the meter. 3 websites.", nose: 1.95, lampY: 1.1, lamps: [0] },
+  tuktuk: { say: "The auto's cousin who went abroad once and won't stop about it. 4 websites, neon extra.", nose: 1.7, lampY: 1.4, lamps: [0.42, -0.42] },
+  rickshaw: { say: "Runs on legs and samosas. Carbon neutral before it was a slide in your deck. 2 websites.", nose: 2.1, lampY: 1.3, lamps: [] },
+  racer: { say: "Weighs less than your feature list. Costs more than your app. 6 websites.", nose: 1.9, lampY: 1.6, lamps: [] },
+  scooter: { say: "Tilt it, kick it, pray. Same steps as restarting your old website. 2 websites.", nose: 1.1, lampY: 1.98, lamps: [0] },
+  superbike: { say: "Goes from 0 to 100 faster than you change the brief. 14 websites.", nose: 1.85, lampY: 1.5, lamps: [0.15, -0.15] },
+  sidecar: { say: "One seat for me. One for the client who likes to watch. 7 websites.", nose: 1.4, lampY: 1.8, lamps: [-0.62] },
+  taxi: { say: "Knows every shortcut, takes none, bills by the hour. I feel seen. 5 websites.", nose: 2.1, lampY: 0.9, lamps: [0.56, -0.56] },
+  formula: { say: "Four new tyres in two seconds. You took two weeks over a font. 300 websites.", nose: 2.4, lampY: 0.5, lamps: [] },
+  monster: { say: "It doesn't find parking. It makes parking. 16 websites.", nose: 2.1, lampY: 2.0, lamps: [0.62, -0.62] },
+  tractor: { say: "Slow, loud, never crashes. Everything your startup isn't. 8 websites.", nose: 1.95, lampY: 1.3, lamps: [0.36, -0.36] },
+  truck: { say: "Carries nine tonnes, or one client's technical debt. 12 websites.", nose: 2.4, lampY: 0.95, lamps: [0.68, -0.68] },
+  firetruck: { say: "For clients who write \"no hurry\" at 11 pm. 25 websites.", nose: 2.25, lampY: 1.1, lamps: [0.55, -0.55] },
+  ambulance: { say: "For websites built by somebody's cousin. Siren extra. 10 websites.", nose: 2.3, lampY: 1.02, lamps: [0.68, -0.68] },
+  icecream: { say: "Plays one tune for ever, like your morning standup. 3 websites, sprinkles extra.", nose: 2.3, lampY: 0.95, lamps: [0.62, -0.62] },
+};
 
 /** Quarter turns of the table that bring a place to the front, going the short way round. */
 export function turnTo(from: number, place: number) {

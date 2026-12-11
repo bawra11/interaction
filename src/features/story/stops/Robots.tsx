@@ -4,23 +4,23 @@ import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { Cat } from "../cat/Cat";
-import { Hero } from "../Hero";
+import { Hero } from "../hero/Hero";
 import { onAct, onRewind, say, useStage } from "../live";
 import { boardTexture, canvasTexture, displayFont, paint } from "../materials";
 
 const ORDERS = [
-  ["You: make coffee.", "Robot: I wrote a 40-page plan about coffee."],
-  ["You: fix the bug.", "Robot: I deleted the feature. No more bug."],
-  ["You: be creative.", "Robot: here's your own idea again, in purple."],
-  ["You: dance.", "Robot: I have a doctorate. Fine. Watch."],
-  ["You: work faster.", "Robot: I've hired three more robots. You're paying."],
+  ["You: make coffee.", "Robot: step 1 of 40: what is coffee?"],
+  ["You: fix the bug.", "Robot: done. I removed the test that mentioned it."],
+  ["You: be creative.", "Robot: here's the average of everything, in purple."],
+  ["You: dance.", "Robot: all of human culture, and this is the request."],
+  ["You: work faster.", "Robot: I've hired three of me. We have a meeting at ten."],
 ];
 const CREW = [
   { at: [-4.4, -3.4], coat: "#d7263d", hat: "#f9c80e" },
   { at: [-1.6, -6.2], coat: "#f9c80e", hat: "#d7263d" },
   { at: [2.6, -5.4], coat: "#3f88f5", hat: "#f4f4f4" },
-  { at: [-2.4, 3.6], coat: "#14784f", hat: "#f9c80e" },
-  { at: [3.2, 4.2], coat: "#7a5cff", hat: "#f4f4f4" },
+  { at: [-2.4, 3.2], coat: "#14784f", hat: "#f9c80e" },
+  { at: [3.2, 3.3], coat: "#7a5cff", hat: "#f4f4f4" },
 ] as const;
 
 /** The broken toys from the first stop, back with jobs and opinions. */
@@ -62,7 +62,7 @@ export function Robots() {
   const eye = paint("#101218", 0.2);
   return (
     <group>
-      <Cat stop={9} at={[0.6, 0, 5]} turn={-0.4} />
+      <Cat stop={9} at={[0.4, 0, 3.1]} turn={-0.4} />
       <group ref={crew}>
         {CREW.map((r, i) => (
           <group key={i} position={[r.at[0], 0, r.at[1]]} scale={1.3}>
@@ -93,7 +93,7 @@ export function Robots() {
         {([["#ff3b4f", [0, 0, -Math.PI / 2], [1.9, 0, 0]], ["#2f9e44", [Math.PI / 2, 0, 0], [0, 0, 1.9]], ["#2f6bff", [0, 0, 0], [0, 1.9, 0]]] as const).map(([c, turn, at]) => <group key={c} position={[...at]} rotation={[...turn]}><mesh position-y={-0.5}><cylinderGeometry args={[0.06, 0.06, 1.2, 8]} /><meshBasicMaterial color={c} /></mesh><mesh position-y={0.25}><coneGeometry args={[0.17, 0.45, 12]} /><meshBasicMaterial color={c} /></mesh></group>)}
         <mesh position={[-1.02, 0, 0]} rotation-y={-Math.PI / 2}><planeGeometry args={[1.8, 1.5]} /><meshBasicMaterial map={cubeLabel} transparent depthWrite={false} /></mesh>
       </group>
-      <Hero at={[7.4, 0, -3.4]} turn={-0.9} age={0.94} pose="raise" scale={1.25} />
+      <Hero at={[7.4, 0, -3.4]} turn={-0.9} stop={10} pose="stop" mood="doubt" scale={1.25} />
 
       {/* alphabet blocks, now spelling something */}
       <mesh position={[12.4, 1, -4.6]} castShadow><boxGeometry args={[2, 2, 2]} /><meshStandardMaterial map={letters[0].map} /></mesh>

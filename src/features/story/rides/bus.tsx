@@ -6,6 +6,7 @@ import { toCreasedNormals } from "three/addons/utils/BufferGeometryUtils.js";
 import { useRemix } from "@/features/remix";
 import { boardTexture, canvasTexture, displayFont } from "../materials";
 import { Box, CHROME, CREAM, DARK, DARK_GLASS, Disc, GREY, Hoop, LAMP, AMBER, LEATHER, Rod, RUBBER, STEEL, TAIL, Wheel } from "./kit";
+import { useColour } from "./store";
 
 const BOTH = [1, -1] as const;
 /** The seats behind the glass. */
@@ -31,13 +32,13 @@ function lean(g: THREE.BufferGeometry) {
   return g;
 }
 /** The side of a van: a stub of a bonnet, a steep windscreen, and then all roof. */
-const SHELL = (() => {
+export const SHELL = (() => {
   const outline: Pt[] = [[2.28, 0.36], [2.31, 0.72], [2.2, 1.06], [2.08, 1.2], [1.6, 1.47], [0.86, 2.18], [0.62, 2.32], [0.3, 2.4], [-0.3, 2.42], [-1.95, 2.42], [-2.16, 2.36], [-2.23, 2.2], [-2.3, 0.7], [-2.3, 0.36]];
   const solid = new THREE.ExtrudeGeometry(shape(outline), { depth: HALF * 2 - 0.3, bevelThickness: 0.15, bevelSize: 0.13, bevelOffset: -0.13, bevelSegments: 4 });
   return toCreasedNormals(lean(solid.translate(0, 0, 0.15 - HALF)), 0.7);
 })();
-const flat = (points: Pt[], out: number) => lean(new THREE.ExtrudeGeometry(shape(points), { depth: 0.05, bevelEnabled: false }).translate(0, 0, HALF - 0.05 + out));
-const bar = (x0: number, x1: number, y0: number, y1: number): Pt[] => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+export const flat = (points: Pt[], out: number) => lean(new THREE.ExtrudeGeometry(shape(points), { depth: 0.05, bevelEnabled: false }).translate(0, 0, HALF - 0.05 + out));
+export const bar = (x0: number, x1: number, y0: number, y1: number): Pt[] => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
 /** What is on each side, from the skin outwards. */
 const SIDE: [THREE.BufferGeometry, THREE.Material | "stripe"][] = [
   [flat(bar(-2.2, 2.2, 0.36, 0.56), 0.008), STEEL],
@@ -52,12 +53,13 @@ const SIDE: [THREE.BufferGeometry, THREE.Material | "stripe"][] = [
 
 /** The red toy bus. Route 11, full of itself, and shaped like the van that takes every family to every wedding. */
 export function Bus() {
-  const { bus } = useRemix();
+  const bus = useRemix((r) => r.bus);
   const coat = useMemo(() => new THREE.MeshStandardMaterial({ roughness: 0.6 }), []);
   const stripe = useMemo(() => new THREE.MeshStandardMaterial({ roughness: 0.6 }), []);
   const board = useMemo(() => new THREE.MeshBasicMaterial(), []);
   const words = useMemo(() => ({ side: lettering("SOME ASSEMBLY REQUIRED", "#fff6da", 1024, 66), back: lettering("HORN PLEASE. THEN SORRY PLEASE.", "#14151d", 512, 44), roof: lettering("bWr", "#14151d", 256, 150) }), []);
-  useEffect(() => { coat.color.set(bus.body); stripe.color.set(bus.stripe); }, [bus, coat, stripe]);
+  const colour = useColour("bus");
+  useEffect(() => { coat.color.set(colour); stripe.color.set(bus.stripe); }, [bus, colour, coat, stripe]);
   useEffect(() => {
     board.map = boardTexture(bus.number, "#14151d", "#f9c80e");
     board.needsUpdate = true;

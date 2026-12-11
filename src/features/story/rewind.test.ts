@@ -41,3 +41,11 @@ test("a button of a stop that isn't on stage is ignored", () => {
   r.step(3, 0.9); r.touched(2, 0.9);
   assert.equal(r.step(3, 0.2), null);
 });
+
+test("a button that backs up for a run at it is not going back", () => {
+  const r = makeRewinder();
+  r.step(8, 0.7); r.touched(8, 0.7);
+  for (const l of [0.6, 0.4, 0.2, 0.5]) assert.equal(r.step(8, l, true), null);
+  assert.equal(r.step(8, 0.45), null);
+  assert.equal(r.step(8, 0.3), 8);
+});

@@ -4,19 +4,19 @@ import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { Cat } from "../cat/Cat";
-import { Hero } from "../Hero";
+import { Hero } from "../hero/Hero";
 import { live, onAct, onRewind, say, useStage } from "../live";
 import { canvasTexture, displayFont, pageFont, paint } from "../materials";
 
 const W = 420, H = 860, GOAL = 10000;
-const THANKS = ["{n}. You're late, but welcome.", "{n}. Your mother doesn't count as a second user.", "{n}. Now rate it five stars. You haven't opened it. Doesn't matter."];
+const THANKS = ["{n}. Growth. I'll put it on a slide and lose the axis.", "{n}. You again. The industry calls it retention.", "{n}. Five stars, please, before you open it. That's how it's done."];
 const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
 
 /** An app made between two exams on concrete. */
 export function SideHustle() {
   const arrows = useRef<THREE.Group>(null!);
   const hands = useRef<(THREE.Mesh | null)[]>([]);
-  const cursors = useMemo(() => [["Client: bigger logo?", "#d7263d"], ["me, in Figma: no.", "#6a3fe0"]].map(([words, colour]) => canvasTexture(512, 128, (c) => {
+  const cursors = useMemo(() => [["Client: make it pop", "#d7263d"], ["me: it's a tax form", "#6a3fe0"]].map(([words, colour]) => canvasTexture(512, 128, (c) => {
     c.fillStyle = colour; c.beginPath(); c.moveTo(6, 4); c.lineTo(50, 34); c.lineTo(28, 40); c.lineTo(20, 60); c.closePath(); c.fill();
     c.font = `700 40px ${pageFont()}`; c.beginPath(); c.roundRect(44, 44, c.measureText(words).width + 40, 70, 12); c.fill(); c.fillStyle = "#ffffff"; c.fillText(words, 64, 92);
   })), []);
@@ -88,7 +88,7 @@ export function SideHustle() {
 
   return (
     <group>
-      <Cat stop={6} at={[-2.8, 0, 2.9]} turn={0.4} />
+      <Cat stop={6} at={[-1.2, 0, 2.9]} turn={0.4} />
       <group position={[0.9, 0, -5]} rotation-y={0.22}>
         <group position-y={4.6} rotation-x={-0.08} onClick={(e) => { e.stopPropagation(); if (live.pose.stop === 6) { extra.current += 1; pop(); say(6, THANKS[(extra.current - 1) % THANKS.length].replace("{n}", (GOAL + extra.current).toLocaleString("en-IN"))); } }}>
           <mesh geometry={frame} material={paint("#16205c", 0.4)} castShadow />
@@ -103,7 +103,7 @@ export function SideHustle() {
 
       {/* the actual coursework: cement, bricks, a pillar with its bars showing */}
       {[[5.4, 0.35, -3.4, 0.2], [6.9, 0.35, -3.9, -0.1], [6.1, 1, -3.6, 0.1]].map(([x, y, z, r], i) => <mesh key={i} position={[x, y, z]} rotation-y={r} scale={[1, 0.45, 0.68]} material={paint("#c9c2b2")} castShadow><sphereGeometry args={[0.95, 18, 12]} /></mesh>)}
-      <Hero at={[6.1, 1.3, -3.4]} turn={-0.35} age={0.68} pose="sit" scale={1.2} hat />
+      <Hero at={[6.1, 1.3, -3.4]} turn={-0.35} stop={7} pose="doze" mood="sleep" scale={1.2} hat />
       <group position={[-4.4, 0, -6.4]}>
         <mesh material={paint("#b9bcc4")} position-y={2} castShadow><boxGeometry args={[1.5, 4, 1.5]} /></mesh>
         {[[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]].map(([x, z]) => <mesh key={`${x}${z}`} material={paint("#8c4a2c")} position={[x, 4.6, z]} rotation-z={x * 0.16} castShadow><cylinderGeometry args={[0.07, 0.07, 1.6, 8]} /></mesh>)}

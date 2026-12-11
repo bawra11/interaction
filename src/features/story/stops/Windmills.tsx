@@ -5,9 +5,9 @@ import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { Cat } from "../cat/Cat";
-import { Hero } from "../Hero";
+import { Hero } from "../hero/Hero";
 import { Lamp } from "../Lamps";
-import { onAct, onRewind, say, useStage } from "../live";
+import { live, onAct, onRewind, say, useStage } from "../live";
 import { canvasTexture, pageFont, paint } from "../materials";
 
 const COUNT = 200;
@@ -15,8 +15,8 @@ const spot = (i: number) => { const row = Math.floor(i / 20); return [-6.4 + (i 
 /** Only windmills in plain sight get sick. */
 const SICK = [24, 43, 27, 8, 45, 6, 47, 22];
 const WELL = new THREE.Color("#3fe0c5"), ILL = new THREE.Color("#ff3347");
-const WRONG = ["That one's fine. You just accused an innocent windmill.", "No. It's the one spinning like your last sprint.", "Wrong again. My model is trying not to laugh."];
-const RIGHT = ["You beat the machine. Don't tell it.", "Two for two. Want a job? I have shoes to polish.", "Fine, you're good. I'm still charging you."];
+const WRONG = ["That one is healthy. It would like that in writing.", "No. Look for the one with the confidence of a first-time founder.", "Also wrong. My model is being very professional about this."];
+const RIGHT = ["Correct. The model trained for three weeks. I won't mention it.", "Again. Once is luck, twice is a conference talk.", "Fine, you're good. So is my contract."];
 
 /** Two hundred windmills made of data. One is about to fail, and spins like it. */
 export function Windmills() {
@@ -57,10 +57,10 @@ export function Windmills() {
   useEffect(() => onAct(7, () => {
     if (game.current.shown) { nextRound(); return; }
     reveal();
-    say(7, `Number ${sick()}. It fails in 11 days. You were about to say that.`);
+    say(7, `Number ${sick()}. It has eleven days left, and nobody has told it.`);
   }));
   useEffect(() => onRewind(7, () => { game.current.shown = false; }), []);
-  const nextRound = () => { game.current.round += 1; game.current.shown = false; say(7, "Another one is sick. Find it before my machine does."); };
+  const nextRound = () => { game.current.round += 1; game.current.shown = false; say(7, "Another one is failing. It says it's fine. You know how that goes."); };
 
   const click = (e: ThreeEvent<MouseEvent>) => {
     e.stopPropagation();
@@ -70,7 +70,9 @@ export function Windmills() {
     else say(7, WRONG[g.wrong++ % WRONG.length]);
   };
 
-  useStage(7, (_, dt, t) => {
+  useStage(7, (local, dt, t) => {
+    // Past the farm, what light there was is gone: some more, to ride by.
+    if (live.stretch && local < 0.9) { const by = Math.min(1, live.stretch * 3); live.fx.sun = 0.7 + 1.1 * by; live.fx.sky = 0.5 + 0.5 * by; }
     const bad = sick(), { shown } = game.current;
     for (let i = 0; i < COUNT; i++) {
       const [x, y, z] = spot(i), ill = i === bad;
@@ -101,7 +103,7 @@ export function Windmills() {
 
       {/* where all of this actually started: a spreadsheet */}
       <group position={[6.1, 2.1, 2.4]} rotation-y={-0.4} scale={0.9}><mesh><planeGeometry args={[4.4, 3.1]} /><meshBasicMaterial map={sheet} toneMapped={false} /></mesh><mesh position={[0, -2, 0]} material={paint("#1a6b68")}><cylinderGeometry args={[0.06, 0.06, 1.2, 8]} /></mesh></group>
-      <Hero at={[6.2, 0, -2.6]} turn={-0.6} age={0.78} pose="hips" scale={1.25} />
+      <Hero at={[6.2, 0, -2.6]} turn={-0.6} stop={8} pose="hips" mood="doubt" scale={1.25} />
       <Lamp stop={7} at={[5, 5, 5]} power={90} colour="#b8fff0" reach={22} />
 
       {/* a rack of servers that has read everything */}

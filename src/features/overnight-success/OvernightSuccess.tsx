@@ -62,7 +62,7 @@ export function OvernightSuccess() {
       play("shutter");
     } catch {
       setTold(/hei[cf]/i.test(file.name + file.type)
-        ? "This browser can't open iPhone photos. Save it as a JPG first. Yes, blame Apple."
+        ? "This browser can't open iPhone photos. Save it as a JPG first. Apple calls this an ecosystem."
         : "That isn't a picture. I can make you famous, not fictional.");
     }
   };
@@ -92,7 +92,7 @@ export function OvernightSuccess() {
     <div className={css.studio} onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={(e) => { e.preventDefault(); setOver(false); void take1(e.dataTransfer.files[0]); }} data-over={over || undefined}>
       <div className={css.form}>
         <label className={`ticket ${css.file}`}><Word k="os.photo">Pick your best side</Word><input type="file" accept="image/*" onChange={(e) => { void take1(e.target.files?.[0]); e.target.value = ""; }} /></label>
-        <p className={css.note}><Word k="os.private">Your photo never leaves your phone. I have enough blackmail already.</Word></p>
+        <p className={css.note}><Word k="os.private">Your photo never leaves your phone. I've seen what fame does.</Word></p>
         <p className={css.told} role="alert">{told}</p>
         <label className={css.field}><Word k="os.name">The star's name</Word><input maxLength={60} value={star} onChange={(e) => setName(e.target.value)} /></label>
         <div className={css.genres} role="group" aria-label="Genre">{GENRES.map((g) => <button key={g.id} aria-pressed={genre === g.id} onClick={() => { play("shutter"); setGenre(g.id); }}><Word k={`os.${g.id}`}>{g.name}</Word></button>)}</div>

@@ -27,7 +27,7 @@ test("every roast comes up sooner or later", () => {
 
 test("an idea everyone has had gets its own answer first", () => {
   assert.match(roast("An AI chatbot for lawyers", "git", "english", null), /chatbot/i);
-  assert.match(roast("Uber for dogs", "css", "english", null), /fill in the blanks/i);
+  assert.match(roast("Uber for dogs", "css", "english", null), /changed the noun/i);
 });
 
 test("no idea is also an answer", () => assert.match(roast("   ", "http", "english", null), /nothing/i));

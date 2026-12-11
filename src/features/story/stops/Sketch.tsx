@@ -3,33 +3,38 @@
 import type { ThreeEvent } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import { live, onAct, onRewind, useStage } from "../live";
+import { useRemix } from "@/features/remix";
+import { Editable } from "../edit/Editable";
+import { live, onAct, onRewind, say, useStage } from "../live";
 import { Cat } from "../cat/Cat";
-import { Hero } from "../Hero";
+import { Hero } from "../hero/Hero";
 import { canvasTexture, displayFont, pageFont, paint } from "../materials";
 import { W, H, makePainting } from "./painting";
 
 const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
 const PAINTS = ["#e5383b", "#f9c80e", "#2a9d5c", "#2f7de1", "#8a3fd1", "#ff7a1a"];
 
+const SAYS = ["You said make it pop. It popped. No revisions.", "Modern art. Only two kinds of people get it: the rich and the polite.", "It was finished two splashes ago. Now you know how your feedback feels."];
+
 /** The picture every Indian child draws. First in pencil, then flooded with paint, then yours to ruin. */
 export function Sketch() {
-  const page = useMemo(makePainting, []);
+  const drawing = useRemix((r) => r.drawing), page = useMemo(() => makePainting(drawing), [drawing]);
   // Software is only paper that argues back.
   const layers = useMemo(() => canvasTexture(384, 500, (c) => {
     c.fillStyle = "#ffffff"; c.fillRect(0, 0, 384, 500); c.fillStyle = "#16205c"; c.fillRect(0, 0, 384, 70);
     c.font = `700 38px ${pageFont()}`; c.textBaseline = "middle"; c.fillStyle = "#ffffff"; c.fillText("Photoshop: Layers", 20, 37);
     ["sun", "sun copy", "sun copy FINAL", "hut_v11", "DO NOT TOUCH"].forEach((name, i) => { const y = 112 + i * 82; c.fillStyle = i === 2 ? "#ffe58a" : "#eef1f8"; c.fillRect(12, y - 34, 360, 70); c.fillStyle = ["#f9c80e", "#f9c80e", "#ff7a1a", "#d7263d", "#2a9d5c"][i]; c.fillRect(24, y - 24, 50, 50); c.fillStyle = "#16205c"; c.fillText(name, 90, y + 3, 270); });
   }), []);
-  const spines = useMemo(() => ["PHOTOSHOP", "ILLUSTRATOR", "AFTER EFFECTS", "REAL PAPER"].map((words, i) => canvasTexture(640, 90, (c) => { c.fillStyle = i === 3 ? "#16205c" : "#ffffff"; c.font = `62px ${displayFont()}`; c.textAlign = "center"; c.fillText(words, 320, 68, 600); })), []);
+  const spines = useMemo(() => ["PHOTOSHOP", "ILLUSTRATOR", "AFTER EFFECTS", "ENGG DRAWINGS"].map((words, i) => canvasTexture(640, 90, (c) => { c.fillStyle = i === 3 ? "#16205c" : "#ffffff"; c.font = `62px ${displayFont()}`; c.textAlign = "center"; c.fillText(words, 320, 68, 600); })), []);
   const dab = useRef({ hue: 0, x: -1, y: -1 });
 
   const splash = (x: number, y: number, size: number) => {
     page.dab(x, y, size, PAINTS[Math.floor(dab.current.hue) % PAINTS.length]);
   };
-  const thrown = useRef({ at: Infinity, now: 0 });
+  const thrown = useRef({ at: Infinity, now: 0, count: 0 });
   useEffect(() => onAct(1, () => {
     const t = thrown.current;
+    say(1, SAYS[t.count++ % SAYS.length]);
     if (t.at === Infinity) t.at = t.now;
     // Already painted? Then it gets painted on.
     else for (let i = 0; i < 7; i++) { dab.current.hue += 1; splash(W * (0.12 + Math.random() * 0.76), H * (0.12 + Math.random() * 0.76), 60 + Math.random() * 110); }
@@ -57,28 +62,30 @@ export function Sketch() {
 
   return (
     <group>
-      <Cat stop={1} at={[-4.1, 0, 3.6]} turn={0.2} posto={[-2.9, 0, 3.9]} />
+      <Cat stop={1} at={[-3.3, 0, 2.9]} turn={0.2} posto={[-2.1, 0, 3.3]} />
       <group position={[1.4, 0, -5.4]} rotation-y={-0.16} scale={0.86}>
         <group position-y={4.5} rotation-x={-0.1}>
-          <mesh onPointerMove={move} onPointerDown={move}>
-            <planeGeometry args={[12.6, 8.4]} />
-            <meshBasicMaterial map={page.texture} toneMapped={false} />
-          </mesh>
+          <Editable spot="drawing" dot={[4.6, 3.1, 0.2]}>
+            <mesh onPointerMove={move} onPointerDown={move}>
+              <planeGeometry args={[12.6, 8.4]} />
+              <meshBasicMaterial map={page.texture} toneMapped={false} />
+            </mesh>
+          </Editable>
           <mesh position-z={-0.12} material={paint("#b98a55")} castShadow><boxGeometry args={[13.2, 9, 0.16]} /></mesh>
           {[-4.4, 4.4].map((x) => <mesh key={x} position={[x, 0, -0.5]} material={paint("#8a5a2b")} castShadow><boxGeometry args={[0.36, 9.8, 0.36]} /></mesh>)}
         </group>
         <mesh position={[0, 0.2, 0.2]} material={paint("#8a5a2b")} castShadow><boxGeometry args={[11, 0.35, 0.8]} /></mesh>
       </group>
-      <Hero at={[7.9, 0, -2.6]} turn={-0.7} age={0.16} pose="raise" scale={1.4} />
+      <Hero at={[7.9, 0, -2.6]} turn={-0.7} stop={2} pose="raise" mood="proud" scale={1.12} />
 
       {/* paint pots and a fat pencil */}
-      {[["#e5383b", -6.6], ["#f9c80e", -5.4], ["#2f7de1", -6.2]].map(([c, x], i) => (
+      {[["#e5383b", -8.2], ["#f9c80e", -7], ["#2f7de1", -7.8]].map(([c, x], i) => (
         <group key={i} position={[x as number, 0, 2.2 + i * 0.9]}>
           <mesh position-y={0.4} material={paint("#ffffff")} castShadow><cylinderGeometry args={[0.46, 0.4, 0.8, 20]} /></mesh>
           <mesh position-y={0.79} material={paint(c as string)}><cylinderGeometry args={[0.4, 0.4, 0.06, 20]} /></mesh>
         </group>
       ))}
-      <group position={[5.2, 0.26, 3.6]} rotation={[0, 0.35, Math.PI / 2]}>
+      <group position={[1.8, 0.26, 2.9]} rotation={[0, 0.35, Math.PI / 2]}>
         <mesh material={paint("#f2a71b")} castShadow><cylinderGeometry args={[0.26, 0.26, 4.4, 6]} /></mesh>
         <mesh material={paint("#eac9a0")} position-y={2.55} castShadow><coneGeometry args={[0.26, 0.7, 6]} /></mesh>
         <mesh material={paint("#34343f")} position-y={2.82}><coneGeometry args={[0.09, 0.24, 6]} /></mesh>

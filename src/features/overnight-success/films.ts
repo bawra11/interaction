@@ -4,7 +4,7 @@ type Film = { title: string; tag: string; quote: string };
 /** Three films in each genre. NAME is the star. */
 export const FILMS: Record<Genre, Film[]> = {
   action: [
-    { title: "NAME: No Refunds", tag: "One desk. One chair. No mercy.", quote: "“Loud.” My neighbour" },
+    { title: "NAME: No Refunds", tag: "Terms apply. So does force.", quote: "“Loud.” My neighbour" },
     { title: "Deadline NAME", tag: "This Friday, the Wi-Fi goes down.", quote: "“I clapped. My seat folded.” A critic" },
     { title: "NAME Returns. Again.", tag: "They said it couldn't be done. It wasn't.", quote: "“Please stop.” The box office" },
   ],

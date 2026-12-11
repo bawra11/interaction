@@ -1,16 +1,14 @@
 "use client";
 
-import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
+import { type ThreeEvent } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
+import { isEditing } from "@/features/remix";
 import { Cat } from "../cat/Cat";
-import { Hero } from "../Hero";
+import { Hero } from "../hero/Hero";
 import { Lamp } from "../Lamps";
-import { live, onAct, onRewind, say, useStage } from "../live";
+import { live, onRewind, useStage } from "../live";
 import { canvasTexture, paint } from "../materials";
-import { RIDES } from "../rides/garage";
-import { useGarage } from "../rides/store";
-import { legAt } from "../route";
 import { NightCrew } from "./NightCrew";
 
 const W = 1600, H = 900;
@@ -18,9 +16,7 @@ const LIGHTS = ["#ff4d6d", "#ffd166", "#4dd6ff", "#b67bff", "#7dffb0"];
 
 /** Thirty seconds of darkness. Move the pointer and it paints with light. */
 export function NightShoot() {
-  const { gl } = useThree();
-  const drawing = useRef({ x: -1, y: -1, hue: 0, strokes: 0 });
-  const wantsPhoto = useRef(false);
+  const drawing = useRef({ x: -1, y: -1, hue: 0 });
   const streaks = useRef<THREE.Group>(null!);
 
   const film = useMemo(() => {
@@ -47,26 +43,7 @@ export function NightShoot() {
     }));
   }, []);
 
-  useEffect(() => onAct(4, () => {
-    wantsPhoto.current = true;
-    say(4, drawing.current.strokes ? "Saved. Frame it. Credit me." : "Saved. You photographed nothing. Very modern.");
-  }), []);
-
-  useEffect(() => onRewind(4, () => { film.c.clearRect(0, 0, W, H); film.texture.needsUpdate = true; drawing.current.strokes = 0; }), [film]);
-
-  // After the picture is fully drawn (LookPass runs at 1), keep a copy of that exact frame.
-  useFrame(() => {
-    if (!wantsPhoto.current) return;
-    wantsPhoto.current = false;
-    gl.domElement.toBlob((blob) => {
-      if (!blob) return;
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = "thirty-seconds-of-darkness.png";
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-    }, "image/png");
-  }, 2);
+  useEffect(() => onRewind(4, () => { film.c.clearRect(0, 0, W, H); film.texture.needsUpdate = true; }), [film]);
 
   useStage(4, (local, _, t) => {
     streaks.current.children.forEach((m, i) => {
@@ -74,11 +51,14 @@ export function NightShoot() {
       const reach = Math.min(1, Math.max(0, local * 2.2 - (i % 5) * 0.08));
       geo.setDrawRange(0, Math.floor(count * reach));
     });
+    // Away from the lamps there is still a moon.
+    const moon = Math.min(1, live.stretch * 3);
+    if (moon && local < 0.9) { live.fx.sun = 0.35 + 1.1 * moon; live.fx.sky = 0.3 + 0.5 * moon; }
     if (local < 0.9) live.fx.glow = 1 + Math.sin(t * 2) * 0.08;
   });
 
   const draw = (e: ThreeEvent<PointerEvent>) => {
-    if (!e.uv || live.pose.stop !== 4) return;
+    if (!e.uv || live.pose.stop !== 4 || (isEditing() && e.buttons)) return; // pressed, it turns the camera
     const x = e.uv.x * W, y = (1 - e.uv.y) * H, d = drawing.current, { c } = film;
     const jump = Math.hypot(x - d.x, y - d.y);
     if (d.x >= 0 && jump < 260) {
@@ -90,14 +70,13 @@ export function NightShoot() {
       c.strokeStyle = "#ffffff"; c.shadowBlur = 6; c.lineWidth = 3;
       c.beginPath(); c.moveTo(d.x, d.y); c.lineTo(x, y); c.stroke();
       film.texture.needsUpdate = true;
-      d.strokes += 1;
     }
     d.x = x; d.y = y;
   };
 
   return (
     <group>
-      <Cat stop={4} at={[5.4, 0, 2.5]} turn={0.2} />
+      <Cat stop={4} at={[4.3, 0, 3]} turn={0.2} />
       {bokeh.map((b, i) => <sprite key={i} position={b.at} scale={b.size} material={b.m} />)}
       <group ref={streaks}>
         {trails.map((t, i) => <mesh key={i} geometry={t.geo}><meshBasicMaterial color={t.colour} toneMapped={false} /></mesh>)}
@@ -108,13 +87,10 @@ export function NightShoot() {
         <planeGeometry args={[21, 11.8]} />
       </mesh>
 
-      {/* headlights */}
-      <BusLights />
-
       <NightCrew />
-      <Hero at={[6, 0, -4.4]} turn={-0.5} age={0.48} pose="point" scale={1.25} />
+      <Hero at={[6, 0, -4.4]} turn={-0.5} stop={5} pose="point" scale={1.25} />
       <Lamp stop={4} at={[7, 5, 1]} power={60} colour="#8fa8ff" reach={16} />
-      <Lamp stop={4} at={[-2, 3, 4]} power={46} colour="#ffb36b" reach={14} />
+      <Lamp stop={4} at={[-2, 4.5, 8.5]} power={110} colour="#ffb36b" reach={14} />
 
       {/* a studio flash */}
       <group position={[12.6, 0, 3]}>
@@ -124,22 +100,3 @@ export function NightShoot() {
     </group>
   );
 }
-
-/** Two soft beams that ride along with the bus. */
-function BusLights() {
-  const ref = useRef<THREE.Group>(null!);
-  const beam = useMemo(() => new THREE.MeshBasicMaterial({ color: "#ffe7b0", map: canvasTexture(8, 128, (c) => { const g = c.createLinearGradient(0, 0, 0, 128); g.addColorStop(0, "#777"); g.addColorStop(0.9, "#000"); c.fillStyle = g; c.fillRect(0, 0, 8, 128); }), transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }), []);
-  const pool = useMemo(() => canvasTexture(128, 128, (c) => { const g = c.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, "#fff"); g.addColorStop(1, "#000"); c.fillStyle = g; c.fillRect(0, 0, 128, 128); }), []);
-  const flare = useMemo(() => new THREE.SpriteMaterial({ color: "#6f9dff", map: canvasTexture(256, 16, (c) => { const g = c.createRadialGradient(128, 8, 0, 128, 8, 128); g.addColorStop(0, "#fff"); g.addColorStop(0.25, "#777"); g.addColorStop(1, "#000"); c.fillStyle = g; c.scale(1, 1); c.fillRect(0, 5, 256, 6); }), transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false }), []);
-  const { nose, lampY, lamps } = RIDES[useGarage().driving];
-  useStage(4, () => { ref.current.position.x = live.pose.x - (legX() + 10); });
-  return (
-    <group ref={ref}>
-      {lamps.map((z) => <mesh key={z} material={beam} position={[nose + 2.2, lampY - 0.04, z]} rotation-z={Math.PI / 2}><coneGeometry args={[0.95, 4.6, 24, 1, true]} /></mesh>)}
-      {/* anamorphic glass smears every lamp sideways */}
-      {lamps.map((z) => <sprite key={z} material={flare} position={[nose + 0.1, lampY, z]} scale={[6, 0.34, 1]} />)}
-      <mesh position={[4.8, 0.03, 0]} rotation-x={-Math.PI / 2} scale={[1.7, 1, 1]}><circleGeometry args={[2.1, 32]} /><meshBasicMaterial map={pool} color="#ffdf9a" transparent opacity={0.5} blending={THREE.AdditiveBlending} depthWrite={false} /></mesh>
-    </group>
-  );
-}
-const legX = () => legAt(4).x;

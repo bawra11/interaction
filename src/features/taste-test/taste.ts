@@ -4,17 +4,17 @@ export type Trait = (typeof TRAITS)[number];
 type Taste = readonly [number, number, number, number, number, number];
 
 export const DISHES: { id: string; name: string; line: string; taste: Taste }[] = [
-  { id: "phuchka", name: "Phuchka", line: "Explodes in your mouth. Sometimes again later.", taste: [0.8, 0.1, 0.2, 0.2, 1, 0] },
+  { id: "phuchka", name: "Phuchka", line: "Structurally unsound. That's the whole idea.", taste: [0.8, 0.1, 0.2, 0.2, 1, 0] },
   { id: "curdrice", name: "Curd rice", line: "Beige. Cold. Perfect.", taste: [0, 0.1, 1, 0, 0, 0] },
-  { id: "jolokia", name: "Bhut jolokia pickle", line: "One drop. Sign this waiver.", taste: [1, 0, 0, 0.8, 0, 0] },
-  { id: "jamun", name: "Gulab jamun", line: "Warm, round, and worth the belt hole.", taste: [0, 1, 0.6, 0, 0, 0] },
-  { id: "fishhead", name: "Fish head curry", line: "It's looking at you. Look back.", taste: [0.4, 0, 0.1, 1, 0, 1] },
-  { id: "jhalmuri", name: "Jhal muri", line: "Dinner, in a newspaper cone.", taste: [0.6, 0, 0.1, 0, 1, 0] },
-  { id: "paneer", name: "Paneer butter masala", line: "The national anthem of indecision.", taste: [0.2, 0.4, 1, 0, 0, 0] },
-  { id: "sushi", name: "Sushi", line: "Raw fish. No gravy. Trust issues.", taste: [0, 0.1, 0, 1, 0, 0.6] },
-  { id: "biryani", name: "Mutton biryani", line: "With the potato. Always with the potato.", taste: [0.5, 0, 0.6, 0, 0, 1] },
-  { id: "pizza", name: "Pineapple pizza", line: "Somewhere, an Italian just sat up.", taste: [0, 0.7, 0.3, 0.6, 0.3, 0] },
-  { id: "karela", name: "Karela chips", line: "Bitter, like my code reviews. But crunchy.", taste: [0.1, 0, 0, 0.6, 0.9, 0] },
+  { id: "jolokia", name: "Bhut jolokia pickle", line: "A pickle people describe in the past tense.", taste: [1, 0, 0, 0.8, 0, 0] },
+  { id: "jamun", name: "Gulab jamun", line: "Nobody in history has eaten exactly one.", taste: [0, 1, 0.6, 0, 0, 0] },
+  { id: "fishhead", name: "Fish head curry", line: "The only dish that maintains eye contact.", taste: [0.4, 0, 0.1, 1, 0, 1] },
+  { id: "jhalmuri", name: "Jhal muri", line: "Served in yesterday's news, which it improves.", taste: [0.6, 0, 0.1, 0, 1, 0] },
+  { id: "paneer", name: "Paneer butter masala", line: "For when the table couldn't agree, and didn't.", taste: [0.2, 0.4, 1, 0, 0, 0] },
+  { id: "sushi", name: "Sushi", line: "Fish, in draft.", taste: [0, 0.1, 0, 1, 0, 0.6] },
+  { id: "biryani", name: "Mutton biryani", line: "With the potato. This isn't a discussion.", taste: [0.5, 0, 0.6, 0, 0, 1] },
+  { id: "pizza", name: "Pineapple pizza", line: "Fruit, finally given a chance to disappoint.", taste: [0, 0.7, 0.3, 0.6, 0.3, 0] },
+  { id: "karela", name: "Karela chips", line: "Bitter, but good for you. See also: feedback.", taste: [0.1, 0, 0, 0.6, 0.9, 0] },
 ];
 
 const MENU: { name: string; taste: Taste }[] = [
@@ -35,15 +35,15 @@ const MENU: { name: string; taste: Taste }[] = [
 export const PERSONALITIES: Record<string, { name: string; line: string }> = {
   hunger: { name: "The Hunger Strike", line: "You refused eleven dishes. Somewhere, a grandmother felt it." },
   dustbin: { name: "The Bottomless Pit", line: "You ate everything, including the question." },
-  toddler: { name: "The Fussy Toddler", line: "Two bites and a tantrum. Shall I do the aeroplane with the spoon?" },
-  buffet: { name: "The Buffet Bandit", line: "You pay once and leave in a van. Restaurants have your photo." },
-  diplomat: { name: "The Diplomat", line: "You like a bit of everything and stand for nothing. Have you considered middle management?" },
-  spice: { name: "The Fire Hazard", line: "You don't taste food. You survive it." },
-  sweet: { name: "Dessert First", line: "You open the menu from the back. Your dentist opens champagne." },
-  comfort: { name: "The Safe Bet", line: "You read a nine-page menu and ordered paneer. Again." },
-  adventure: { name: "The Food Vlogger", line: "You'll eat anything, as long as somebody is filming." },
-  crunch: { name: "The Cinema Menace", line: "Everyone within four rows knows what you're eating." },
-  meat: { name: "The Apex Predator", line: "The salad was decoration. You ate around it." },
+  toddler: { name: "The Fussy Toddler", line: "You said no to nearly everything, which is also how I run meetings." },
+  buffet: { name: "The Buffet Bandit", line: "You treat a buffet as a legal loophole. Restaurants have held meetings about you." },
+  diplomat: { name: "The Diplomat", line: "A bit of everything, in moderation, offending no one. You'd do well on a panel." },
+  spice: { name: "The Fire Hazard", line: "You order pain, and then you tip it." },
+  sweet: { name: "Dessert First", line: "You read a menu like a thriller: last page first." },
+  comfort: { name: "The Safe Bet", line: "You studied all nine pages and ordered the paneer. Research matters." },
+  adventure: { name: "The Food Vlogger", line: "You'd eat it if it were illegal. You'd mention it if it weren't." },
+  crunch: { name: "The Cinema Menace", line: "Four rows know what you're eating. Two of them know the brand." },
+  meat: { name: "The Apex Predator", line: "You consider the salad a strongly worded suggestion." },
 };
 
 export const isAnswers = (x: unknown): x is boolean[] => Array.isArray(x) && x.length === DISHES.length && x.every((v) => typeof v === "boolean");

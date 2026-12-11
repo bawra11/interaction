@@ -9,14 +9,14 @@ export type Receipt = {
 };
 
 export const SAMPLE: Receipt = {
-  title: "The Ego Shop", tagline: "Est. whenever I felt like it",
+  title: "The Ego Shop", tagline: "Est. recently, with confidence",
   items: [
     { name: "One bullshit opinion", price: "4000" },
     { name: "Rounded corners, set of 40", price: "1200" },
-    { name: "Logo, made bigger", price: "900" },
+    { name: "Saying no, politely", price: "900" },
     { name: "Advice you'll ignore", price: "free" },
   ],
-  footer: "No refunds. No apologies.", qr: "https://www.instagram.com/bawra11/",
+  footer: "Opinions once sold can't be returned.", qr: "https://www.instagram.com/bawra11/",
   drawing: [[132, 96, 140, 60, 170, 36, 210, 34, 244, 58, 254, 96, 240, 134, 204, 152, 166, 146, 140, 124, 132, 96], [172, 72, 172, 92], [214, 70, 214, 90], [166, 112, 184, 126, 208, 126, 224, 108]],
   show: { items: true, total: true, drawing: true, qr: true },
   size: 1, paper: 384,
@@ -35,11 +35,11 @@ export function money(n: number): string {
 }
 
 export function judge(n: number): string {
-  if (n < 0) return "I owe you? Frame this receipt.";
-  if (n === 0) return "Free. Like your exposure.";
-  if (n < 100) return "That's not a bill. That's a tip.";
-  if (n < 1000) return "Respectable. Barely.";
-  if (n < 10000) return "That was somebody's rent.";
-  if (n < 100000) return "Does your accountant know?";
-  return "Blink twice if you need help.";
+  if (n < 0) return "I owe you. Frame it. It won't happen twice.";
+  if (n === 0) return "Zero. You've been paid in exposure again.";
+  if (n < 100) return "A rounding error, beautifully typeset.";
+  if (n < 1000) return "Lunch, or a domain name. Same regret.";
+  if (n < 10000) return "The sort of figure people say quickly.";
+  if (n < 100000) return "Your accountant will use the word \"interesting\".";
+  return "At this price somebody should read it aloud to you.";
 }

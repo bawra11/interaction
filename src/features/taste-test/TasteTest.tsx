@@ -68,7 +68,7 @@ function Card({ index, onAnswer }: { index: number; onAnswer: (yes: boolean) => 
     setTimeout(() => onAnswer(yes), 200);
   };
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if ((e.target as HTMLElement).closest("input, textarea, [data-remix-panel]")) return; if (e.key === "ArrowRight") decide(true); if (e.key === "ArrowLeft") decide(false); };
+    const onKey = (e: KeyboardEvent) => { if ((e.target as HTMLElement).closest("input, textarea, [data-editor], [contenteditable]")) return; if (e.key === "ArrowRight") decide(true); if (e.key === "ArrowLeft") decide(false); };
     addEventListener("keydown", onKey);
     return () => removeEventListener("keydown", onKey);
   }, []);
@@ -119,7 +119,7 @@ function Result({ answers, friend, askReference, again }: { answers: boolean[]; 
         <p className={css.small}><Word k="tt.verdict">The verdict nobody asked for</Word></p>
         <h2><Word k={`tt.${who}.name`}>{personality.name}</Word></h2>
         <p className={css.line}><Word k={`tt.${who}.said`}>{personality.line}</Word></p>
-        {reference !== null && <p className={css.line}><Word k="tt.reference" values={{ n: reference }}>{"You match baWra11 {n}%. My taste is the reference. Yours is the error."}</Word></p>}
+        {reference !== null && <p className={css.line}><Word k="tt.reference" values={{ n: reference }}>{"You match baWra11 {n}%. The rest is what scientists call noise."}</Word></p>}
         {friend && <p className={css.friend}><b>{match(answers, friend)}%</b> <span><Word k="tt.friend">You and your friend.</Word> {friendLine(match(answers, friend))}</span></p>}
         {askReference && <p className={css.line}>Your row: <code>{row}</code></p>}
         <p className={css.buttons}>

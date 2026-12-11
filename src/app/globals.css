@@ -45,7 +45,7 @@ img, svg, canvas { display: block; max-width: 100%; }
 }
 
 /* Whatever is written on the ruled lines is written by hand. */
-.hand { font: 400 1.3rem / var(--line) var(--hand); color: var(--ink); }
+.hand { font: 400 1.3rem / var(--line) var(--hand); word-spacing: -0.12em; color: var(--ink); }
 
 /* The school exercise book the whole site is written in. */
 .khata {
@@ -58,7 +58,7 @@ img, svg, canvas { display: block; max-width: 100%; }
 }
 
 /* Headings take whole or half lines, so the handwriting under them lands on the ruling. */
-.khata > :is(h1, h2), .headline { font-family: var(--headline); }
+.khata > :is(h1, h2), .headline { font-family: var(--headline); line-height: 1.12; }
 .khata > :is(h1, h2) { line-height: round(up, 1.04em, calc(var(--line) / 2)); }
 @media (max-width: 600px) { .khata > :is(h1, h2) { font-size: 1.95rem; line-height: var(--line); } }
 .khata .hand { position: relative; top: 0.3rem; }
@@ -87,6 +87,16 @@ img, svg, canvas { display: block; max-width: 100%; }
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }
 
-/* "Make it yours" is open on Words: every text on the page can be picked. */
-[data-rewriting] [data-word] { pointer-events: auto; cursor: text; outline: 2px dashed currentColor; outline-offset: 3px; border-radius: 2px; }
-[data-rewriting] [data-word]:empty::before { content: "..."; }
+/* The b, the W and the r of baWra, always in a colour of their own. */
+.loud { font-weight: inherit; color: var(--loud, var(--red)); }
+[data-dark] { --loud: var(--yellow); }
+.number { font-weight: inherit; }
+.hand .number { font: 700 0.86em var(--text); } /* handwritten, 11 looks like ll */
+
+/* "Make it yours": the site is its own editor. */
+[data-editing] body::after { content: ""; position: fixed; inset: 0; z-index: 25; border: 3px solid var(--yellow); pointer-events: none; }
+[data-editing] [data-word] { pointer-events: auto; cursor: text; -webkit-user-select: text; user-select: text; outline: 2px dashed #0000; outline-offset: 3px; border-radius: 2px; transition: outline-color 0.15s; min-width: 1ch; overflow-wrap: inherit; -webkit-line-break: auto; }
+[data-editing] [data-word]:hover { outline-color: currentColor; }
+[data-editing] [data-word]:focus { outline: 2px solid currentColor; }
+[data-editing] [data-word]:empty::before { content: "..."; }
+[data-editing] #story { touch-action: pan-y; }

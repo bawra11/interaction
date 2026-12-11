@@ -45,13 +45,13 @@ export function judge(m: Mess): { score: number; verdict: string; crimes: string
   ];
   const score = Math.max(0, Math.min(100, Math.floor(100 - crimes.reduce((n, [p]) => n + p, 0))));
   const verdict =
-    score === 100 ? "My taste. Untouched. Keep your hands where I can see them."
-    : score >= 85 ? "A small crime. The police won't come."
+    score === 100 ? "Untouched. The best decision you'll make here was not making one."
+    : score >= 85 ? "A small change. That's how they all describe it."
     : score >= 65 ? "Approved by a committee."
-    : score >= 45 ? "Your nephew knows Photoshop, doesn't he?"
-    : score >= 20 ? "PowerPoint, 2003, with sound effects."
+    : score >= 45 ? "Somebody senior said \"make it ours\", didn't they?"
+    : score >= 20 ? "This wants to be laminated and taped inside a lift."
     : score > 0 ? "I showed this to a designer. They opened a bakery."
-    : "Zero. You found the floor and dug.";
+    : "Zero. I checked for negative numbers. I was too polite.";
   return { score, verdict, crimes: crimes.filter(([p]) => p >= 1).sort((a, b) => b[0] - a[0]).map(([, say]) => say) };
 }
 
