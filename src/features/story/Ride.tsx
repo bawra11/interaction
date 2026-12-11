@@ -3,11 +3,40 @@
 import { useFrame, type ThreeEvent } from "@react-three/fiber";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import * as THREE from "three";
-import { live, onAct, onRewind } from "./live";
+import { play } from "@/features/sound";
+import { cutSmash, emitAct, live, onRewind, smashTime } from "./live";
 import { RideBody } from "./rides/RideBody";
 import { useGarage } from "./rides/store";
+import { heightAt, HOME, piecesAt } from "./smash";
 
-type Part = { object: THREE.Object3D; at: THREE.Vector3; turn: THREE.Euler; away: THREE.Vector3 };
+/** A piece: where it belongs, where its middle is, where it lands, and which way up. */
+type Part = { object: THREE.Object3D; at: THREE.Vector3; turn: THREE.Quaternion; middle: THREE.Vector3; lands: THREE.Vector3; flat: THREE.Quaternion };
+const spin = new THREE.Quaternion(), off = new THREE.Vector3(), Z = new THREE.Vector3(0, 0, 1);
+
+/** How much room something takes, measured from inside `space`. */
+function room(object: THREE.Object3D, space: THREE.Object3D) {
+  const back = space.matrixWorld.clone().invert(), all = new THREE.Box3(), one = new THREE.Box3(), m = new THREE.Matrix4();
+  object.traverse((o) => {
+    if (!(o instanceof THREE.Mesh)) return;
+    if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+    all.union(one.copy(o.geometry.boundingBox).applyMatrix4(m.multiplyMatrices(back, o.matrixWorld)));
+  });
+  return all;
+}
+
+/** Where a piece ends up: thrown out from the middle, and lying on its flattest side. */
+function drop(object: THREE.Object3D, i: number): Part {
+  const box = room(object, object.parent!), middle = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3());
+  // Whoever was driving keeps their seat. It's only the seat that's gone.
+  if (object.name === "rider") return { object, at: object.position.clone(), turn: object.quaternion.clone(), middle, lands: new THREE.Vector3(middle.x - 0.9, size.y / 2, middle.z + 0.7), flat: new THREE.Quaternion() };
+  const a = ((i * 37) % 11) / 11 - 0.5, b = ((i * 53) % 13) / 13 - 0.5, thin = Math.min(size.x, size.y, size.z), far = 1 + 1.6 / (1 + Math.max(size.x, size.y, size.z));
+  const over = thin === size.y ? new THREE.Quaternion() : new THREE.Quaternion().setFromAxisAngle(thin === size.z ? new THREE.Vector3(Math.sign(middle.z) || 1, 0, 0) : Z, Math.PI / 2);
+  return {
+    object, at: object.position.clone(), turn: object.quaternion.clone(), middle,
+    lands: new THREE.Vector3(middle.x * far * 0.9 + a * 2.2, thin / 2 + 0.03, middle.z * far + b * 3.2),
+    flat: new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), (a + b) * 1.6).multiply(over),
+  };
+}
 
 /** Whatever you are driving. Click it at the first stop and it comes apart. */
 export function Ride() {
@@ -15,26 +44,20 @@ export function Ride() {
   const root = useRef<THREE.Group>(null!);
   const body = useRef<THREE.Group>(null!);
   const parts = useRef<Part[]>([]);
-  const burst = useRef({ now: 0, speed: 0, want: 0, until: 0 });
+  const smash = useRef(-1);
   const rolled = useRef({ x: 0, z: 0, angle: 0 });
 
   // Every ride comes apart at the same joints: whatever it is made of, one piece each.
   useLayoutEffect(() => {
-    const top = body.current.children, pieces = top.length === 1 ? top[0].children : top;
-    parts.current = pieces.map((object, i) => {
-      const at = object.position.clone(), middle = new THREE.Vector3();
-      if (at.lengthSq() < 0.01) new THREE.Box3().setFromObject(object).getCenter(middle), body.current.worldToLocal(middle);
-      const p = at.lengthSq() < 0.01 ? middle : at, a = ((i * 37) % 11) / 11 - 0.5, b = ((i * 53) % 13) / 13 - 0.5;
-      return { object, at, turn: object.rotation.clone(), away: new THREE.Vector3(p.x * 0.6 + a * 2.6, Math.max(0.1, (p.y - 0.4) * 1.4 + b * 1.2), p.z * 1.2 + b * 3) };
-    });
+    let pieces = body.current.children;
+    while (pieces.length === 1) pieces = pieces[0].children;
+    body.current.updateWorldMatrix(true, true);
+    parts.current = pieces.map(drop);
   }, [driving]);
 
-  const breakIt = () => { burst.current.want = 1; burst.current.until = performance.now() + 2200; };
-  useEffect(() => onAct(0, breakIt), []);
-  useEffect(() => onRewind(0, () => { burst.current.want = 0; }), []);
+  useEffect(() => onRewind(0, cutSmash), []);
 
-  useFrame((_, rawDt) => {
-    const dt = Math.min(rawDt, 0.05);
+  useFrame(() => {
     const { pose } = live;
     const back = live.pull * 4;
     root.current.position.set(pose.x - Math.cos(pose.heading) * back, 0, pose.z + Math.sin(pose.heading) * back);
@@ -48,18 +71,21 @@ export function Ride() {
     r.x = root.current.position.x;
     r.z = root.current.position.z;
 
-    const b = burst.current;
-    if (b.want && (performance.now() > b.until || pose.stop > 0)) b.want = 0;
-    b.speed += ((b.want - b.now) * 70 - b.speed * 9) * dt;
-    b.now += b.speed * dt;
-    parts.current.forEach(({ object, at, turn, away }, i) => {
-      object.position.copy(at).addScaledVector(away, b.now);
-      object.rotation.set(turn.x + b.now * (i % 3) * 0.8, turn.y + b.now * ((i % 5) - 2) * 0.6, turn.z + b.now * (i % 2));
-      if (object.name === "wheel") object.rotation.z -= r.angle;
+    const t = smashTime(), since = t === null || !live.smash ? -1 : t - live.smash.hit, apart = piecesAt(since), up = apart * (1 - apart);
+    if (smash.current < 0 && since >= 0) play("crash");
+    if (smash.current < HOME && since >= HOME) play("ding");
+    smash.current = since;
+    body.current.scale.y = heightAt(since);
+    parts.current.forEach(({ object, at, turn, middle, lands, flat }, i) => {
+      spin.identity().slerp(flat, apart);
+      object.position.copy(middle).lerp(lands, apart).add(off.copy(at).sub(middle).applyQuaternion(spin));
+      object.position.y += up * (1.6 + (i % 4));
+      object.quaternion.copy(spin).multiply(turn);
+      if (object.name === "wheel") object.quaternion.multiply(spin.setFromAxisAngle(Z, -r.angle));
     });
   });
 
-  const click = (e: ThreeEvent<MouseEvent>) => { if (live.pose.stop === 0) { e.stopPropagation(); breakIt(); } };
+  const click = (e: ThreeEvent<MouseEvent>) => { if (live.pose.stop === 0) { e.stopPropagation(); emitAct(0); } };
   return (
     <group ref={root}>
       <group ref={body} onClick={click}><RideBody key={driving} name={driving} driver /></group>

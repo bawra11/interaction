@@ -64,18 +64,18 @@ export function Pipe({ through, r = 0.05, m }: { through: V3[]; r?: number; m: T
 export const Disc = ({ r, w, at, m, facing = "z" }: Piece & { r: number; w: number; facing?: "x" | "z" }) => <mesh material={m} position={at} rotation={facing === "z" ? [Math.PI / 2, 0, 0] : [0, 0, Math.PI / 2]}><cylinderGeometry args={[r, r, w, 28]} /></mesh>;
 export const Hoop = ({ r, tube, at, m, turn, arc = Math.PI * 2 }: Piece & { r: number; tube: number; arc?: number }) => <mesh material={m} position={at} rotation={turn}><torusGeometry args={[r, tube, 10, 30, arc]} /></mesh>;
 
-/** Rolls, because it is called "wheel". `spokes` counts the arms of the rim; `knobs` is for mud. */
-export function Wheel({ x, z = 0, r, w = 0.32, rim = CHROME, spokes = 5, thick = 0.09, knobs }: { x: number; z?: number; r: number; w?: number; rim?: THREE.Material; spokes?: number; thick?: number; knobs?: boolean }) {
+/** Rolls, because it is called "wheel". `spokes` counts the arms of the rim; `knobs` is for mud; `open` is for wheels you can see through. */
+export function Wheel({ x, z = 0, r, w = 0.32, rim = CHROME, spokes = 5, thick = 0.09, knobs, open }: { x: number; z?: number; r: number; w?: number; rim?: THREE.Material; spokes?: number; thick?: number; knobs?: boolean; open?: boolean }) {
   const tyre = useMemo(() => {
     const wall = r * 0.34, parts: THREE.BufferGeometry[] = [new THREE.TorusGeometry(r - wall / 2, wall / 2, 12, 36).scale(1, 1, w / wall).toNonIndexed()];
-    if (knobs) for (let i = 0; i < 44; i++) parts.push(new THREE.BoxGeometry(0.07, r * 0.05, w * 0.3).translate(0, r, (i % 2 ? 1 : -1) * w * 0.17).rotateZ((i / 44) * Math.PI * 2).toNonIndexed());
+    if (knobs) for (let i = 0; i < 44; i++) parts.push(new THREE.BoxGeometry(0.07, r * (open ? 0.1 : 0.05), w * 0.3).translate(0, r, (i % 2 ? 1 : -1) * w * 0.17).rotateZ((i / 44) * Math.PI * 2).toNonIndexed());
     return mergeGeometries(parts);
-  }, [r, w, knobs]);
-  const arms = useMemo(() => mergeGeometries(Array.from({ length: spokes }, (_, i) => new THREE.BoxGeometry(r * 0.72, r * thick, w * 0.9).translate(r * 0.36, 0, 0).rotateZ((i / spokes) * Math.PI * 2))), [r, w, spokes, thick]);
+  }, [r, w, knobs, open]);
+  const arms = useMemo(() => mergeGeometries(Array.from({ length: spokes }, (_, i) => new THREE.BoxGeometry(r * 0.72, r * thick, open ? 0.02 : w * 0.9).translate(r * 0.36, 0, 0).rotateZ((i / spokes) * Math.PI * 2))), [r, w, spokes, thick, open]);
   return (
     <group name="wheel" position={[x, r, z]}>
       <mesh geometry={tyre} material={RUBBER} />
-      <Disc r={r * 0.68} w={w * 0.5} m={DARK} />
+      {!open && <Disc r={r * 0.68} w={w * 0.5} m={DARK} />}
       <mesh geometry={arms} material={rim} />
       <Hoop r={r * 0.69} tube={r * 0.055} m={rim} at={[0, 0, w * 0.46]} /><Hoop r={r * 0.69} tube={r * 0.055} m={rim} at={[0, 0, -w * 0.46]} />
       <Disc r={r * 0.15} w={w * 1.02} m={rim} />

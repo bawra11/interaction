@@ -5,6 +5,7 @@ import { LOOKS, type LookNumbers } from "./looks";
 import { makeRewinder } from "./rewind";
 import { catSays } from "./cat/says";
 import { poseAt, STOP_COUNT, type Pose } from "./route";
+import { HOME, OVER, type Plan } from "./smash";
 
 /** What the 3D world is doing right now. Written once a frame by Director, read by everything else. */
 export const live = {
@@ -21,6 +22,8 @@ export const live = {
   /** How far the bus is pulled back at the start, 0 to 1. */
   pull: 0,
   dpr: 1,
+  /** The bus being smashed at the first stop, and when that began. */
+  smash: null as (Plan & { began: number }) | null,
   /** What the visitor has painted with light at the night shoot, if anything. */
   light: null as HTMLCanvasElement | null,
   /** How far the camera stands from what it looks at. */
@@ -70,7 +73,22 @@ export function rewindIfNeeded() {
 export function resetStory() {
   for (let stop = 0; stop < STOP_COUNT; stop++) { bus.dispatchEvent(new CustomEvent(`rewind${stop}`)); say(stop, ""); }
   found.clear();
-  Object.assign(live, { driven: null, progress: 0, target: 0, pull: 0 });
+  Object.assign(live, { driven: null, progress: 0, target: 0, pull: 0, smash: null });
+}
+
+/** Seconds since the button that has the bus smashed, or nothing if it isn't being. */
+export function smashTime() {
+  if (!live.smash) return null;
+  const t = (performance.now() - live.smash.began) / 1000;
+  if (t > live.smash.hit + OVER) live.smash = null;
+  return t;
+}
+/** Somebody left in the middle of it: put the bus back together now. */
+export function cutSmash() {
+  const t = smashTime();
+  if (!live.smash || t === null) return;
+  if (t < live.smash.hit) live.smash = null;
+  else live.smash.began -= Math.max(0, live.smash.hit + HOME - t) * 1000;
 }
 
 /** The cat hunt: Posto and Sorse, at every stop. */

@@ -4,18 +4,21 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { useRef } from "react";
 import * as THREE from "three";
 import { remix } from "@/features/remix";
-import { live, rewindIfNeeded } from "./live";
+import { live, rewindIfNeeded, smashTime } from "./live";
 import { LOOKS, NUMBER_KEYS } from "./looks";
 import { aimAt, poseAt, STOP_COUNT } from "./route";
+import { holdAt } from "./smash";
 
 const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
 const smooth = (t: number) => t * t * (3 - 2 * t);
+const spot = new THREE.Vector3();
 const paperA = new THREE.Color(), inkA = new THREE.Color();
 
 /** Moves the camera, blends the looks and keeps `live` up to date. */
 export function Director() {
   const { camera, scene, size, viewport, setDpr } = useThree();
   const aim = useRef(new THREE.Vector3());
+  const held = useRef<{ x: number; y: number; z: number; azimuth: number; distance: number } | null>(null);
   const pace = useRef({ frames: 0, seconds: 0 });
 
   useFrame((_, dt) => {
@@ -47,8 +50,17 @@ export function Director() {
     const look = aimAt(live.progress, portrait ? 1.5 : 0);
     aim.current.set(look.x, look.y, look.z);
     // Lean a little to one side of each stop, then to the other side of the next.
-    const azimuth = Math.PI / 4 + Math.sin(live.progress * STOP_COUNT * Math.PI) * 0.3;
-    const distance = live.look.dist * (portrait ? 1.7 : 1);
+    let azimuth = Math.PI / 4 + Math.sin(live.progress * STOP_COUNT * Math.PI) * 0.3;
+    let distance = live.look.dist * (portrait ? 1.7 : 1);
+    // While the bus is smashed, the camera goes wherever the bus goes: same distance, same side.
+    const smash = live.smash, t0 = smashTime(), hold = smash && t0 !== null ? holdAt(t0, smash.hit) : 0;
+    if (!hold) held.current = null;
+    else {
+      const h = (held.current ??= { x: aim.current.x - pose.x, y: aim.current.y, z: aim.current.z - pose.z, azimuth, distance });
+      aim.current.lerp(spot.set(pose.x + h.x, h.y, pose.z + h.z), hold);
+      azimuth += (h.azimuth - azimuth) * hold;
+      distance += (h.distance - distance) * hold;
+    }
     cam.position.set(
       aim.current.x + Math.cos(azimuth) * distance,
       aim.current.y + live.look.lift * distance,

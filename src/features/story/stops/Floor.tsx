@@ -5,8 +5,11 @@ import { useMemo, useRef } from "react";
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { Cat } from "../cat/Cat";
-import { Hero } from "../hero/Hero";
+import { Hero, type Puppet } from "../hero/Hero";
+import { live, smashTime, useStage } from "../live";
 import { canvasTexture, paint, pageFont } from "../materials";
+import { poseAt, STAGE, STOP_COUNT } from "../route";
+import { childAt } from "../smash";
 
 const letter = (text: string, back: string, front: string) =>
   canvasTexture(256, 256, (c) => {
@@ -22,9 +25,22 @@ const letter = (text: string, back: string, front: string) =>
     c.fillText(text, 128, 146);
   });
 
+/** The scientific instrument. Its handle starts at the hands, just under the shoulders' reach. */
+const MALLET = (
+  <>
+    <mesh material={paint("#e9b872")} position-y={-1.2} castShadow><cylinderGeometry args={[0.055, 0.055, 1.6, 12]} /></mesh>
+    <group position-y={-1.95} rotation-x={Math.PI / 2}>
+      <mesh material={paint("#d7263d")} castShadow><cylinderGeometry args={[0.3, 0.3, 0.6, 24]} /></mesh>
+      {[-1, 1].map((s) => <mesh key={s} material={paint("#f9c80e")} position-y={s * 0.36} castShadow><cylinderGeometry args={[0.36, 0.36, 0.2, 24]} /></mesh>)}
+    </group>
+  </>
+);
+const SEAT = { x: 0.9, z: -4.1, turn: 0.5 }, AT_BUS = -3;
+
 /** A child's floor: the first letter of Bengali, Hindi and English, a lattu, a ball, a kite and crayons. */
 export function Floor() {
   const top = useRef<THREE.Group>(null!);
+  const child = useRef<THREE.Group>(null!), puppet = useRef<Puppet>(childAt(0, 1));
   const blockGeo = useMemo(() => new RoundedBoxGeometry(2.3, 2.3, 2.3, 2, 0.1), []);
   const blocks = useMemo(() => [
     { m: new THREE.MeshStandardMaterial({ map: letter("অ", "#f9c80e", "#d7263d") }), at: [-6.2, 1.15, -2.8] as const, spin: 0.3 },
@@ -42,10 +58,19 @@ export function Floor() {
     top.current.rotation.set(Math.sin(t * 2.1) * 0.14, t * 9, Math.cos(t * 2.1) * 0.14);
   });
 
+  useStage(0, () => {
+    const t = smashTime(), { smash } = live, now = t !== null && smash ? childAt(t, smash.hit) : childAt(0, 1);
+    puppet.current = now;
+    // Wherever the bus is going to be, that is where the trouble is.
+    const there = smash ? Math.min(3, poseAt(smash.to / STOP_COUNT).x - STAGE + 0.2) : SEAT.x;
+    child.current.position.set(SEAT.x + (there - SEAT.x) * now.near, 0, SEAT.z + (AT_BUS - SEAT.z) * now.near);
+    child.current.rotation.y = SEAT.turn * (1 - now.near);
+  });
+
   return (
     <group>
       <Cat stop={0} at={[-6.15, 6.9, -2.8]} turn={0.4} posto={[-4.6, 0, 2.2]} />
-      <Hero at={[0.9, 0, -4.1]} turn={0.5} age={0} pose="sit" mood="laugh" scale={1.4} />
+      <group ref={child} position={[SEAT.x, 0, SEAT.z]} rotation-y={SEAT.turn}><Hero at={[0, 0, 0]} age={0} pose="sit" mood="laugh" scale={1.4} puppet={puppet} holding={MALLET} /></group>
       {blocks.map((b, i) => <mesh key={i} geometry={blockGeo} material={b.m} position={b.at} rotation-y={b.spin} castShadow receiveShadow />)}
 
       <group ref={top} position={[3.4, 0, -4.2]}>

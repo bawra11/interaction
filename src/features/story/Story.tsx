@@ -8,25 +8,26 @@ import { Word } from "@/features/remix";
 import { play, SoundButton } from "@/features/sound";
 import { STOPS } from "./copy";
 import { Finder } from "./Finder";
-import { emitAct, findCat, hasFound, live, onSay, say } from "./live";
+import { emitAct, findCat, hasFound, live, onAct, onSay, say } from "./live";
 import { CRASH, CRASH_STOP } from "./crash";
 import { trickTime } from "./glide";
 import { onTable, RIDES } from "./rides/garage";
 import { garage, setGarage, useGarage } from "./rides/store";
-import { FIRST_REST, measure, roll, stopRolling } from "./roll";
+import { FIRST_REST, follow, measure, roll, stopRolling } from "./roll";
+import { LEAVE, plan, smashTrip } from "./smash";
 import { STOP_COUNT } from "./route";
 import { Stills } from "./Stills";
 import css from "./Story.module.css";
 
 const World = dynamic(() => import("./World"), { ssr: false });
 const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
-const ACT_SOUNDS = ["crash", "pop", "bell", "shutter", "shutter", "pop", "ding", "ding", "pop", "pop", "ding"] as const;
+const ACT_SOUNDS = ["pop", "pop", "bell", "shutter", "shutter", "pop", "ding", "ding", "pop", "pop", "ding"] as const;
 
 /** Where in each stop the story rests when it drives itself, and how many seconds each button's trick needs the stage for. */
 const REST = [FIRST_REST, 0.39, 0.5, 0.68, 0.55, 0.42, 0.55, 0.5, 0.35, 0.5, 0.75];
-const TRICK = [2.1, 1.6, 1.1, 1, 1.2, 1.7, 1.2, 1.6, 0, 2];
+const TRICK = [0, 1.6, 1.1, 1, 1.2, 1.7, 1.2, 1.6, 0, 2];
 const REBUILDS = 3;
-const CARD = 4, LAST = STOP_COUNT - 1;
+const SMASH = 0, CARD = 4, LAST = STOP_COUNT - 1;
 
 const canDo3D = () => {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return false;
@@ -100,10 +101,17 @@ export function Story() {
   const act = (i: number) => {
     play(ACT_SOUNDS[i]);
     emitAct(i);
+    if (i === SMASH) return; // smash() hears about it, and so it does if somebody taps the bus instead
     if (i === LAST) return takeItOut();
     if (i === CARD) return handOver();
     next(i);
   };
+  useEffect(() => onAct(SMASH, () => {
+    const now = performance.now(), busy = live.smash && now < live.smash.began + (live.smash.hit + LEAVE) * 1000;
+    if (!busy) live.smash = { ...plan(live.pose.local), began: now };
+    const { began, ...smash } = live.smash!;
+    follow(road.current!, STOP_COUNT, () => smashTrip(smash, SMASH + 1 + REST[SMASH + 1]), 0, began);
+  }), []);
   const next = (i: number) => {
     // The bus rolls on slowly while the trick plays and the joke lands. Going through the page is part of the drive, so that goes straight away.
     const ram = i === CRASH_STOP && live.pose.local < CRASH;

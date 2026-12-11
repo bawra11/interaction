@@ -12,6 +12,8 @@ import type { MoodName } from "./moods";
 
 /** Limb angles in radians: forward, outward, how far the elbow bends, how far the wrist does, and which way the forearm leans. */
 type Limb = [forward: number, out: number, elbow?: number, wrist?: number, splay?: number];
+/** Somebody else moving the limbs: see smash.ts. */
+export type Puppet = { arms: number; stand: number; hop: number; lean: number };
 type HeroPose = { armL?: Limb; armR?: Limb; gripL?: Grip; gripR?: Grip; legs?: number; lean?: number; nod?: number; tilt?: number };
 
 const POSES = {
@@ -28,13 +30,15 @@ const POSES = {
   stop: { armL: [0.75, 0.3, 1.75, -0.1, 0.75], armR: [0, 0.16], gripL: "palm", tilt: -0.08, nod: -0.06 },
   /** Fingers crossed. */
   hope: { armL: [0.35, 0.3, 2.35, 0, 0.75], armR: [0, 0.16], gripL: "cross", tilt: 0.14 },
+  pedal: { legs: 0.38, armL: [1.45, 0.35, 0.15], armR: [1.45, 0.35, 0.15], lean: 0.75, nod: -0.5 },
   doze: { legs: 1.5, armL: [0.3, 0.2, 0.6], armR: [0.3, 0.2, 0.6], nod: 0.3, tilt: 0.14 },
 } satisfies Record<string, HeroPose>;
 
 /** The toy who lives the story. Visitors choose who it is; `age` runs from 0 (toddler) to 1 (now). Tap it and it waves. */
-export function Hero({ at, turn = 0, age, pose = "stand", mood = "cool", scale = 1, hat }: { at: [number, number, number]; turn?: number; age: number; pose?: keyof typeof POSES; mood?: MoodName; scale?: number; hat?: boolean }) {
+export function Hero({ at, turn = 0, age, pose = "stand", mood = "cool", scale = 1, hat, puppet, holding }: { at: [number, number, number]; turn?: number; age: number; pose?: keyof typeof POSES; mood?: MoodName; scale?: number; hat?: boolean; puppet?: React.RefObject<Puppet>; holding?: React.ReactNode }) {
   const { hero } = useRemix();
   const root = useRef<THREE.Group>(null!), head = useRef<THREE.Group>(null!);
+  const armL = useRef<THREE.Group>(null!), torso = useRef<THREE.Group>(null!), held = useRef<THREE.Group>(null!), legs = useRef<(THREE.Group | null)[]>([]);
   const armR = useRef<THREE.Group>(null!), elbowR = useRef<THREE.Group>(null!);
   const hop = useRef({ asked: false, at: -9 }), laughing = useRef(false);
   const p: HeroPose = POSES[pose];
@@ -64,6 +68,14 @@ export function Hero({ at, turn = 0, age, pose = "stand", mood = "cool", scale =
     const [fwd, out, bend = 0.12, , splay = 0] = p.armR ?? [0.08, 0.14];
     armR.current.rotation.set(jumping ? -2.5 : -fwd, 0, jumping ? -0.5 - Math.sin(since * 16) * 0.3 : -out);
     elbowR.current.rotation.set(jumping ? -0.3 : -bend, 0, jumping ? 0 : splay);
+    if (puppet) {
+      const { arms, stand, hop: high, lean } = puppet.current;
+      root.current.position.y += ((leg + 0.14 - hipY) * stand + high) * scale;
+      torso.current.rotation.x = lean;
+      legs.current.forEach((l, i) => l!.rotation.set(-(p.legs ?? 0) * (1 - stand), 0, (i ? -0.16 : 0.16) * (1 - stand)));
+      armL.current.rotation.set(-arms, 0, -0.45); armR.current.rotation.set(-arms, 0, 0.45);
+      held.current.rotation.x = -arms;
+    }
   });
   const tap = (e: ThreeEvent<MouseEvent>) => { e.stopPropagation(); hop.current.asked = true; };
 
@@ -71,13 +83,13 @@ export function Hero({ at, turn = 0, age, pose = "stand", mood = "cool", scale =
   const arm = { long: reach, cloth: m.cloth, trim: m.trim, skin: m.skin };
   return (
     <group ref={root} position={at} rotation-y={turn} scale={scale} onClick={tap}>
-      {[1, -1].map((s) => (
-        <group key={s} position={[0.2 * s, hipY, 0]} rotation-x={-(p.legs ?? 0)} rotation-z={p.legs ? s * 0.16 : 0}>
+      {[1, -1].map((s, i) => (
+        <group key={s} ref={(g) => { legs.current[i] = g; }} position={[0.2 * s, hipY, 0]} rotation-x={-(p.legs ?? 0)} rotation-z={p.legs ? s * 0.16 : 0}>
           <mesh material={trousers} position-y={-leg / 2} castShadow><capsuleGeometry args={[0.17, leg - 0.12, 6, 14]} /></mesh>
           <mesh material={shoe} position={[0, -leg, 0.1]} scale={[1, 0.65, 1.5]} castShadow><sphereGeometry args={[0.19, 18, 14]} /></mesh>
         </group>
       ))}
-      <group rotation-x={p.lean ?? 0}>
+      <group ref={torso} position-y={hipY} rotation-x={p.lean ?? 0}><group position-y={-hipY}>
         <mesh material={m.cloth} position-y={hipY + body / 2 - 0.04} castShadow><cylinderGeometry args={[0.31, 0.46, body + 0.2, 26, 1, true]} /></mesh>
         <mesh material={m.trim} position-y={hipY - 0.14} rotation-x={Math.PI / 2}><torusGeometry args={[0.46, 0.025, 6, 30]} /></mesh>
         <mesh material={m.cloth} position-y={shoulderY - 0.02} scale-y={0.55} castShadow><sphereGeometry args={[0.31, 22, 12]} /></mesh>
@@ -87,12 +99,14 @@ export function Hero({ at, turn = 0, age, pose = "stand", mood = "cool", scale =
         <mesh material={m.skin} position={[0, shoulderY - 0.06, 0.262]} rotation={[-0.35, 0, Math.PI]} scale={[0.5, 1, 1]}><circleGeometry args={[0.16, 3, Math.PI / 6]} /></mesh>
 
         <group ref={armR} position={[-0.36, shoulderY - 0.1, 0]} scale-x={-1}><Arm {...arm} elbow={elbowR} wrist={p.armR?.[3]} grip={p.gripR ?? "easy"} /></group>
-        <group position={[0.36, shoulderY - 0.1, 0]} rotation={[-lFwd, 0, lOut]}><Arm {...arm} bend={lBend} wrist={lWrist} splay={lSplay} grip={p.gripL ?? "easy"} /></group>
+        <group ref={armL} position={[0.36, shoulderY - 0.1, 0]} rotation={[-lFwd, 0, lOut]}><Arm {...arm} bend={lBend} wrist={lWrist} splay={lSplay} grip={p.gripL ?? "easy"} /></group>
+
+        {holding && <group ref={held} position-y={shoulderY - 0.1}>{holding}</group>}
 
         <group ref={head} position-y={headY}>
           <Face hero={hero} r={r} mood={mood} grown={age > 0.45} hat={hat} skin={m.skin} hair={m.hair} laughing={laughing} />
         </group>
-      </group>
+      </group></group>
     </group>
   );
 }

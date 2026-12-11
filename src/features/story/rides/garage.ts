@@ -4,7 +4,7 @@ export const RIDES = {
   roadster: { name: "Roadster", say: "Two seats, no roof, 22 websites. It's not a crisis if you can invoice for it.", nose: 2.2, lampY: 0.66, lamps: [0.62, -0.62] },
   tourer: { name: "Big tourer", say: "Built to cross the Himalayas. Will mostly cross the road, for coffee. 18 websites.", nose: 1.72, lampY: 1.62, lamps: [0] },
   boxy: { name: "Little 4x4", say: "The aerodynamics of a cupboard and the confidence of a bank. 9 websites.", nose: 1.98, lampY: 1.02, lamps: [0.56, -0.56] },
-  climber: { name: "Hill bike", say: "Happiest where the road runs out. So am I, at a day rate. 4 websites.", nose: 1.52, lampY: 1.64, lamps: [0] },
+  climber: { name: "Hill bicycle", say: "No engine, no doors, no roof. The suspension alone is 4 websites.", nose: 1.9, lampY: 1.64, lamps: [] },
 } as const;
 export type RideName = keyof typeof RIDES;
 
