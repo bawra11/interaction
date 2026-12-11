@@ -57,7 +57,7 @@ export function Truck() {
 }
 
 /** A grand old lady of a fire engine: no roof, one bell, and a ladder to somewhere. */
-export function FireTruck() {
+export function FireTruck({ driver }: { driver?: boolean }) {
   const paint = usePaint("firetruck", 0.3);
   const bonnet = useMemo(() => loft([[0.66, 0.6, 0.7, 1.3], [1.2, 0.56, 0.7, 1.36], [1.9, 0.46, 0.7, 1.3], [2.1, 0.4, 0.74, 1.2]], 3.4), []);
   const ladder: [number, number] = [2.08, 0.42];
@@ -79,6 +79,7 @@ export function FireTruck() {
         </group>
       ))}
       <Box size={[0.16, 0.16, 1.7]} r={0.07} at={[2.26, 0.56, 0]} m={CHROME} /><Ball r={0.16} at={[1.2, 1.5, 0.2]} m={GOLD} /><Hoop r={0.16} tube={0.03} at={[1.2, 1.4, 0.2]} turn={[Math.PI / 2, 0, 0]} m={GOLD} /><Ball r={0.12} at={[1.64, 1.44, -0.1]} m={SIREN} /><Plate x={2.35} y={0.56} w={0.46} /><Plate x={-2.29} y={1.2} w={0.46} back />
+      {driver && <Driver at={[0.02, 1.08, 0]} scale={0.6} />}
     </>
   );
 }
