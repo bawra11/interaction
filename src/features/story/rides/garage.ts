@@ -1,6 +1,6 @@
 /** Everything you can drive through the story. The bus is the one you start in. */
 export const RIDES = {
-  bus: { name: "Old bus", say: "The bus. Slow, loyal, already paid for.", nose: 2.42, lampY: 0.84, lamps: [0.66, -0.66] },
+  bus: { name: "Old bus", say: "The bus. Slow, loyal, already paid for.", nose: 2.3, lampY: 1.02, lamps: [0.68, -0.68] },
   roadster: { name: "Roadster", say: "Two seats and no roof. That's about 22 websites.", nose: 2.2, lampY: 0.66, lamps: [0.62, -0.62] },
   tourer: { name: "Big tourer", say: "Goes anywhere on earth. Mostly to coffee shops. 18 websites.", nose: 1.72, lampY: 1.62, lamps: [0] },
   boxy: { name: "Little 4x4", say: "A shoebox with ambition. 9 websites.", nose: 1.98, lampY: 1.02, lamps: [0.56, -0.56] },

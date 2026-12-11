@@ -47,9 +47,10 @@ void main(){
   vec2 uv = vUv + shake*u_wobble*2./uRes;
 
   vec3 col;
-  if (u_blur > .4) {
+  float soften = u_blur * (u_focus > .5 ? smoothstep(1.2, 9., abs(dist(uv) - u_focus)) : 1.);
+  if (soften > .4) {
     vec3 sum = vec3(0.); float n = 0.;
-    for (int i=0;i<22;i++){ float a = float(i)*2.39996, r = sqrt(float(i)/22.); sum += soft(uv + vec2(cos(a),sin(a))*r*u_blur/uRes, 1.5); n += 1.; }
+    for (int i=0;i<22;i++){ float a = float(i)*2.39996, r = sqrt(float(i)/22.); sum += soft(uv + vec2(cos(a),sin(a))*r*soften/uRes, 1.5); n += 1.; }
     col = sum/n;
   } else col = scene(uv);
 

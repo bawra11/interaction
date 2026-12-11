@@ -67,4 +67,31 @@ export const ART: Record<string, React.ReactNode> = {
       <path d="M84 24c14-14-2-18 4-22 14 6 20 22 8 30" {...line} />
     </>
   ),
+  bouncer: (
+    <>
+      <path d="M36 112c-4-34 4-50 24-50s28 16 24 50Z" fill={ink} />
+      <path d="M60 10c14 0 20 10 20 24S72 60 60 60 40 48 40 34 46 10 60 10Z" fill={paper} />
+      <path d="M40 30h18v8a8 8 0 0 1-16 0ZM62 30h18l-2 8a8 8 0 0 1-16 0Z" fill={ink} />
+      <path d="M50 50h20" {...line} strokeWidth={4} />
+      <path d="M34 84c16-10 36-10 52 0M34 94c16 8 36 8 52 0" {...line} stroke={paper} />
+      <path d="M8 112V70M112 112V70M8 78c10 12 16 12 24 10M112 78c-10 12-16 12-24 10" {...line} />
+    </>
+  ),
+  biryani: (
+    <>
+      <circle cx="60" cy="62" r="46" fill={paper} />
+      <path d="M60 62V16a46 46 0 0 1 43 62Z" fill={ink} />
+      <circle cx="60" cy="62" r="46" {...line} />
+      <path d="M60 62 22 88" {...line} />
+      <path d="M72 34h18M72 44h18M76 34c12 0 12 16 0 16h-4l14 14" {...line} stroke={paper} strokeWidth={4} />
+    </>
+  ),
+  "candy-shop": (
+    <>
+      <path d="M40 46 16 30c-4 16-4 30 0 44l24-14ZM80 46l24-16c4 16 4 30 0 44L80 60Z" fill={ink} />
+      <circle cx="60" cy="53" r="27" fill={paper} />
+      <path d="M60 53c0-8 12-6 12 2s-14 14-24 4 0-28 18-24" {...line} />
+      <path d="m30 100 5 5M60 96v10M90 100l-5 5" {...line} />
+    </>
+  ),
 };

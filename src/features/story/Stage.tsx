@@ -8,6 +8,7 @@ import { legAt, STAGE } from "./route";
 import { SCENES } from "./stops/index";
 
 const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
+const smooth = (t: number) => t * t * (3 - 2 * t);
 const spring = (t: number) => 1 + 2.4 * (t - 1) ** 3 + 1.4 * (t - 1) ** 2;
 
 /**
@@ -43,7 +44,7 @@ function PopUp({ stop, children }: { stop: number; children: React.ReactNode }) 
   useFrame(() => {
     const { pose } = live;
     let up = 0;
-    if (pose.stop === stop) up = (stop === 0 ? 1 : spring(clamp01(pose.local / 0.16))) * (stop === SCENES.length - 1 ? 1 : 1 - clamp01((pose.local - 0.93) / 0.07) ** 2);
+    if (pose.stop === stop) up = (stop === 0 ? 1 : spring(clamp01(pose.local / 0.16))) * (stop === SCENES.length - 1 ? 1 : 1 - smooth(clamp01((pose.local - 0.84) / 0.1)));
     const shown = up > 0.01;
     ref.current.visible = shown;
     // A folded stop can still be tapped by accident, so it waits far below the page.

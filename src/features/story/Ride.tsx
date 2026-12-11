@@ -3,11 +3,9 @@
 import { useFrame, type ThreeEvent } from "@react-three/fiber";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import * as THREE from "three";
-import { swerveAt } from "./crash";
 import { live, onAct, onRewind } from "./live";
 import { RideBody } from "./rides/RideBody";
 import { useGarage } from "./rides/store";
-import { BUMP } from "./route";
 
 type Part = { object: THREE.Object3D; at: THREE.Vector3; turn: THREE.Euler; away: THREE.Vector3 };
 
@@ -40,18 +38,13 @@ export function Ride() {
     const { pose } = live;
     const back = live.pull * 4;
     root.current.position.set(pose.x - Math.cos(pose.heading) * back, 0, pose.z + Math.sin(pose.heading) * back);
-    const { turn, out } = swerveAt(pose.stop, pose.local);
-    root.current.position.x -= Math.sin(pose.heading) * out;
-    root.current.position.z -= Math.cos(pose.heading) * out;
-    root.current.rotation.y = pose.heading + turn * (Math.PI / 2);
-
-    // Squash against the wall, then hop back.
-    const hit = Math.max(0, 1 - Math.abs(pose.local - BUMP - 0.012) / 0.022);
-    body.current.scale.set(1 - hit * 0.2, 1 + hit * 0.16, 1 + hit * 0.1);
-    body.current.position.y = hit * 0.35 + Math.abs(Math.sin(rolled.current.angle * 0.8)) * 0.03;
+    root.current.rotation.y = pose.heading;
+    body.current.position.y = Math.abs(Math.sin(rolled.current.angle * 0.8)) * 0.03;
 
     const r = rolled.current;
-    r.angle += Math.hypot(root.current.position.x - r.x, root.current.position.z - r.z) / 0.5;
+    // Never more than half the gap between two spokes at once, or the wheels seem to flicker and turn backwards.
+    const rolledOn = ((root.current.position.x - r.x) * Math.cos(pose.heading) - (root.current.position.z - r.z) * Math.sin(pose.heading)) / 0.5;
+    r.angle += Math.max(-0.16, Math.min(0.16, rolledOn));
     r.x = root.current.position.x;
     r.z = root.current.position.z;
 
@@ -63,7 +56,6 @@ export function Ride() {
       object.position.copy(at).addScaledVector(away, b.now);
       object.rotation.set(turn.x + b.now * (i % 3) * 0.8, turn.y + b.now * ((i % 5) - 2) * 0.6, turn.z + b.now * (i % 2));
       if (object.name === "wheel") object.rotation.z -= r.angle;
-      if (object.name === "finger") object.rotation.y += pose.wheelSpin;
     });
   });
 

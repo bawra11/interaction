@@ -4,9 +4,9 @@ import type { ThreeEvent } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { live, onAct, onRewind, useStage } from "../live";
-import { Cat } from "../Cat";
+import { Cat } from "../cat/Cat";
 import { Hero } from "../Hero";
-import { paint } from "../materials";
+import { canvasTexture, displayFont, pageFont, paint } from "../materials";
 import { W, H, makePainting } from "./painting";
 
 const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
@@ -15,20 +15,36 @@ const PAINTS = ["#e5383b", "#f9c80e", "#2a9d5c", "#2f7de1", "#8a3fd1", "#ff7a1a"
 /** The picture every Indian child draws. First in pencil, then flooded with paint, then yours to ruin. */
 export function Sketch() {
   const page = useMemo(makePainting, []);
+  // Software is only paper that argues back.
+  const layers = useMemo(() => canvasTexture(384, 500, (c) => {
+    c.fillStyle = "#ffffff"; c.fillRect(0, 0, 384, 500); c.fillStyle = "#16205c"; c.fillRect(0, 0, 384, 70);
+    c.font = `700 38px ${pageFont()}`; c.textBaseline = "middle"; c.fillStyle = "#ffffff"; c.fillText("Photoshop: Layers", 20, 37);
+    ["sun", "sun copy", "sun copy FINAL", "hut_v11", "DO NOT TOUCH"].forEach((name, i) => { const y = 112 + i * 82; c.fillStyle = i === 2 ? "#ffe58a" : "#eef1f8"; c.fillRect(12, y - 34, 360, 70); c.fillStyle = ["#f9c80e", "#f9c80e", "#ff7a1a", "#d7263d", "#2a9d5c"][i]; c.fillRect(24, y - 24, 50, 50); c.fillStyle = "#16205c"; c.fillText(name, 90, y + 3, 270); });
+  }), []);
+  const spines = useMemo(() => ["PHOTOSHOP", "ILLUSTRATOR", "AFTER EFFECTS", "REAL PAPER"].map((words, i) => canvasTexture(640, 90, (c) => { c.fillStyle = i === 3 ? "#16205c" : "#ffffff"; c.font = `62px ${displayFont()}`; c.textAlign = "center"; c.fillText(words, 320, 68, 600); })), []);
   const dab = useRef({ hue: 0, x: -1, y: -1 });
 
   const splash = (x: number, y: number, size: number) => {
     page.dab(x, y, size, PAINTS[Math.floor(dab.current.hue) % PAINTS.length]);
   };
+  const thrown = useRef({ at: Infinity, now: 0 });
   useEffect(() => onAct(1, () => {
-    for (let i = 0; i < 7; i++) { dab.current.hue += 1; splash(W * (0.12 + Math.random() * 0.76), H * (0.12 + Math.random() * 0.76), 60 + Math.random() * 110); }
+    const t = thrown.current;
+    if (t.at === Infinity) t.at = t.now;
+    // Already painted? Then it gets painted on.
+    else for (let i = 0; i < 7; i++) { dab.current.hue += 1; splash(W * (0.12 + Math.random() * 0.76), H * (0.12 + Math.random() * 0.76), 60 + Math.random() * 110); }
   }));
-  useEffect(() => onRewind(1, page.wipe), [page]);
+  useEffect(() => onRewind(1, () => { page.wipe(); thrown.current.at = Infinity; }), [page]);
   useEffect(() => () => page.texture.dispose(), [page]);
 
-  useStage(1, (local) => {
-    page.show(clamp01((local - 0.1) / 0.28), clamp01((local - 0.4) / 0.26));
-    if (local < 0.97) live.fx.fill = 0.06 + 1.1 * clamp01((local - 0.4) / 0.3) ** 1.4;
+  useStage(1, (local, _, time) => {
+    const t = thrown.current, since = time - t.at;
+    t.now = time;
+    // Pencil, then paint thrown at it, then the colours flood out from where it landed. The button does it without waiting for the scroll.
+    const wash = Math.max(clamp01((local - 0.48) / 0.2), clamp01((since - 0.7) / 1.5));
+    const splash = Math.max(clamp01((local - 0.42) / 0.09), clamp01(since / 0.8));
+    page.show(clamp01((local - 0.1) / 0.26), splash, wash);
+    if (local < 0.97) live.fx.fill = 0.06 + 0.5 * splash ** 0.6 + 0.6 * wash ** 1.4;
   });
 
   const move = (e: ThreeEvent<PointerEvent>) => {
@@ -69,8 +85,10 @@ export function Sketch() {
         <mesh material={paint("#e86a78")} position-y={-2.35}><cylinderGeometry args={[0.26, 0.26, 0.4, 12]} /></mesh>
       </group>
 
-      {/* the wall: a stack of sketchbooks */}
-      {["#16205c", "#d7263d", "#2a9d5c", "#f9c80e"].map((c, i) => <mesh key={c} position={[12.3, 0.4 + i * 0.8, 0]} rotation-y={i * 0.12 - 0.2} material={paint(c)} castShadow><boxGeometry args={[1.8, 0.76, 4.6]} /></mesh>)}
+      <mesh position={[11.6, 5, -5.2]} rotation={[0, -0.3, 0.05]} castShadow><planeGeometry args={[3, 3.9]} /><meshBasicMaterial map={layers} toneMapped={false} side={THREE.DoubleSide} /></mesh>
+
+      {/* a stack of sketchbooks */}
+      {["#16205c", "#d7263d", "#2a9d5c", "#f9c80e"].map((c, i) => <mesh key={c} position={[12.3, 0.4 + i * 0.8, -2.4]} rotation-y={i * 0.12 - 0.2} material={paint(c)} castShadow><boxGeometry args={[1.8, 0.76, 4.6]} /><mesh position-x={-0.91} rotation-y={-Math.PI / 2}><planeGeometry args={[4.4, 0.62]} /><meshBasicMaterial map={spines[i]} transparent depthWrite={false} /></mesh></mesh>)}
     </group>
   );
 }

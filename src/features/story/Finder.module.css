@@ -1,0 +1,53 @@
+.finder, .slate { position: absolute; visibility: hidden; opacity: 0; pointer-events: none; color: #fff; font: 700 0.95rem / 1.2 var(--text); font-variant-numeric: tabular-nums; text-shadow: 0 1px 3px #000, 0 0 8px #000a; }
+.finder p, .slate p { display: flex; align-items: center; gap: 1.1rem; white-space: nowrap; }
+
+/* ---- through the viewfinder ---- */
+.finder {
+  inset: 5.4rem clamp(1rem, 2.5vw, 2.5rem) 4.8rem 44%;
+  --c: #ffffffd9; --l: 2.4rem; --w: 3px;
+  background:
+    linear-gradient(var(--c) 0 0) 0 0 / var(--l) var(--w), linear-gradient(var(--c) 0 0) 0 0 / var(--w) var(--l),
+    linear-gradient(var(--c) 0 0) 100% 0 / var(--l) var(--w), linear-gradient(var(--c) 0 0) 100% 0 / var(--w) var(--l),
+    linear-gradient(var(--c) 0 0) 0 100% / var(--l) var(--w), linear-gradient(var(--c) 0 0) 0 100% / var(--w) var(--l),
+    linear-gradient(var(--c) 0 0) 100% 100% / var(--l) var(--w), linear-gradient(var(--c) 0 0) 100% 100% / var(--w) var(--l);
+  background-repeat: no-repeat;
+}
+.thirds { position: absolute; inset: 0; background: linear-gradient(90deg, #0000 calc(33.33% - 0.5px), #ffffff3d 0 calc(33.33% + 0.5px), #0000 0 calc(66.66% - 0.5px), #ffffff3d 0 calc(66.66% + 0.5px), #0000 0), linear-gradient(#0000 calc(33.33% - 0.5px), #ffffff3d 0 calc(33.33% + 0.5px), #0000 0 calc(66.66% - 0.5px), #ffffff3d 0 calc(66.66% + 0.5px), #0000 0); }
+.face { position: absolute; left: 0; top: 0; width: clamp(4.4rem, 8vw, 7.5rem); aspect-ratio: 1; border: 3px solid var(--yellow); border-radius: 6px; }
+.face span { position: absolute; top: calc(100% + 0.4rem); left: 50%; translate: -50%; white-space: nowrap; }
+.finder[data-locked] .face { border-color: #5dffa0; }
+.finder:not([data-locked]) .found, .finder[data-locked] .hunting { display: none; }
+.hunting { color: var(--yellow); }
+.found { color: #5dffa0; }
+.top { position: absolute; top: 0.6rem; left: 0.6rem; padding: 0.25rem 0.6rem; background: #000a; }
+.battery { width: 1.7rem; height: 0.85rem; border: 2px solid #fff; border-radius: 3px; background: linear-gradient(90deg, #fff 62%, #0000 0) content-box; padding: 1px; }
+.zoom { position: absolute; right: 1.1rem; top: 0.8rem; display: flex; align-items: center; gap: 0.6rem; }
+.track { position: relative; width: clamp(3.5rem, 9vw, 9rem); height: 3px; background: #ffffff80; }
+.track i { position: absolute; top: -0.4rem; width: 0.4rem; height: 1rem; margin-left: -0.2rem; background: #fff; border-radius: 2px; }
+.zoom b { min-width: 4.6rem; text-align: right; }
+.bottom { position: absolute; left: 1.1rem; right: 1.1rem; bottom: 0.9rem; }
+.meter { position: relative; flex: 1; max-width: 10rem; height: 0.9rem; background: repeating-linear-gradient(90deg, #ffffffb3 0 2px, #0000 2px calc((100% - 2px) / 8)); }
+.meter i { position: absolute; top: -0.35rem; width: 3px; height: 1.6rem; background: #ff3b4f; margin-left: -1px; }
+.histogram { width: 4rem; margin-left: auto; padding: 2px; background: #0008; }
+.histogram path { fill: #ffffffd9; }
+
+/* ---- on the widescreen bars ---- */
+.slate { inset: 0; }
+.slate p { position: absolute; left: 50%; translate: -50%; }
+.above { top: 0; height: 10.5%; }
+.below { bottom: 0; height: 10.5%; }
+.rec::before { content: ""; display: inline-block; width: 0.75rem; height: 0.75rem; margin-right: 0.5rem; border-radius: 50%; background: #ff2f45; animation: rec 1.2s steps(2, jump-none) infinite; }
+@keyframes rec { to { opacity: 0.15; } }
+.open { position: absolute; left: 0; top: 0; height: 3px; background: var(--yellow); }
+
+@media (max-width: 1100px) { .above .wide { display: none; } }
+@media (max-width: 799px) {
+  .finder, .slate { font-size: 0.82rem; }
+  .finder { inset: 46% 0.8rem 7.4rem 0.8rem; --l: 1.5rem; }
+  .finder p { gap: 0.7rem; }
+  .histogram, .zoom .track, .zoom > span { display: none; }
+  .wide { display: none; }
+  .slate p { gap: 0.8rem; height: auto; }
+  .above { display: none !important; }
+  .slate .below { bottom: calc(10.5% + 0.7rem); padding-top: 0.5rem; left: auto; right: 0.8rem; translate: 0; }
+}

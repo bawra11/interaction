@@ -3,10 +3,10 @@
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
-import { Cat } from "../Cat";
+import { Cat } from "../cat/Cat";
 import { Hero } from "../Hero";
 import { onAct, onRewind, say, useStage } from "../live";
-import { boardTexture, paint } from "../materials";
+import { boardTexture, canvasTexture, displayFont, paint } from "../materials";
 
 const ORDERS = [
   ["You: make coffee.", "Robot: I wrote a 40-page plan about coffee."],
@@ -29,6 +29,8 @@ export function Robots() {
   const order = useRef({ n: -1, at: -9, now: 0 });
   const geo = useMemo(() => ({ body: new RoundedBoxGeometry(1.1, 1, 0.9, 3, 0.16), head: new RoundedBoxGeometry(0.9, 0.66, 0.74, 3, 0.16), block: new RoundedBoxGeometry(0.7, 0.7, 0.7, 2, 0.07) }), []);
   const letters = useMemo(() => ["A", "I", "?"].map((l, i) => new THREE.MeshStandardMaterial({ map: boardTexture(l, ["#3f88f5", "#d7263d", "#f9c80e"][i], i === 2 ? "#16205c" : "#ffffff", 128, 128) })), []);
+
+  const cubeLabel = useMemo(() => canvasTexture(360, 300, (c) => { c.fillStyle = "#16205c"; c.textAlign = "center"; c.font = `62px ${displayFont()}`; ["Blender", "cube.", "Do not", "delete."].forEach((t, i) => c.fillText(t, 180, 70 + i * 66, 340)); }), []);
 
   useEffect(() => onAct(9, () => {
     const o = order.current;
@@ -84,11 +86,18 @@ export function Robots() {
 
       <mesh rotation-x={-Math.PI / 2} position={[0, 0.01, -0.6]} receiveShadow><circleGeometry args={[8.2, 64]} /><meshStandardMaterial color="#f9c80e" roughness={1} /></mesh>
       <mesh rotation-x={-Math.PI / 2} position={[0, 0.02, -0.6]}><ringGeometry args={[7.3, 7.7, 64]} /><meshBasicMaterial color="#ffffff" /></mesh>
+      {/* Blender's first cube. Everybody deletes it. Not here. */}
+      <group position={[2, 1.3, -9.4]} rotation-y={0.55}>
+        <mesh material={paint("#a9adb8")} castShadow><boxGeometry args={[2, 2, 2]} /></mesh>
+        {[-1, 1].flatMap((a) => [-1, 1].flatMap((b) => [[0, a, b], [a, 0, b], [a, b, 0]])).map(([x, y, z]) => <mesh key={`${x}${y}${z}`} position={[x * 1.01, y * 1.01, z * 1.01]}><boxGeometry args={[x ? 0.07 : 2.1, y ? 0.07 : 2.1, z ? 0.07 : 2.1]} /><meshBasicMaterial color="#ff7a1a" /></mesh>)}
+        {([["#ff3b4f", [0, 0, -Math.PI / 2], [1.9, 0, 0]], ["#2f9e44", [Math.PI / 2, 0, 0], [0, 0, 1.9]], ["#2f6bff", [0, 0, 0], [0, 1.9, 0]]] as const).map(([c, turn, at]) => <group key={c} position={[...at]} rotation={[...turn]}><mesh position-y={-0.5}><cylinderGeometry args={[0.06, 0.06, 1.2, 8]} /><meshBasicMaterial color={c} /></mesh><mesh position-y={0.25}><coneGeometry args={[0.17, 0.45, 12]} /><meshBasicMaterial color={c} /></mesh></group>)}
+        <mesh position={[-1.02, 0, 0]} rotation-y={-Math.PI / 2}><planeGeometry args={[1.8, 1.5]} /><meshBasicMaterial map={cubeLabel} transparent depthWrite={false} /></mesh>
+      </group>
       <Hero at={[7.4, 0, -3.4]} turn={-0.9} age={0.94} pose="raise" scale={1.25} />
 
-      {/* the wall: alphabet blocks, now spelling something */}
-      <mesh position={[12.4, 1, -1.05]} castShadow><boxGeometry args={[2, 2, 2]} /><meshStandardMaterial map={letters[0].map} /></mesh>
-      <mesh position={[12.4, 1, 1.05]} castShadow><boxGeometry args={[2, 2, 2]} /><meshStandardMaterial map={letters[1].map} /></mesh>
+      {/* alphabet blocks, now spelling something */}
+      <mesh position={[12.4, 1, -4.6]} castShadow><boxGeometry args={[2, 2, 2]} /><meshStandardMaterial map={letters[0].map} /></mesh>
+      <mesh position={[12.4, 1, -2.5]} castShadow><boxGeometry args={[2, 2, 2]} /><meshStandardMaterial map={letters[1].map} /></mesh>
     </group>
   );
 }

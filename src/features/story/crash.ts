@@ -1,19 +1,19 @@
-/** The bus ramming the loading page, as pure maths on the scroll: it plays as smoothly backwards as forwards. */
+/** The bus going through the loading page, as pure maths on the scroll: it plays as smoothly backwards as forwards. */
 
 export const CRASH_STOP = 8;
-/** Where in that stop the bus meets the page. */
-export const CRASH = 0.58;
+/** Where in that stop the nose of the bus meets the page. */
+export const CRASH = 0.438;
+/** Where the page stands, off the left of the road, and how far it turns to meet the bus. */
+export const PAGE = { x: 1, z: -3.8, turn: -0.5 };
 
 const part = (n: number, from: number, to: number) => Math.min(1, Math.max(0, (n - from) / (to - from)));
-const smooth = (t: number) => t * t * (3 - 2 * t);
 
-/** How far the bus has turned off the road (1 is a quarter turn) and how far it has driven off it. */
-export function swerveAt(stop: number, local: number) {
-  if (stop !== CRASH_STOP) return { turn: 0, out: 0 };
-  return {
-    turn: smooth(part(local, 0.41, 0.5)) * (1 - smooth(part(local, 0.64, 0.79))),
-    out: 3 * part(local, 0.48, CRASH) ** 1.8 * (1 - smooth(part(local, 0.6, 0.76))),
-  };
+const REACH = 2.9, MIDDLE = 0.7, HALF = 5.25;
+/** Off the road, through the page and back: how far out the bus is, and how far it has turned to the left. */
+export function swerve(x: number) {
+  const a = ((x - MIDDLE) / HALF) * Math.PI;
+  if (Math.abs(a) >= Math.PI) return { out: 0, turned: 0 };
+  return { out: (REACH / 2) * (1 + Math.cos(a)), turned: Math.atan((-REACH / 2) * Math.sin(a) * (Math.PI / HALF)) };
 }
 
 type Spot = { x: number; y: number; z: number };

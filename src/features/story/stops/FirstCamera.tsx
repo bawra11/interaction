@@ -1,14 +1,18 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
+import { useThree } from "@react-three/fiber";
+import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import { Cat } from "../Cat";
+import { Cat } from "../cat/Cat";
 import { Hero } from "../Hero";
+import { blurAt, focusAt, zoomAt } from "../lens";
 import { live, onAct, say, useStage } from "../live";
 import { canvasTexture, paint } from "../materials";
+import { Superzoom } from "./Superzoom";
 
 const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
 const smooth = (t: number) => t * t * (3 - 2 * t);
+const spot = new THREE.Vector3();
 const SNAPS = ["Overexposed. Like most portfolios.", "Nice. Your thumb has good composition.", "I'd fix it in post. I'd fix you in post."];
 
 /** An old Kolkata house front: louvred shutters, a balcony, and a hundred years of rain. */
@@ -34,29 +38,35 @@ function facade(seed: number, w: number, h: number) {
 
 /** The first camera: far too much zoom, and all of it used. Scroll to zoom, then pull focus. */
 export function FirstCamera() {
-  const barrel = useRef<THREE.Group>(null!);
-  const inner = useRef<THREE.Group>(null!);
+  const { camera } = useThree();
+  const model = useRef<THREE.Group>(null!);
+  const flash = useRef<THREE.MeshBasicMaterial>(null);
+  const face = useMemo(() => new THREE.Object3D(), []);
   const shots = useRef({ at: -9, now: 0, count: 0 });
   const houses = useMemo(() => [[-9.5, 5, 9], [-4.4, 4.6, 7.4], [0.6, 5, 10], [5.8, 5.2, 8], [10.8, 4.4, 9.4]].map(([x, w, h], i) => ({ x, w, h, m: new THREE.MeshStandardMaterial({ map: facade(i, w, h), roughness: 1 }) })), []);
   const wires = useMemo(() => [-6.6, -5.6, -4.8].map((z, i) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3([-15, -5, 5, 15].map((x, k) => new THREE.Vector3(x, 7.2 - (k % 2 ? 0 : 0.2) - i * 0.22 - Math.abs(Math.sin(k * 1.6)) * 0.5, z))), 40, 0.025, 5)), []);
 
   useEffect(() => onAct(3, () => { const s = shots.current; s.at = s.now; say(3, SNAPS[s.count++ % SNAPS.length]); }), []);
 
+  useLayoutEffect(() => model.current.traverse((o) => { if (o instanceof THREE.Mesh && o.material instanceof THREE.MeshStandardMaterial && !o.material.transparent) o.castShadow = true; }), []);
+
   useStage(3, (local, _, t) => {
-    const s = shots.current;
+    const s = shots.current, fired = clamp01(1 - (t - s.at) / 0.55) ** 2;
     s.now = t;
-    const zoom = smooth(clamp01((local - 0.26) / 0.22));
-    const out = smooth(clamp01((local - 0.7) / 0.14));
-    inner.current.position.z = zoom * 1.1;
-    barrel.current.rotation.z = clamp01((local - 0.5) / 0.16) * 2.2;
+    flash.current?.color.setScalar(0.6 + fired * 0.4);
+    // The viewfinder follows the face, like any camera that has met a person before.
+    const away = -face.getWorldPosition(spot).applyMatrix4(camera.matrixWorldInverse).z;
+    spot.applyMatrix4(camera.projectionMatrix);
+    live.face.x = (spot.x + 1) / 2; live.face.y = (1 - spot.y) / 2;
     if (local > 0.9) return;
-    live.fx.fov = 33 - 9 * zoom * (1 - out);
-    const focus = local < 0.46 ? clamp01((local - 0.3) / 0.12) : 1 - clamp01((local - 0.5) / 0.14);
-    live.fx.blur = 13 * focus * live.dpr;
-    live.fx.flash = clamp01(1 - (t - s.at) / 0.55) ** 2;
+    live.fx.fov = 33 - 9 * zoomAt(local);
+    // Hunt with everything soft, then pull focus on to the person and leave the street behind.
+    live.fx.focus = 6 + (away - 7.6) * focusAt(local);
+    live.fx.blur = (13 - 6 * focusAt(local)) * blurAt(local) * (1 - smooth(clamp01((local - 0.78) / 0.1))) * live.dpr;
+    live.fx.flash = fired;
   });
 
-  const body = paint("#26262a", 0.45), trim = paint("#4a4a50", 0.3), glass = paint("#0d1526", 0.05);
+  const body = paint("#26262a", 0.45);
   return (
     <group>
       <Cat stop={3} at={[1.5, 5.5, -6.2]} turn={-0.3} posto={[-0.1, 4.8, -5.9]} />
@@ -64,33 +74,14 @@ export function FirstCamera() {
       {wires.map((g, i) => <mesh key={i} geometry={g} material={body} />)}
       {[-1.1, 1.1].map((z) => <mesh key={z} rotation-x={-Math.PI / 2} position={[0, 0.02, z * 0.8]}><planeGeometry args={[34, 0.12]} /><meshBasicMaterial color="#5b5b5b" /></mesh>)}
 
-      {/* the superzoom on its tripod */}
-      <group position={[1.2, 3.4, -6]} rotation={[0.06, -0.28, 0]}>
-        <mesh material={body} castShadow><boxGeometry args={[4.6, 2.7, 1.9]} /></mesh>
-        <mesh material={body} position={[-1.95, -0.1, 0.5]} castShadow><cylinderGeometry args={[0.62, 0.7, 2.9, 20]} /></mesh>
-        <mesh material={body} position={[0.5, 1.6, 0]} castShadow><boxGeometry args={[1.7, 0.8, 1.6]} /></mesh>
-        <mesh material={trim} position={[-1.9, 1.42, 0.4]} castShadow><cylinderGeometry args={[0.32, 0.32, 0.25, 20]} /></mesh>
-        <mesh material={trim} position={[0.5, 2.04, 0]}><boxGeometry args={[0.8, 0.1, 0.8]} /></mesh>
-        <group position={[0.55, -0.1, 0.95]}>
-          <group ref={barrel}>
-            <mesh material={trim} rotation-x={Math.PI / 2} position-z={0.5} castShadow><cylinderGeometry args={[1.28, 1.32, 1.1, 40]} /></mesh>
-            {Array.from({ length: 18 }, (_, i) => <mesh key={i} material={body} position={[Math.cos(i * 0.349) * 1.3, Math.sin(i * 0.349) * 1.3, 0.55]} rotation-z={i * 0.349}><boxGeometry args={[0.1, 0.2, 0.7]} /></mesh>)}
-          </group>
-          <group ref={inner}>
-            <mesh material={body} rotation-x={Math.PI / 2} position-z={0.7} castShadow><cylinderGeometry args={[1.04, 1.04, 2, 40]} /></mesh>
-            <mesh material={trim} position-z={1.7}><torusGeometry args={[1, 0.1, 10, 40]} /></mesh>
-            <mesh material={glass} position-z={1.45} scale-z={0.35}><sphereGeometry args={[0.95, 32, 20]} /></mesh>
-            <mesh position={[-0.3, 0.36, 1.8]} rotation-z={0.6} scale={[1.6, 0.7, 1]}><circleGeometry args={[0.17, 20]} /><meshBasicMaterial color="#ffffff" /></mesh>
-          </group>
-        </group>
-        {[-0.9, 0.1, 1.1].map((x, i) => <mesh key={x} material={trim} position={[x * 0.8, -2.5, [0.4, -0.7, 0.4][i]]} rotation={[[-0.16, 0.2, -0.16][i], 0, x * 0.22]} castShadow><cylinderGeometry args={[0.1, 0.13, 2.9, 10]} /></mesh>)}
-      </group>
+      <group ref={model} position={[1.2, 3.4, -6]} rotation={[0.06, -0.28, 0]}><Superzoom flash={flash} /></group>
 
       <Hero at={[6, 0, -3.4]} turn={-0.7} age={0.4} pose="hips" scale={1.25} />
+      <primitive object={face} position={[6, 2.95, -3.4]} />
 
-      {/* the wall: two rolls of film */}
+      {/* two rolls of film */}
       {[0, 1].map((i) => (
-        <group key={i} position={[12.4, 0.95 + i * 1.9, i * 0.3]}>
+        <group key={i} position={[12.4, 0.95 + i * 1.9, -3.4 + i * 0.3]}>
           <mesh material={paint(i ? "#e9e6dd" : "#d7263d")} castShadow><cylinderGeometry args={[1, 1, 1.4, 28]} /></mesh>
           {[-0.82, 0.82].map((y) => <mesh key={y} material={body} position-y={y} castShadow><cylinderGeometry args={[1.08, 1.08, 0.24, 28]} /></mesh>)}
         </group>

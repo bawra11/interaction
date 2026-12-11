@@ -1,0 +1,102 @@
+.shop { background: #ffd3e6; color: #3d0b29; padding: clamp(1.25rem, 3vw, 2.5rem) clamp(1rem, 4vw, 4rem) 3.5rem; display: grid; gap: 1.6rem; }
+.counter { display: flex; flex-wrap: wrap; gap: 1rem 2rem; align-items: center; }
+.slider { flex: 1 1 13rem; max-width: 22rem; font-weight: 700; }
+.slider span { display: flex; justify-content: space-between; line-height: 1.5; }
+.slider input { width: 100%; height: 2rem; accent-color: #b3125f; cursor: grab; }
+.curve { width: 7rem; height: 4.6rem; overflow: visible; }
+.curve path { fill: none; stroke: #b3125f; stroke-width: 7; stroke-linejoin: round; }
+.eaten { font-weight: 700; margin-left: auto; line-height: 1.4; }
+
+.tray { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(11.8rem, 1fr)); gap: 1rem; }
+.candy { width: 100%; height: 100%; padding: 0 0 1rem; border: 0; border-radius: 16px; background: #fff; color: inherit; display: grid; grid-template-rows: auto auto 1fr; text-align: center; transition: translate 0.3s var(--ease); }
+.candy:hover { translate: 0 -4px; }
+.stage { position: relative; height: 9.5rem; margin-bottom: 0.8rem; display: grid; place-items: center; border-radius: 16px 16px 0 0; background: #fff0f6; overflow: clip; font: 400 1.35rem var(--display); color: #3d0b29; }
+.name { font: 400 1.2rem / 1.3 var(--display); padding-inline: 0.8rem; }
+.use { padding: 0.2rem 0.9rem 0; line-height: 1.4; }
+.candy { position: relative; }
+.candy[data-licked]::after { content: "✓"; position: absolute; top: 0.5rem; right: 0.8rem; color: #14784f; font: 700 1.2rem / 1.3 var(--text); }
+
+/* ---- the cart ---- */
+.item { position: absolute; left: 18%; top: 22%; width: 2.2rem; height: 2.2rem; border-radius: 8px; background: #ff7a1a; }
+.basket { position: absolute; right: 18%; bottom: 20%; width: 4rem; }
+.badge { position: absolute; right: 12%; bottom: 54%; min-width: 1.8rem; padding: 0.1rem 0.4rem; border-radius: 99px; background: #b3125f; color: #fff; font: 700 1rem / 1.5 var(--text); }
+.candy[data-kind="cart"][data-licked] .item { animation: fly calc(var(--t) * 1.4) cubic-bezier(0.5, -0.4, 0.8, 0.6); }
+.candy[data-kind="cart"][data-licked] .basket { animation: catch var(--t) var(--spring) calc(var(--t) * 0.85); }
+.candy[data-kind="cart"][data-licked] .badge { animation: grow var(--t) var(--spring) calc(var(--t) * 0.85) backwards; }
+@keyframes fly { 75% { left: 66%; top: 52%; scale: 0.4; rotate: 300deg; opacity: 1; } 76% { left: 66%; top: 52%; scale: 0; } 77% { left: 18%; top: 22%; scale: 0; rotate: 0deg; } to { left: 18%; top: 22%; scale: 1; rotate: 0deg; } }
+@keyframes catch { from { translate: 0 14px; rotate: -14deg; } }
+@keyframes grow { from { scale: 0.3; } }
+
+/* ---- the light ---- */
+@property --a { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+.lit { position: relative; padding: 0.7rem 1.6rem; border-radius: 12px; background: #3d0b29; color: #fff; isolation: isolate; }
+.lit::before { content: ""; position: absolute; inset: -5px; z-index: -2; border-radius: 17px; background: conic-gradient(from var(--a), #0000 55%, #ff4d8f 75%, #f9c80e 92%, #fff); animation: chase calc(var(--t) * 2.4) linear infinite; }
+.lit::after { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: 12px; background: #3d0b29; }
+@keyframes chase { to { --a: 360deg; } }
+.candy[data-kind="light"][data-licked] .lit { animation: grow var(--t) var(--spring); }
+
+/* ---- paper, and hearts, everywhere ---- */
+.party { padding: 0.5rem 1.4rem; border-radius: 10px; background: #14784f; color: #fff; }
+.bits { position: absolute; left: 50%; top: 55%; }
+.bits i { position: absolute; width: 0.55rem; height: 0.85rem; border-radius: 2px; opacity: 0; }
+.candy[data-kind="confetti"][data-licked] .bits i { animation: burst calc(var(--t) * 2) cubic-bezier(0.1, 0.8, 0.4, 1); }
+.candy[data-kind="confetti"][data-licked] .party { animation: grow var(--t) var(--spring); }
+@keyframes burst { 0% { opacity: 1; } 55% { opacity: 1; translate: var(--x) var(--y); } to { opacity: 0; translate: calc(var(--x) * 1.15) calc(var(--y) + 6rem); rotate: var(--r); } }
+
+/* ---- jelly ---- */
+.jelly { padding: 0.9rem 1.8rem; border-radius: 18px; background: #12b3c4; color: #052d33; }
+.candy[data-kind="jelly"][data-licked] .jelly { animation: wobble var(--t) var(--spring); }
+@keyframes wobble { from { scale: 1.5 0.5; } }
+
+/* ---- heart ---- */
+.heart { width: 4.4rem; overflow: visible; }
+.heart path { fill: #fff; stroke: #d7263d; stroke-width: 4; }
+.heart[data-on] path { fill: #d7263d; }
+.candy[data-kind="heart"][data-licked] .heart { animation: grow var(--t) var(--spring); }
+.candy[data-kind="heart"] .bits i { border-radius: 50%; width: 0.6rem; height: 0.6rem; animation: spray var(--t) var(--ease); }
+@keyframes spray { 0% { opacity: 1; } to { opacity: 0; translate: var(--x) calc(var(--y) * 2 + 2.4rem); } }
+
+/* ---- day and night ---- */
+.sky { position: relative; width: 7rem; height: 3.4rem; border-radius: 99px; background: #58b9f2; transition: background var(--t); overflow: hidden; }
+.sky i { position: absolute; left: 0.4rem; top: 0.4rem; width: 2.6rem; height: 2.6rem; border-radius: 50%; background: #f9c80e; transition: translate var(--t) var(--spring), background var(--t), box-shadow var(--t); }
+.sky::after { content: ""; position: absolute; inset: 0; opacity: 0; transition: opacity var(--t); background: radial-gradient(circle at 18% 30%, #fff 0 2px, #0000 3px), radial-gradient(circle at 34% 68%, #fff 0 1.5px, #0000 2.5px), radial-gradient(circle at 46% 26%, #fff 0 1.5px, #0000 2.5px); }
+.sky[data-on] { background: #16205c; }
+.sky[data-on] i { translate: 3.6rem 0; background: #f2f0ff; box-shadow: inset -0.7rem 0.3rem 0 #c8c4e6; }
+.sky[data-on]::after { opacity: 1; }
+
+/* ---- the flip ---- */
+.card { position: relative; width: 5.4rem; height: 6.8rem; transform: perspective(500px); transform-style: preserve-3d; transition: transform var(--t) var(--spring); }
+.card b { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 10px; background: #6a4af0; color: #fff; backface-visibility: hidden; font-weight: 400; }
+.card b:last-child { background: #d7263d; transform: rotateY(180deg); }
+.card[data-on] { transform: perspective(500px) rotateY(180deg); }
+
+/* ---- the meter ---- */
+.meter { display: flex; gap: 0.25rem; }
+.meter > span { width: 2.2rem; height: 3rem; border-radius: 6px; background: #3d0b29; color: #f9c80e; overflow: hidden; }
+.meter i { display: block; font-style: normal; translate: 0 calc(var(--d) * -3rem); transition: translate calc(var(--t) * (1 + var(--i) * 0.3)) var(--spring); }
+.meter b { display: block; height: 3rem; font: 400 1.7rem / 3rem var(--display); }
+
+/* ---- the tick ---- */
+.tick { width: 5rem; overflow: visible; fill: none; stroke: #14784f; stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; }
+.tick circle, .tick path { stroke-dasharray: 1; }
+.candy[data-kind="tick"][data-licked] .tick { animation: grow var(--t) var(--spring) calc(var(--t) * 0.7); }
+.candy[data-kind="tick"][data-licked] .tick circle { animation: draw calc(var(--t) * 0.7) ease-in-out backwards; }
+.candy[data-kind="tick"][data-licked] .tick path { animation: draw calc(var(--t) * 0.5) ease-out calc(var(--t) * 0.6) backwards; }
+@keyframes draw { from { stroke-dashoffset: 1; } }
+
+/* ---- the bus ---- */
+.road { position: absolute; inset: auto 0 22%; height: 3.4rem; border-bottom: 4px dashed #3d0b29; }
+.road svg { position: absolute; bottom: 0; left: calc(50% - 2.4rem); width: 4.8rem; overflow: visible; }
+.candy[data-kind="wait"][data-licked] .road { animation: road calc(var(--t) * 1.5) linear; }
+.candy[data-kind="wait"][data-licked] .road svg { animation: drive calc(var(--t) * 2) var(--spring); }
+@keyframes drive { 0% { left: -40%; rotate: -8deg; } }
+@keyframes road { 25%, 75% { translate: 0 1px; } 50% { translate: 0 -1px; } }
+
+/* ---- the word ---- */
+.word { display: flex; font-size: 1.8rem; }
+.word b { display: block; font-weight: 400; }
+.word b:nth-child(odd) { color: #b3125f; }
+.candy[data-kind="word"][data-licked] .word b { animation: jump var(--t) var(--spring) calc(var(--i) * 60ms) backwards; }
+@keyframes jump { from { translate: 0 4rem; rotate: 40deg; opacity: 0; } }
+
+@media (max-width: 600px) { .tray { grid-template-columns: 1fr 1fr; gap: 0.7rem; } .stage { height: 8.4rem; } .use { display: none; } .name { font-size: 1.05rem; } .eaten { margin-left: 0; } }

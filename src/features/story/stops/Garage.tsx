@@ -2,14 +2,16 @@
 
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import { Cat } from "../Cat";
+import { Cat } from "../cat/Cat";
 import { Hero } from "../Hero";
 import { Lamp } from "../Lamps";
 import { live, onRewind, say, useStage } from "../live";
-import { canvasTexture } from "../materials";
+import { canvasTexture, displayFont } from "../materials";
 import { onTable, RIDES, turnTo } from "../rides/garage";
 import { RideBody } from "../rides/RideBody";
 import { setGarage, useGarage } from "../rides/store";
+
+const TOOLS = ["REACT", "FIGMA", "FLUTTER", "NEXT.JS", "PHOTOSHOP", "PYTHON", "BLENDER", "NODE", "ANGULAR", "EXCEL", "ILLUSTRATOR", "THREE.JS", "AFTER FX", "FIREBASE", "D3", "GIT", "SUPABASE", "JUGAAD"];
 
 /** Four rides on one turntable. The headlights point at the one you are about to want. */
 export function Garage() {
@@ -24,6 +26,17 @@ export function Garage() {
   const beam = useMemo(() => new THREE.MeshBasicMaterial({ color: "#ffeab8", map: canvasTexture(8, 128, (c) => { const g = c.createLinearGradient(0, 0, 0, 128); g.addColorStop(0, "#888"); g.addColorStop(1, "#000"); c.fillStyle = g; c.fillRect(0, 0, 8, 128); }), transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }), []);
   const shutter = useMemo(() => canvasTexture(64, 256, (c) => { for (let y = 0; y < 256; y += 16) { const g = c.createLinearGradient(0, y, 0, y + 16); g.addColorStop(0, "#3b3f4f"); g.addColorStop(1, "#1c1e28"); c.fillStyle = g; c.fillRect(0, y, 64, 16); } }), []);
 
+  // Every tool I own, nailed to the shutter like the number plates of cars that lost.
+  const plates = useMemo(() => canvasTexture(2048, 480, (c) => {
+    c.textAlign = "center"; c.textBaseline = "middle";
+    TOOLS.forEach((tool, i) => {
+      const row = i % 3, col = Math.floor(i / 3), w = 250, x = 150 + col * 292 + (row % 2) * 60, y = 84 + row * 154, [back, front] = [["#f4f1e6", "#16161c"], ["#f9c80e", "#16161c"], ["#14603f", "#ffffff"], ["#b51f35", "#ffffff"]][(i * 3 + row) % 4];
+      c.save(); c.translate(x, y); c.rotate((((i * 37) % 9) - 4) * 0.012);
+      c.fillStyle = back; c.beginPath(); c.roundRect(-w / 2, -52, w, 104, 12); c.fill(); c.strokeStyle = front; c.lineWidth = 5; c.beginPath(); c.roundRect(-w / 2 + 8, -44, w - 16, 88, 8); c.stroke();
+      c.fillStyle = front; c.font = `44px ${displayFont()}`; c.fillText(tool, 0, 4, w - 44); c.restore();
+    });
+  }), []);
+
   useStage(10, (local, dt, t) => {
     const p = turned.current;
     p.now += (p.want - p.now) * (1 - Math.exp(-dt * 4));
@@ -37,6 +50,7 @@ export function Garage() {
     <group>
       <Cat stop={10} at={[4.6, 0, 2.6]} turn={-0.2} />
       <mesh position={[0.5, 4, -14]}><planeGeometry args={[30, 8]} /><meshStandardMaterial map={shutter} roughness={0.8} /></mesh>
+      <mesh position={[0.5, 4.4, -13.9]}><planeGeometry args={[26, 6.1]} /><meshStandardMaterial map={plates} transparent roughness={0.6} emissive="#ffffff" emissiveMap={plates} emissiveIntensity={0.05} /></mesh>
       {[-5.5, 0.5, 6.5].map((x) => <mesh key={x} position={[x, 7.6, -13.6]} rotation-z={Math.PI / 2}><cylinderGeometry args={[0.09, 0.09, 4.2, 10]} /><meshBasicMaterial color={x === 0.5 ? "#ffffff" : "#ff3b5c"} toneMapped={false} /></mesh>)}
 
       <group position={[0.6, 1.5, -7.6]}>

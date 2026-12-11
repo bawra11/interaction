@@ -3,7 +3,7 @@ import { useFrame } from "@react-three/fiber";
 import { Color } from "three";
 import { LOOKS, type LookNumbers } from "./looks";
 import { makeRewinder } from "./rewind";
-import { catSays } from "./cats";
+import { catSays } from "./cat/says";
 import { poseAt, STOP_COUNT, type Pose } from "./route";
 
 /** What the 3D world is doing right now. Written once a frame by Director, read by everything else. */
@@ -21,6 +21,10 @@ export const live = {
   /** How far the bus is pulled back at the start, 0 to 1. */
   pull: 0,
   dpr: 1,
+  /** How far the camera stands from what it looks at. */
+  eye: 28,
+  /** Where the face in front of the camera is on the screen, 0 to 1 each way. */
+  face: { x: 0.8, y: 0.3 },
 };
 
 /** Runs every frame, only while this stop is on stage. */
@@ -68,5 +72,12 @@ export function findCat(stop: number, cat: Cat) {
   const fresh = !hasFound(stop, cat);
   found.add(cat + stop);
   play(cat === "posto" ? "meow" : "hiss");
+  bus.dispatchEvent(new CustomEvent("found", { detail: { stop, cat } }));
   say(stop, catSays(cat, fresh, found.size, STOP_COUNT * 2));
+}
+/** A cat has been found, or just bothered again. */
+export function onFind(fn: (stop: number, cat: Cat) => void) {
+  const listener = (e: Event) => { const d = (e as CustomEvent<{ stop: number; cat: Cat }>).detail; fn(d.stop, d.cat); };
+  bus.addEventListener("found", listener);
+  return () => bus.removeEventListener("found", listener);
 }

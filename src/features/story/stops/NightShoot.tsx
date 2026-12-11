@@ -3,7 +3,7 @@
 import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import { Cat } from "../Cat";
+import { Cat } from "../cat/Cat";
 import { Hero } from "../Hero";
 import { Lamp } from "../Lamps";
 import { live, onAct, onRewind, say, useStage } from "../live";
@@ -11,6 +11,7 @@ import { canvasTexture, paint } from "../materials";
 import { RIDES } from "../rides/garage";
 import { useGarage } from "../rides/store";
 import { legAt } from "../route";
+import { NightCrew } from "./NightCrew";
 
 const W = 1600, H = 900;
 const LIGHTS = ["#ff4d6d", "#ffd166", "#4dd6ff", "#b67bff", "#7dffb0"];
@@ -110,18 +111,13 @@ export function NightShoot() {
       {/* headlights */}
       <BusLights />
 
-      <group position={[3.2, 0, -4.2]} rotation-y={-0.3}>
-        {[0, 2.1, 4.2].map((a) => <mesh key={a} material={paint("#2c3350")} position={[Math.cos(a) * 0.5, 1.1, Math.sin(a) * 0.5]} rotation={[Math.sin(a) * 0.4, 0, -Math.cos(a) * 0.4 + 0.0]} castShadow><cylinderGeometry args={[0.06, 0.08, 2.4, 8]} /></mesh>)}
-        <mesh material={paint("#39426b")} position-y={2.55} castShadow><boxGeometry args={[1.2, 0.85, 0.6]} /></mesh>
-        <mesh material={paint("#39426b")} position={[0, 2.5, 0.5]} rotation-x={Math.PI / 2}><cylinderGeometry args={[0.36, 0.4, 0.6, 20]} /></mesh>
-        <mesh position={[0.45, 2.85, 0.31]}><circleGeometry args={[0.06, 12]} /><meshBasicMaterial color="#ff3b3b" /></mesh>
-      </group>
-      <Hero at={[5.3, 0, -4]} turn={-0.5} age={0.48} pose="point" scale={1.25} />
+      <NightCrew />
+      <Hero at={[6, 0, -4.4]} turn={-0.5} age={0.48} pose="point" scale={1.25} />
       <Lamp stop={4} at={[7, 5, 1]} power={60} colour="#8fa8ff" reach={16} />
       <Lamp stop={4} at={[-2, 3, 4]} power={46} colour="#ffb36b" reach={14} />
 
-      {/* the wall: a studio flash */}
-      <group position={[12.6, 0, 0]}>
+      {/* a studio flash */}
+      <group position={[12.6, 0, 3]}>
         <mesh material={paint("#3a4163")} position-y={1.5}><cylinderGeometry args={[0.12, 0.12, 3, 8]} /></mesh>
         <mesh position={[-0.3, 3.2, 0]} rotation-z={Math.PI / 2 - 0.2}><coneGeometry args={[1.5, 1, 4, 1, true]} /><meshBasicMaterial color="#fdf6e0" side={THREE.DoubleSide} /></mesh>
       </group>
@@ -134,11 +130,14 @@ function BusLights() {
   const ref = useRef<THREE.Group>(null!);
   const beam = useMemo(() => new THREE.MeshBasicMaterial({ color: "#ffe7b0", map: canvasTexture(8, 128, (c) => { const g = c.createLinearGradient(0, 0, 0, 128); g.addColorStop(0, "#777"); g.addColorStop(0.9, "#000"); c.fillStyle = g; c.fillRect(0, 0, 8, 128); }), transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }), []);
   const pool = useMemo(() => canvasTexture(128, 128, (c) => { const g = c.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, "#fff"); g.addColorStop(1, "#000"); c.fillStyle = g; c.fillRect(0, 0, 128, 128); }), []);
+  const flare = useMemo(() => new THREE.SpriteMaterial({ color: "#6f9dff", map: canvasTexture(256, 16, (c) => { const g = c.createRadialGradient(128, 8, 0, 128, 8, 128); g.addColorStop(0, "#fff"); g.addColorStop(0.25, "#777"); g.addColorStop(1, "#000"); c.fillStyle = g; c.scale(1, 1); c.fillRect(0, 5, 256, 6); }), transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false }), []);
   const { nose, lampY, lamps } = RIDES[useGarage().driving];
   useStage(4, () => { ref.current.position.x = live.pose.x - (legX() + 10); });
   return (
     <group ref={ref}>
       {lamps.map((z) => <mesh key={z} material={beam} position={[nose + 2.2, lampY - 0.04, z]} rotation-z={Math.PI / 2}><coneGeometry args={[0.95, 4.6, 24, 1, true]} /></mesh>)}
+      {/* anamorphic glass smears every lamp sideways */}
+      {lamps.map((z) => <sprite key={z} material={flare} position={[nose + 0.1, lampY, z]} scale={[6, 0.34, 1]} />)}
       <mesh position={[4.8, 0.03, 0]} rotation-x={-Math.PI / 2} scale={[1.7, 1, 1]}><circleGeometry args={[2.1, 32]} /><meshBasicMaterial map={pool} color="#ffdf9a" transparent opacity={0.5} blending={THREE.AdditiveBlending} depthWrite={false} /></mesh>
     </group>
   );

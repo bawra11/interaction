@@ -1,0 +1,1 @@
+export { Biryani } from "./Biryani";

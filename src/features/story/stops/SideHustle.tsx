@@ -3,10 +3,10 @@
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
-import { Cat } from "../Cat";
+import { Cat } from "../cat/Cat";
 import { Hero } from "../Hero";
 import { live, onAct, onRewind, say, useStage } from "../live";
-import { displayFont, pageFont, paint } from "../materials";
+import { canvasTexture, displayFont, pageFont, paint } from "../materials";
 
 const W = 420, H = 860, GOAL = 10000;
 const THANKS = ["{n}. You're late, but welcome.", "{n}. Your mother doesn't count as a second user.", "{n}. Now rate it five stars. You haven't opened it. Doesn't matter."];
@@ -15,6 +15,11 @@ const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
 /** An app made between two exams on concrete. */
 export function SideHustle() {
   const arrows = useRef<THREE.Group>(null!);
+  const hands = useRef<(THREE.Mesh | null)[]>([]);
+  const cursors = useMemo(() => [["Client: bigger logo?", "#d7263d"], ["me, in Figma: no.", "#6a3fe0"]].map(([words, colour]) => canvasTexture(512, 128, (c) => {
+    c.fillStyle = colour; c.beginPath(); c.moveTo(6, 4); c.lineTo(50, 34); c.lineTo(28, 40); c.lineTo(20, 60); c.closePath(); c.fill();
+    c.font = `700 40px ${pageFont()}`; c.beginPath(); c.roundRect(44, 44, c.measureText(words).width + 40, 70, 12); c.fill(); c.fillStyle = "#ffffff"; c.fillText(words, 64, 92);
+  })), []);
   const extra = useRef(0);
   const shown = useRef(-1);
   const pops = useRef(Array.from({ length: 14 }, () => ({ life: 9, x: 0, spin: 1 })));
@@ -56,7 +61,9 @@ export function SideHustle() {
 
   useEffect(() => onRewind(6, () => { extra.current = 0; }), []);
 
-  useStage(6, (local, dt) => {
+  useStage(6, (local, dt, time) => {
+    hands.current[0]?.position.set(3.2 + Math.sin(time * 1.3) * 0.5, 2.6 + Math.sin(time * 1.9) * 0.4, 0.7);
+    hands.current[1]?.position.set(2.5 + Math.sin(time * 0.9 + 2) * 0.3, -1.4 + Math.sin(time * 2.3) * 0.25, 0.9);
     const t = clamp01((local - 0.1) / 0.38);
     const count = Math.round(GOAL * (1 - (1 - t) ** 3)) + (t === 1 ? extra.current : 0);
     if (count !== shown.current) {
@@ -85,6 +92,10 @@ export function SideHustle() {
       <group position={[0.9, 0, -5]} rotation-y={0.22}>
         <group position-y={4.6} rotation-x={-0.08} onClick={(e) => { e.stopPropagation(); if (live.pose.stop === 6) { extra.current += 1; pop(); say(6, THANKS[(extra.current - 1) % THANKS.length].replace("{n}", (GOAL + extra.current).toLocaleString("en-IN"))); } }}>
           <mesh geometry={frame} material={paint("#16205c", 0.4)} castShadow />
+          {/* the same phone, as the design tool sees it, with the client in the file */}
+          {[[0, 4.75, 5.2, 0.07], [0, -4.75, 5.2, 0.07], [2.6, 0, 0.07, 9.5], [-2.6, 0, 0.07, 9.5]].map(([x, y, w, h]) => <mesh key={`${x}${y}`} position={[x, y, 0.1]}><boxGeometry args={[w, h, 0.05]} /><meshBasicMaterial color="#2f6bff" /></mesh>)}
+          {[[2.6, 4.75], [-2.6, 4.75], [2.6, -4.75], [-2.6, -4.75], [2.6, 0], [-2.6, 0]].map(([x, y]) => <mesh key={`${x}${y}`} position={[x, y, 0.14]}><boxGeometry args={[0.32, 0.32, 0.06]} /><meshBasicMaterial color="#ffffff" /></mesh>)}
+          {cursors.map((map, i) => <mesh key={i} ref={(m) => { hands.current[i] = m; }} renderOrder={3}><planeGeometry args={[4.4, 1.1]} /><meshBasicMaterial map={map} transparent depthWrite={false} toneMapped={false} /></mesh>)}
           <mesh position-z={0.262}><planeGeometry args={[4.1, 8.4]} /><meshBasicMaterial map={screen.texture} toneMapped={false} /></mesh>
         </group>
         <group ref={arrows}>{pops.current.map((_, i) => <mesh key={i} geometry={arrow} material={paint("#14784f")} visible={false} castShadow />)}</group>
@@ -97,9 +108,6 @@ export function SideHustle() {
         <mesh material={paint("#b9bcc4")} position-y={2} castShadow><boxGeometry args={[1.5, 4, 1.5]} /></mesh>
         {[[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]].map(([x, z]) => <mesh key={`${x}${z}`} material={paint("#8c4a2c")} position={[x, 4.6, z]} rotation-z={x * 0.16} castShadow><cylinderGeometry args={[0.07, 0.07, 1.6, 8]} /></mesh>)}
       </group>
-
-      {/* the wall: bricks */}
-      {Array.from({ length: 15 }, (_, i) => { const row = Math.floor(i / 4), k = i % 4; return <mesh key={i} material={paint(i % 3 ? "#c4502f" : "#a8412a")} position={[12.3, 0.35 + row * 0.66, -1.95 + k * 1.3 + (row % 2) * 0.6]} castShadow><boxGeometry args={[0.9, 0.6, 1.22]} /></mesh>; })}
     </group>
   );
 }

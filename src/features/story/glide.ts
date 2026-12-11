@@ -3,9 +3,9 @@ import { CRASH, CRASH_STOP } from "./crash.ts";
 /** How a button drives the story on, as pure maths. Places are counted in stops: 3.5 is half way through the fourth. */
 
 /** Slow down where the bus turns and the world changes, or it goes by as a blink. */
-const CORNER = 0.97, WIDTH = 0.1, SLOWER = 4;
-/** And where it rams the loading page, or nobody sees it happen. */
-const RAM = CRASH_STOP + CRASH + 0.04, RAM_WIDTH = 0.15, RAM_SLOWER = 3;
+const CORNER = 0.99, WIDTH = 0.12, SLOWER = 2.4;
+/** And slowest of all through the loading page, or nobody sees it happen. */
+const RAM = CRASH_STOP + CRASH + 0.06, RAM_WIDTH = 0.16, RAM_SLOWER = 3.5;
 const weight = (at: number) => 1 + SLOWER * Math.exp(-(((at - CORNER - Math.round(at - CORNER)) / WIDTH) ** 2)) + RAM_SLOWER * Math.exp(-(((at - RAM) / RAM_WIDTH) ** 2));
 
 /** Part of the trip spent pulling away, and stopping. */

@@ -2,6 +2,7 @@ import * as THREE from "three";
 
 export const W = 1260, H = 840;
 type Pt = [number, number];
+const SPLASHES = ["#e5383b", "#f9c80e", "#2a9d5c", "#2f7de1", "#8a3fd1", "#ff7a1a"];
 
 /** Pencil lines, in drawing order: two hills, a sun, a hut, a river, palms, and birds shaped like the letter m. */
 function pencilLines(): Pt[][] {
@@ -79,15 +80,24 @@ export function makePainting() {
       dabs.c.clearRect(0, 0, W, H);
       dirty = true;
     },
-    /** pencil and wash both run 0 to 1. */
-    show(pencil: number, wash: number) {
-      const key = pencil.toFixed(3) + wash.toFixed(3);
+    /** pencil, splash and wash all run 0 to 1: draw it, throw paint at it, and the colours flood out from where the paint landed. */
+    show(pencil: number, splash: number, wash: number) {
+      const key = pencil.toFixed(3) + splash.toFixed(3) + wash.toFixed(3);
       if (key === last && !dirty) return;
       last = key; dirty = false;
       const { c } = out;
       c.globalCompositeOperation = "source-over";
       c.fillStyle = "#fffdf6";
       c.fillRect(0, 0, W, H);
+      if (splash > 0 && wash < 1) blobs.forEach((b, i) => {
+        const r = Math.min(1, Math.max(0, splash * 2.2 - b.delay * 1.6)) * (70 + (i % 4) * 26);
+        if (!r) return;
+        c.fillStyle = SPLASHES[i % SPLASHES.length];
+        c.beginPath();
+        for (let k = 0; k <= 48; k++) { const a = (k / 48) * Math.PI * 2, far = r * (0.8 + 0.14 * Math.sin(a * 5 + i) + 0.1 * Math.sin(a * 9 + i * 2)); c.lineTo(b.x + far * Math.cos(a), b.y + far * Math.sin(a)); }
+        c.fill();
+        for (let k = 0; k < 5; k++) { const a = k * 1.3 + i, far = r * (1.15 + (k % 3) * 0.16); c.beginPath(); c.arc(b.x + far * Math.cos(a), b.y + far * Math.sin(a), r * (0.05 + (k % 2) * 0.05), 0, 7); c.fill(); }
+      });
       if (wash > 0) {
         c.save();
         c.beginPath();

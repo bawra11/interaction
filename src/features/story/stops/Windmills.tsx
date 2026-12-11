@@ -4,11 +4,11 @@ import type { ThreeEvent } from "@react-three/fiber";
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { Cat } from "../Cat";
+import { Cat } from "../cat/Cat";
 import { Hero } from "../Hero";
 import { Lamp } from "../Lamps";
 import { onAct, onRewind, say, useStage } from "../live";
-import { paint } from "../materials";
+import { canvasTexture, pageFont, paint } from "../materials";
 
 const COUNT = 200;
 const spot = (i: number) => { const row = Math.floor(i / 20); return [-6.4 + (i % 20) * 1.6 + (row % 2) * 0.8, 2.1 + ((i * 29) % 7) * 0.07, -3.6 - row * 2.3] as const; };
@@ -27,6 +27,12 @@ export function Windmills() {
   const game = useRef({ round: 0, shown: false, right: 0, wrong: 0, nextAt: 0 });
   const angle = useMemo(() => Float32Array.from({ length: COUNT }, (_, i) => i * 1.7), []);
   const fan = useMemo(() => mergeGeometries([0, 1, 2].map((k) => new THREE.BoxGeometry(0.13, 0.95, 0.04).translate(0, 0.52, 0).rotateZ((k * Math.PI * 2) / 3))), []);
+  const sheet = useMemo(() => canvasTexture(560, 394, (c) => {
+    c.fillStyle = "#06292a"; c.fillRect(0, 0, 560, 394); c.fillStyle = "#14784f"; c.fillRect(0, 0, 560, 62);
+    c.fillStyle = "#ffffff"; c.font = `700 32px ${pageFont()}`; c.textBaseline = "middle"; c.fillText("Excel: wind_final_v11.xlsx", 18, 33);
+    [["MILL", "WOBBLE", "VERDICT"], ["41", "0.2", "FINE"], ["42", "0.3", "FINE"], ["43", "9.7", "=PANIC()"], ["44", "0.1", "SMUG"]].forEach((row, y) => row.forEach((cell, x) => { const left = [0, 130, 320][x], bad = y === 3; c.fillStyle = bad ? "#5c1220" : y % 2 ? "#0b3a3a" : "#06292a"; c.fillRect(left, 66 + y * 66, [128, 188, 240][x], 63); c.fillStyle = bad ? "#ff8f9b" : y ? "#8ff5e0" : "#f9c80e"; c.fillText(cell, left + 16, 99 + y * 66); }));
+    c.strokeStyle = "#45ff9a"; c.lineWidth = 6; c.strokeRect(320, 264, 237, 63);
+  }), []);
   const o = useMemo(() => new THREE.Object3D(), []);
   const sick = () => SICK[game.current.round % SICK.length];
 
@@ -93,11 +99,13 @@ export function Windmills() {
         <mesh position-y={4}><boxGeometry args={[0.06, 6, 0.06]} /><meshBasicMaterial color="#ff3347" toneMapped={false} /></mesh>
       </group>
 
+      {/* where all of this actually started: a spreadsheet */}
+      <group position={[6.1, 2.1, 2.4]} rotation-y={-0.4} scale={0.9}><mesh><planeGeometry args={[4.4, 3.1]} /><meshBasicMaterial map={sheet} toneMapped={false} /></mesh><mesh position={[0, -2, 0]} material={paint("#1a6b68")}><cylinderGeometry args={[0.06, 0.06, 1.2, 8]} /></mesh></group>
       <Hero at={[6.2, 0, -2.6]} turn={-0.6} age={0.78} pose="hips" scale={1.25} />
       <Lamp stop={7} at={[5, 5, 5]} power={90} colour="#b8fff0" reach={22} />
 
-      {/* the wall: a rack of servers that has read everything */}
-      <group position={[12.6, 1.6, 0]}>
+      {/* a rack of servers that has read everything */}
+      <group position={[12.6, 1.6, -3.4]}>
         <mesh material={paint("#0e2f33")} castShadow><boxGeometry args={[1.4, 3.2, 2.4]} /></mesh>
         {Array.from({ length: 12 }, (_, i) => <mesh key={i} position={[-0.72, -1.2 + Math.floor(i / 3) * 0.75, -0.7 + (i % 3) * 0.7]}><boxGeometry args={[0.04, 0.12, 0.36]} /><meshBasicMaterial color={i % 4 ? "#3fe0c5" : "#f9c80e"} toneMapped={false} /></mesh>)}
       </group>

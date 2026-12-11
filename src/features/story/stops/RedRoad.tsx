@@ -2,10 +2,10 @@
 
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import { Cat } from "../Cat";
+import { Cat } from "../cat/Cat";
 import { Hero } from "../Hero";
 import { onAct, say, useStage } from "../live";
-import { boardTexture, canvasTexture, displayFont, paint } from "../materials";
+import { canvasTexture, displayFont, pageFont, paint } from "../materials";
 
 const BELLS = ["Tring. That was also the brakes.", "Tring tring. Move, I have a licence for neither.", "The bell works. The rest is faith."];
 
@@ -81,7 +81,13 @@ export function RedRoad() {
     poster("#7a1f5c", "#ffd23f", "LOUD", (c) => { for (const [x, y] of [[104, 150], [196, 150], [150, 236]]) { c.lineWidth = 16; c.beginPath(); c.arc(x, y, 38, 0, 7); c.stroke(); c.beginPath(); c.arc(x, y, 16, 0, 7); c.fill(); } }),
     poster("#f4efe2", "#d7263d", "300", (c) => { c.lineWidth = 14; c.beginPath(); c.arc(150, 210, 98, Math.PI * 0.8, Math.PI * 2.2); c.stroke(); for (let i = 0; i < 9; i++) { const a = Math.PI * (0.8 + i * 0.175); c.lineWidth = 8; c.beginPath(); c.moveTo(150 + 84 * Math.cos(a), 210 + 84 * Math.sin(a)); c.lineTo(150 + 66 * Math.cos(a), 210 + 66 * Math.sin(a)); c.stroke(); } path(c, "M150 210l70-38", 14); }),
   ].map((map) => new THREE.MeshStandardMaterial({ map, roughness: 0.9 })), []);
-  const stone = useMemo(() => boardTexture("11 km", "#f6f3ea", "#1c1c24", 256, 256), []);
+  const stone = useMemo(() => {
+    const slab = (half: number, bottom: number) => { const s = new THREE.Shape(); s.moveTo(-half, bottom); s.lineTo(half, bottom); s.lineTo(half, 1.7); s.absarc(0, 1.7, half, 0, Math.PI); s.closePath(); return s; };
+    const block = (shape: THREE.Shape, depth: number) => new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false, curveSegments: 24 }).translate(0, 0, -depth / 2).rotateY(Math.PI / 2);
+    // The yellow cap fits over the white slab, proud of it on every side, so that no two faces share a plane.
+    const words = canvasTexture(256, 224, (c) => { c.fillStyle = "#1c1c24"; c.textAlign = "center"; c.font = `700 50px ${pageFont()}`; c.fillText("কলকাতা", 128, 58); c.font = `84px ${displayFont()}`; c.fillText("11", 128, 142); c.font = `700 46px ${pageFont()}`; c.fillText("km", 128, 194); });
+    return { slab: block(slab(0.85, 0), 0.84), cap: block(slab(0.9, 1.62), 0.96), words };
+  }, []);
 
   useEffect(() => onAct(2, () => { const r = rung.current; r.at = r.now; say(2, BELLS[r.count++ % BELLS.length]); }), []);
   useStage(2, (_, __, t) => {
@@ -114,10 +120,11 @@ export function RedRoad() {
         <mesh ref={ring} position={[0.8, 2.5, 0.4]}><torusGeometry args={[0.5, 0.04, 8, 32]} /><meshBasicMaterial color="#fff6da" /></mesh>
       </group>
 
-      {/* the wall: a kilometre stone */}
-      <group position={[12.3, 0, 0]} rotation-y={-0.5}>
-        <mesh position-y={0.9} castShadow><boxGeometry args={[0.9, 1.8, 1.7]} /><meshStandardMaterial map={stone} /></mesh>
-        <mesh material={paint("#f9c80e")} position-y={1.8} rotation-z={Math.PI / 2} castShadow><cylinderGeometry args={[0.85, 0.85, 0.9, 24]} /></mesh>
+      {/* a kilometre stone */}
+      <group position={[4.4, 0, 2.9]} rotation-y={-0.95}>
+        <mesh geometry={stone.slab} material={paint("#f6f3ea")} castShadow />
+        <mesh geometry={stone.cap} material={paint("#f9c80e")} castShadow />
+        {[1, -1].map((side) => <mesh key={side} position={[side * 0.46, 0.8, 0]} rotation-y={(side * Math.PI) / 2}><planeGeometry args={[1.6, 1.4]} /><meshBasicMaterial map={stone.words} transparent depthWrite={false} /></mesh>)}
       </group>
     </group>
   );

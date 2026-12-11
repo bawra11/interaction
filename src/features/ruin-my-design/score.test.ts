@@ -14,7 +14,7 @@ test("words nobody can read score under 40", () => {
 test("every control can lower the score", () => {
   const worse: Partial<Mess> = {
     columns: 11, split: 70, logo: 6, text: 2, round: 60, gap: 60, paper: "#ff00ff", ink: "#ffffff", logoColour: GOOD.paper,
-    order: [7, 6, 5, 4, 3, 2, 1, 0], sizes: [3, 1, 1, 1, 1, 1, 1, 1],
+    order: [...GOOD.order].reverse(), sizes: GOOD.sizes.map((s, i) => (i ? s : 3)),
   };
   assert.deepEqual(Object.keys(worse).sort(), Object.keys(GOOD).sort(), "a control is missing from this test");
   for (const key of Object.keys(worse) as (keyof Mess)[]) assert.ok(score({ [key]: worse[key] }) < 100, key);
@@ -40,7 +40,7 @@ test("the worst crime is named first", () => {
 
 test("only a real layout is accepted from a link", () => {
   assert.ok(isMess(GOOD));
-  for (const bad of [null, {}, { ...GOOD, columns: 12 }, { ...GOOD, columns: "4" }, { ...GOOD, paper: "red;}" }, { ...GOOD, order: [0, 0] }, { ...GOOD, order: [9] }, { ...GOOD, sizes: [1] }, { ...GOOD, logo: NaN }, { ...GOOD, text: -1 }]) assert.ok(!isMess(bad), JSON.stringify(bad));
+  for (const bad of [null, {}, { ...GOOD, columns: 12 }, { ...GOOD, columns: "4" }, { ...GOOD, paper: "red;}" }, { ...GOOD, order: [0, 0] }, { ...GOOD, order: [11] }, { ...GOOD, sizes: [1] }, { ...GOOD, logo: NaN }, { ...GOOD, text: -1 }]) assert.ok(!isMess(bad), JSON.stringify(bad));
 });
 
 test("the page shrinks to fit the window it is shown in", () => {

@@ -17,7 +17,7 @@ export function Plate({ x, y, w = 0.62, back }: { x: number; y: number; w?: numb
 
 /** A long bonnet, two seats and no roof. */
 export function Roadster({ driver }: { driver?: boolean }) {
-  const paint = useMemo(() => coat("#1f63d8"), []), caliper = useMemo(() => coat("#d7263d"), []);
+  const paint = useMemo(() => coat("#16181f", 0.2), []);
   const body = useMemo(() => loft([[-2.2, 0.7, 0.5, 0.92], [-2.08, 0.86, 0.36, 1.0], [-1.55, 0.95, 0.28, 1.02], [-0.8, 0.9, 0.25, 0.95], [0.2, 0.89, 0.25, 0.93], [0.9, 0.91, 0.26, 0.92], [1.45, 0.96, 0.28, 0.9], [1.95, 0.88, 0.32, 0.8], [2.22, 0.66, 0.4, 0.66]], 3.4), []);
   const bonnet = useMemo(() => loft([[0.25, 0.5, 0.8, 0.96], [0.9, 0.5, 0.8, 1.0], [1.6, 0.4, 0.7, 0.93], [2.1, 0.24, 0.6, 0.76]], 2.4), []);
   const deck = useMemo(() => loft([[-2.24, 0.62, 0.92, 1.06], [-2.0, 0.74, 0.8, 1.05], [-1.5, 0.66, 0.8, 1.04], [-1.2, 0.5, 0.8, 1.0]], 3), []);
@@ -28,7 +28,7 @@ export function Roadster({ driver }: { driver?: boolean }) {
       <mesh geometry={deck} material={paint} />
       {/* haunches over the wheels */}
       {BOTH.flatMap((s) => [[1.45, 0.7], [-1.45, 0.76]].map(([x, y]) => <Ball key={`${x}${s}`} r={1} squash={[0.82, 0.2, 0.22]} at={[x, y + 0.13, s * 0.76]} m={paint} />))}
-      {BOTH.flatMap((s) => [1.45, -1.45].map((x) => <Disc key={`a${x}${s}`} r={0.55} w={0.1} at={[x, 0.47, s * 0.9]} m={DARK} />))}
+      {BOTH.flatMap((s) => [1.45, -1.45].map((x) => <Disc key={`a${x}${s}`} r={0.5} w={0.1} at={[x, 0.51, s * 0.93]} m={DARK} />))}
 
       {/* the cabin */}
       <Box size={[1.55, 0.16, 1.5]} r={0.07} at={[-0.45, 0.93, 0]} m={DARK} />
@@ -70,8 +70,7 @@ export function Roadster({ driver }: { driver?: boolean }) {
       <Box size={[0.2, 0.04, 1.3]} r={0.02} at={[-2.2, 1.07, 0]} turn={[0, 0, -0.2]} m={paint} />
       <Plate x={2.24} y={0.41} w={0.5} /><Plate x={-2.23} y={0.7} w={0.5} back />
 
-      {BOTH.flatMap((s) => [1.45, -1.45].map((x) => <Wheel key={`${x}${s}`} x={x} z={s * 0.86} r={0.46} w={0.26} spokes={10} thick={0.06} />))}
-      {BOTH.flatMap((s) => [1.45, -1.45].map((x) => <Box key={`c${x}${s}`} size={[0.12, 0.2, 0.06]} at={[x - 0.2, 0.5, s * 0.94]} m={caliper} />))}
+      {BOTH.flatMap((s) => [1.45, -1.45].map((x) => <Wheel key={`${x}${s}`} x={x} z={s * 0.95} r={0.46} w={0.3} spokes={5} thick={0.15} />))}
       {driver && <group position={[-0.72, 0.48, -0.37]}><Hero at={[0, 0, 0]} turn={Math.PI / 2} age={1} pose="drive" scale={0.72} /></group>}
     </>
   );

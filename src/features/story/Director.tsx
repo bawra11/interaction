@@ -55,6 +55,7 @@ export function Director() {
       aim.current.z + Math.sin(azimuth) * distance,
     );
     cam.lookAt(aim.current);
+    live.eye = distance * Math.hypot(1, live.look.lift);
     cam.fov = live.look.fov;
     // Make room for the words: on the left of a laptop, at the top of a phone.
     const w = size.width, h = size.height;

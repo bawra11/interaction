@@ -14,6 +14,7 @@ const BASE = {
   vig: 0,
   blue: 0,      // blueprint: white lines only
   blur: 0,      // out of focus, in pixels
+  focus: 0,     // what stays sharp, as a distance from the camera; 0 blurs everything
   bars: 0,      // widescreen bars
   glow: 0,
   flash: 0,     // camera flash

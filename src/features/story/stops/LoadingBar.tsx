@@ -2,10 +2,10 @@
 
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import { Cat } from "../Cat";
+import { Cat } from "../cat/Cat";
 import { Hero } from "../Hero";
 import { play } from "@/features/sound";
-import { CRASH, CRASH_STOP, fall } from "../crash";
+import { CRASH, CRASH_STOP, fall, PAGE } from "../crash";
 import { onAct, onRewind, say, useStage } from "../live";
 import { boardTexture, displayFont, pageFont, paint } from "../materials";
 
@@ -60,7 +60,7 @@ export function LoadingBar() {
   };
 
   useStage(CRASH_STOP, (local, dt, time) => {
-    const s = state.current, after = Math.max(0, local - CRASH) * 7.5;
+    const s = state.current, after = Math.max(0, local - CRASH) * 6;
     if (after > 0 && !s.smashed) { s.smashed = true; play("crash"); say(CRASH_STOP, s.byHand ? AFTER[0] : "I couldn't watch any longer."); }
     if (after === 0) {
       if (s.smashed) { s.smashed = s.byHand = false; say(CRASH_STOP, ""); }
@@ -78,8 +78,8 @@ export function LoadingBar() {
 
   return (
     <group>
-      <Cat stop={8} at={[2.8, 4, -7.4]} turn={0.2} />
-      <group position={[0.6, 0, -4.8]}>
+      <Cat stop={8} at={[3.5, 4, -5.9]} turn={-0.2} />
+      <group position={[PAGE.x, 0, PAGE.z]} rotation-y={PAGE.turn}>
         <group ref={pieces}>{page.geos.map((g, i) => <mesh key={i} geometry={g} material={page.material} position={bits[i].home} castShadow />)}</group>
         <group position={[0, 0, -2.6]}>
           <mesh position={[0, 2.7, 0]} castShadow><boxGeometry args={[7.2, 2.6, 0.3]} /><meshBasicMaterial map={done} toneMapped={false} /></mesh>
@@ -87,13 +87,7 @@ export function LoadingBar() {
         </group>
       </group>
 
-      <Hero at={[6.3, 0, -2.2]} turn={-0.35} age={0.86} pose="shrug" scale={1.25} />
-
-      {/* the wall: the close button */}
-      <group position={[12.4, 1.5, 0]}>
-        <mesh material={paint("#d7263d")} castShadow><boxGeometry args={[1, 3, 3]} /></mesh>
-        {[0.785, -0.785].map((r) => <mesh key={r} material={paint("#ffffff")} position-x={-0.52} rotation-x={r}><boxGeometry args={[0.1, 2.4, 0.42]} /></mesh>)}
-      </group>
+      <Hero at={[-1.3, 0, -6]} turn={0.1} age={0.86} pose="shrug" scale={1.25} />
     </group>
   );
 }

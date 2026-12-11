@@ -10,13 +10,13 @@ export type Mess = {
   sizes: number[];
 };
 
-const TOYS = 8;
+const TOYS = 11;
 export const LIMITS = { columns: [1, 11, 1], split: [10, 80, 1], logo: [1, 99, 1], text: [0.5, 3, 0.05], round: [0, 60, 1], gap: [0, 80, 1] } as const;
 
 export const GOOD: Mess = {
   columns: 4, split: 26, logo: 1, text: 1, round: 4, gap: 20,
   paper: "#f7f9fc", ink: "#16205c", logoColour: "#d7263d",
-  order: [0, 1, 2, 3, 4, 5, 6, 7], sizes: [1, 1, 1, 1, 1, 1, 1, 1],
+  order: Array.from({ length: TOYS }, (_, i) => i), sizes: new Array(TOYS).fill(1),
 };
 
 const loudness = (hex: string) => Math.max(...rgb(hex)) - Math.min(...rgb(hex));

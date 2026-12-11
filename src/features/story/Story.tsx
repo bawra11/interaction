@@ -5,6 +5,7 @@ import { Component, useEffect, useRef, useState } from "react";
 import { Word } from "@/features/remix";
 import { play, SoundButton } from "@/features/sound";
 import { STOPS } from "./copy";
+import { Finder } from "./Finder";
 import { emitAct, findCat, hasFound, live, onSay, say } from "./live";
 import { CRASH, CRASH_STOP } from "./crash";
 import { reading } from "./glide";
@@ -20,8 +21,8 @@ const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
 const ACT_SOUNDS = ["crash", "pop", "bell", "shutter", "shutter", "pop", "ding", "ding", "pop", "pop", "ding"] as const;
 
 /** Where in each stop the story rests when it drives itself, and how long each button's trick takes to finish. */
-const REST = [0.45, 0.7, 0.5, 0.68, 0.55, 0.5, 0.55, 0.5, 0.38, 0.5, 0.75];
-const TRICK = [3200, 1700, 1700, 2000, 2000, 2400, 1900, 2000, 0, 3200];
+const REST = [0.45, 0.39, 0.5, 0.68, 0.55, 0.42, 0.55, 0.5, 0.35, 0.5, 0.75];
+const TRICK = [3200, 2600, 1700, 2000, 2000, 2400, 1900, 2000, 0, 3200];
 const LAST = STOP_COUNT - 1;
 
 const canDo3D = () => {
@@ -40,7 +41,6 @@ class Safe extends Component<{ onBreak: () => void; children: React.ReactNode },
 export function Story() {
   const root = useRef<HTMLElement>(null);
   const road = useRef<HTMLDivElement>(null);
-  const bumps = useRef<HTMLSpanElement>(null);
   const told = useRef<Record<number, string>>({});
   const [mode, setMode] = useState<"deciding" | "3d" | "still">("deciding");
   const [awake, setAwake] = useState(true);
@@ -51,7 +51,7 @@ export function Story() {
   // Scroll position is the whole timeline.
   useEffect(() => {
     if (mode !== "3d") return;
-    let frame = 0, bumped = live.pose.bumps;
+    let frame = 0;
     const panels = [...road.current!.querySelectorAll<HTMLElement>("[data-panel]")];
     const loop = () => {
       frame = requestAnimationFrame(loop);
@@ -63,11 +63,6 @@ export function Story() {
         panel.style.opacity = String(box.top > innerHeight * 0.5 ? 0 : show);
         panel.style.visibility = show > 0.02 ? "visible" : "hidden";
       });
-      if (live.pose.bumps !== bumped) {
-        if (live.pose.bumps === bumped + 1) play("bump");
-        bumped = live.pose.bumps;
-        bumps.current!.textContent = String(bumped);
-      }
     };
     loop();
     return () => cancelAnimationFrame(frame);
@@ -86,7 +81,7 @@ export function Story() {
     play(ACT_SOUNDS[i]);
     emitAct(i);
     if (i === LAST) return takeItOut();
-    // Let the trick finish and the joke land. The ram is part of the drive, so it goes straight away.
+    // Let the trick finish and the joke land. Going through the page is part of the drive, so it goes straight away.
     const ram = i === CRASH_STOP && live.pose.local < CRASH;
     driveTo(i + 1, ram ? 0 : Math.max(TRICK[i], reading(told.current[i] ?? "")));
   };
@@ -122,6 +117,7 @@ export function Story() {
       <div ref={road} className={mode === "still" ? undefined : css.road} style={mode === "still" ? undefined : { height: `${STOP_COUNT * 110}svh` }}>
         {mode === "still" ? <Stills /> : (
           <div className={css.window}>
+            <Finder />
             {STOPS.map((s, i) => (
               <section key={s.name} data-panel className={css.panel} data-dark={s.dark || undefined}>
                 <p className={css.stop}><b>{i + 1}</b> <Word k={`stop${i + 1}.name`}>{s.name}</Word></p>
@@ -138,8 +134,7 @@ export function Story() {
                 <Said stop={i} />
               </section>
             ))}
-            <p className={css.score}>
-              <span className={css.count}><Word k="score.bumps">Bumps:</Word> <span ref={bumps}>0</span>. <Word k="score.crashes">Crashes: 0.</Word></span>
+            <p className={css.corner}>
               <SoundButton className={css.sound} />
             </p>
           </div>

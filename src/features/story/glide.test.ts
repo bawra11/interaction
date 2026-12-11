@@ -31,8 +31,8 @@ test("speed never jumps from one frame to the next", () => {
 });
 
 test("the corner, where the bus turns and the world changes, takes about a second", () => {
-  const { at } = samples(2.5, 3.68), corner = at.filter((a) => a > 2.88 && a < 3.04).length / 60;
-  assert.ok(corner > 0.8 && corner < 1.8, `${corner} seconds`);
+  const { at } = samples(2.5, 3.68), corner = at.filter((a) => a > 2.9 && a < 3.1).length / 60;
+  assert.ok(corner > 0.7 && corner < 1.8, `${corner} seconds`);
 });
 
 test("a whole stop takes 3 to 5 seconds", () => {
